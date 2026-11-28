@@ -1,0 +1,100 @@
+{#
+  The fields of one question, for a form. `form` is a QuestionForm (app/services/question_forms.py);
+  `prefix` is put in front of every field name and id, so that several questions fit in one form.
+  Repeatable rows work without JavaScript (empty spare rows); static/js/question-form.js adds
+  and removes rows. Field names are documented in app/services/question_forms.py.
+#}
+{% from "components/ui.html" import text_field, textarea_field, checkbox_field %}
+
+{% macro repeat_row(prefix, name, key_name, row) %}
+<li class="repeat-row{% if row and row.error %} field-invalid{% endif %}" data-repeat-row>
+  {% if key_name == "value" %}
+    <input class="input input-value" type="text" inputmode="numeric" name="{{ prefix }}{{ name }}_value" value="{{ row.key if row else '' }}" aria-label="{{ _('Scale value') }}" placeholder="{{ _('Value') }}">
+  {% else %}
+    <input type="hidden" name="{{ prefix }}{{ name }}_id" value="{{ row.key if row else '' }}">
+  {% endif %}
+  <input class="input" type="text" name="{{ prefix }}{{ name }}_en" value="{{ row.en if row else '' }}" maxlength="200" lang="en" aria-label="{{ _('Text (English)') }}" placeholder="{{ _('English') }}"{% if row and row.error %} aria-invalid="true"{% endif %}>
+  <input class="input" type="text" name="{{ prefix }}{{ name }}_de" value="{{ row.de if row else '' }}" maxlength="200" lang="de" aria-label="{{ _('Text (German)') }}" placeholder="{{ _('German') }}"{% if row and row.error %} aria-invalid="true"{% endif %}>
+  <button type="button" class="button button-ghost button-sm" data-repeat-remove hidden>{{ _("Remove") }}</button>
+  {% if row and row.error %}<p class="field-error repeat-row-error">{{ row.error }}</p>{% endif %}
+</li>
+{% endmacro %}
+
+{# A group of repeatable rows. `name` is option, item, or scale_label; `key_name` is id or value. #}
+{% macro repeat_rows(prefix, name, rows, legend, add_label, max_rows, key_name="id", error=none) %}
+<fieldset class="repeat-group" data-repeat-group data-max-rows="{{ max_rows }}">
+  <legend>{{ legend }}</legend>
+  {% if error %}<p class="field-error" role="alert">{{ error }}</p>{% endif %}
+  <ol class="repeat-rows" data-repeat-rows>
+    {% for row in rows %}
+      {{ repeat_row(prefix, name, key_name, row) }}
+    {% endfor %}
+  </ol>
+  <template data-repeat-template>{{ repeat_row(prefix, name, key_name, none) }}</template>
+  <button type="button" class="button button-secondary button-sm" data-repeat-add hidden>{{ add_label }}</button>
+</fieldset>
+{% endmacro %}
+
+{% macro localized_pair(prefix, name, label_en, label_de, form, error=none, long=false) %}
+<div class="field-pair">
+  {% set value_en = form[name ~ "_en"] %}
+  {% set value_de = form[name ~ "_de"] %}
+  {% if long %}
+    {{ textarea_field(prefix ~ name ~ "_en", prefix ~ name ~ "_en", label_en, value_en, rows=3, error=error) }}
+    {{ textarea_field(prefix ~ name ~ "_de", prefix ~ name ~ "_de", label_de, value_de, rows=3) }}
+  {% else %}
+    {{ text_field(prefix ~ name ~ "_en", prefix ~ name ~ "_en", label_en, value_en, error=error, maxlength=200) }}
+    {{ text_field(prefix ~ name ~ "_de", prefix ~ name ~ "_de", label_de, value_de, maxlength=200) }}
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro scale_fields(prefix, form) %}
+<fieldset class="form-section">
+  <legend>{{ _("Scale") }}</legend>
+  <div class="field-pair">
+    {{ text_field(prefix ~ "scale_min", prefix ~ "scale_min", _("Lowest value"), form.scale_min, inputmode="numeric", error=form.errors.get("scale.min")) }}
+    {{ text_field(prefix ~ "scale_max", prefix ~ "scale_max", _("Highest value"), form.scale_max, inputmode="numeric", error=form.errors.get("scale.max") or form.errors.get("scale")) }}
+  </div>
+  <div class="field-pair">
+    {{ text_field(prefix ~ "scale_min_label_en", prefix ~ "scale_min_label_en", _("Label of the lowest value (English)"), form.min_label_en, maxlength=200, error=form.errors.get("scale.min_label")) }}
+    {{ text_field(prefix ~ "scale_min_label_de", prefix ~ "scale_min_label_de", _("Label of the lowest value (German)"), form.min_label_de, maxlength=200) }}
+  </div>
+  <div class="field-pair">
+    {{ text_field(prefix ~ "scale_max_label_en", prefix ~ "scale_max_label_en", _("Label of the highest value (English)"), form.max_label_en, maxlength=200, error=form.errors.get("scale.max_label")) }}
+    {{ text_field(prefix ~ "scale_max_label_de", prefix ~ "scale_max_label_de", _("Label of the highest value (German)"), form.max_label_de, maxlength=200) }}
+  </div>
+  {{ repeat_rows(prefix, "scale_label", form.scale_label_rows, _("Labels of values in between (optional)"), _("Add label"), 9, "value", form.errors.get("scale.labels")) }}
+</fieldset>
+{% endmacro %}
+
+{% macro question_fields(form, prefix="") %}
+<fieldset class="form-section">
+  <legend>{{ _("Question") }}</legend>
+  {{ localized_pair(prefix, "text", _("Question text (English)"), _("Question text (German)"), form, form.errors.get("text"), long=true) }}
+  {{ localized_pair(prefix, "description", _("Description (English, optional)"), _("Description (German, optional)"), form, form.errors.get("description"), long=true) }}
+  {{ checkbox_field(prefix ~ "required", prefix ~ "required", _("Answer is required"), form.required) }}
+  {% if form.type == "free_text" %}
+    {{ checkbox_field(prefix ~ "multiline", prefix ~ "multiline", _("Multiline answer"), form.multiline) }}
+    {{ text_field(prefix ~ "max_length", prefix ~ "max_length", _("Maximum answer length"), form.max_length, inputmode="numeric", help=_("Leave empty for the default."), error=form.errors.get("max_length")) }}
+  {% endif %}
+  {% if form.has_extras %}
+    {{ checkbox_field(prefix ~ "allow_not_applicable", prefix ~ "allow_not_applicable", _("Offer “Not applicable”"), form.allow_not_applicable) }}
+    {{ checkbox_field(prefix ~ "allow_comment", prefix ~ "allow_comment", _("Offer an additional comment field"), form.allow_comment) }}
+  {% endif %}
+  {% if form.type == "rating_scale" %}
+    {{ checkbox_field(prefix ~ "is_overall_satisfaction", prefix ~ "is_overall_satisfaction", _("This is the overall satisfaction question"), form.is_overall_satisfaction, error=form.errors.get("is_overall_satisfaction")) }}
+  {% endif %}
+</fieldset>
+{% if form.has_scale %}{{ scale_fields(prefix, form) }}{% endif %}
+{% if form.has_options %}
+  {% if form.type == "bipolar_scale" %}
+    {{ repeat_rows(prefix, "option", form.option_rows, _("Options, from one end to the other (odd number, the middle one is the desired answer)"), _("Add option"), 11, error=form.errors.get("options")) }}
+  {% else %}
+    {{ repeat_rows(prefix, "option", form.option_rows, _("Answer options"), _("Add option"), 30, error=form.errors.get("options")) }}
+  {% endif %}
+{% endif %}
+{% if form.has_items %}
+  {{ repeat_rows(prefix, "item", form.item_rows, _("Items to rate"), _("Add item"), 30, error=form.errors.get("items")) }}
+{% endif %}
+{% endmacro %}

@@ -60,7 +60,9 @@ is generated and must not be edited or committed.
   `csrf.py` (CSRF tokens, `verify_csrf`), `rate_limiting.py` (login rate
   limit), `public_rate_limit.py` (token buckets on the injected clock for the
   public pages), `client_ip.py` (`client_address()`: the client address behind
-  `TRUSTED_PROXY_COUNT` proxies).
+  `TRUSTED_PROXY_COUNT` proxies), `flash.py` (one-time messages),
+  `question_library.py` (question templates: list, create, new version,
+  delete), `question_forms.py` (question form data and its validation).
 - `app/security.py` — ASGI middleware: security headers (CSP, HSTS for an
   https base URL, `X-Robots-Tag`, `Cache-Control: no-store` below `/admin`
   and `/e/`), the request body limit (413), and the rate limit for everything
@@ -157,6 +159,26 @@ is generated and must not be edited or committed.
   scans them). Public routes below `/e/` are rate limited and get
   `Cache-Control: no-store` by path alone, without anything in the route.
   Never log client addresses, user agents, or public tokens.
+- **Flash messages** survive a redirect in a signed cookie (`flash` /
+  `__Host-flash`, HMAC with the session secret, 5 minutes). After a successful
+  POST, call `add_flash(response, request, settings, "success", _("..."))` on
+  the `RedirectResponse` (translate the text first). `render()` puts the
+  messages in the template variable `flashes` and deletes the cookie;
+  `admin/layout.html` shows them above the content.
+- **Question forms.** `admin/question_fields.html` (macro `question_fields(form,
+  prefix)`) renders every question type from a `QuestionForm`
+  (`app/services/question_forms.py`), which reads the submitted fields,
+  validates them with the questionnaire schema, and keeps the entered values
+  and per-field errors. Field names (after an optional `prefix`): `text_en`,
+  `text_de`, `description_en/_de`, the checkboxes `required`,
+  `allow_not_applicable`, `allow_comment`, `is_overall_satisfaction`,
+  `multiline`, `max_length`, `scale_min`, `scale_max`,
+  `scale_min_label_en/_de`, `scale_max_label_en/_de`, and repeatable rows as
+  parallel lists `option_id/_en/_de`, `item_id/_en/_de`,
+  `scale_label_value/_en/_de`. Empty rows are ignored, an empty id gets a new
+  one. `static/js/question-form.js` adds and removes rows; without it the
+  forms show spare empty rows. A question template change creates a new
+  version (`version + 1`); built-ins cannot be deleted.
 - **Translations.** Python code uses `gettext()`/`_()`, `ngettext()`,
   `pgettext()` from `app.services.localization`; templates use `_()` and
   `{% trans %}`. The language comes from a context variable that

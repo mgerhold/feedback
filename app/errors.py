@@ -121,3 +121,17 @@ class PasswordMismatch(AuthenticationError):
 @final
 class CsrfTokenInvalid(DomainError):
     """A state-changing request has no valid CSRF token."""
+
+
+class QuestionLibraryError(DomainError):
+    """A request for the question library cannot be carried out."""
+
+
+@final
+class QuestionTemplateNotFound(QuestionLibraryError):
+    """There is no question template with the key."""
+
+
+@final
+class BuiltinQuestionTemplate(QuestionLibraryError):
+    """A built-in question template cannot be deleted."""

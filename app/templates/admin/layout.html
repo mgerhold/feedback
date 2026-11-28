@@ -1,11 +1,17 @@
 {% extends "base.html" %}
 {#
   Layout for administrators: responsive navigation, wide content area.
-  Blocks: title, head, content, admin_logout (the logout control, empty by default).
+  Blocks: title, head, content, admin_logout (the logout form by default).
+  One-time messages (`flashes`, see app/services/flash.py) are shown above the content.
   Optional variable: `active_nav` (one of dashboard, events, templates, questions, settings) overrides
   the active navigation entry, which is otherwise derived from the request path.
 #}
 {% from "components/chrome.html" import language_switcher, theme_switcher with context %}
+{% from "components/ui.html" import flash_messages %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', path='css/admin.css').path }}">
+{% block admin_head %}{% endblock %}
+{% endblock %}
 {% block body_class %}layout-admin{% endblock %}
 {% block body %}
 {% set path = request.url.path %}
@@ -35,10 +41,16 @@
   <div class="header-controls">
     {{ language_switcher(request) }}
     {{ theme_switcher() }}
-    {% block admin_logout %}{% endblock %}
+    {% block admin_logout %}
+    <form class="logout-form" method="post" action="/admin/logout">
+      {{ csrf_input() }}
+      <button type="submit" class="button button-ghost button-sm">{{ _("Sign out") }}</button>
+    </form>
+    {% endblock %}
   </div>
 </header>
 <main id="main" class="admin-main">
+  {{ flash_messages(flashes) }}
   {% block content %}{% endblock %}
 </main>
 {% endblock %}

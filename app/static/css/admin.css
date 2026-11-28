@@ -1,0 +1,16 @@
+/* Administration pages: forms with repeatable rows, filters, tables. */
+[hidden] { display: none !important; }
+.logout-form { display: inline; margin: 0; }
+.form-section { margin: 0 0 var(--space-5, 1.5rem); padding: var(--space-4, 1rem); border: 1px solid var(--border, #ccc); border-radius: 0.5rem; }
+.form-section legend, .repeat-group legend { padding: 0 var(--space-2, 0.5rem); font-weight: 600; }
+.field-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0 var(--space-4, 1rem); }
+.repeat-group { margin: 0 0 var(--space-4, 1rem); padding: var(--space-3, 0.75rem); border: 1px solid var(--border, #ccc); border-radius: 0.5rem; }
+.repeat-rows { list-style: none; margin: 0 0 var(--space-3, 0.75rem); padding: 0; display: grid; gap: var(--space-2, 0.5rem); }
+.repeat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-2, 0.5rem); align-items: center; }
+.repeat-row .input-value { max-width: 8rem; }
+.repeat-row-error { grid-column: 1 / -1; margin: 0; }
+.form-actions { display: flex; flex-wrap: wrap; gap: var(--space-3, 0.75rem); margin-top: var(--space-4, 1rem); }
+.filter-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-3, 0.75rem); align-items: end; margin-bottom: var(--space-4, 1rem); }
+.row-actions { white-space: nowrap; }
+.row-actions a + a { margin-left: var(--space-3, 0.75rem); }
+.quoted-text { margin: var(--space-3, 0.75rem) 0; padding-left: var(--space-3, 0.75rem); border-left: 3px solid var(--border, #ccc); }

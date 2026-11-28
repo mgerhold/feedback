@@ -1,0 +1,12 @@
+{% extends "admin/layout.html" %}
+{% from "components/ui.html" import page_header, select_field, button, card %}
+{% block title %}{{ _("New question") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{% call page_header(_("New question"), _("Choose the type of question first.")) %}{% endcall %}
+{% call card() %}
+<form method="get" action="/admin/questions/new">
+  {{ select_field("type", "type", _("Question type"), type_choices, required=true) }}
+  {{ button(_("Continue")) }}
+</form>
+{% endcall %}
+{% endblock %}

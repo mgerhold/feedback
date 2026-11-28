@@ -17,6 +17,8 @@ from app.config import Settings
 from app.context import get_app_context
 from app.services.csrf import install_csrf
 from app.services.csrf import set_new_csrf_cookie
+from app.services.flash import clear_flashes
+from app.services.flash import read_flashes
 from app.services.localization import current_language
 from app.services.localization import install_i18n
 
@@ -36,8 +38,12 @@ def create_templates(settings: Settings) -> Jinja2Templates:
     install_i18n(environment, settings.timezone)
     install_csrf(environment)
 
-    def common_context(_request: Request) -> dict[str, object]:
-        return {"app_name": settings.app_name, "current_language": current_language}
+    def common_context(request: Request) -> dict[str, object]:
+        return {
+            "app_name": settings.app_name,
+            "current_language": current_language,
+            "flashes": read_flashes(request, settings),
+        }
 
     return Jinja2Templates(env=environment, context_processors=[common_context])
 
@@ -55,6 +61,7 @@ def render(
     templates: Final = get_app_context(request).templates
     response: Final = templates.TemplateResponse(request, name, dict(context or {}), status_code=status_code)
     set_new_csrf_cookie(request, response)
+    clear_flashes(request, response, get_app_context(request).settings)
     return response
 
 

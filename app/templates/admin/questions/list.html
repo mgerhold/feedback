@@ -1,0 +1,34 @@
+{% extends "admin/layout.html" %}
+{% from "components/ui.html" import page_header, data_table, text_field, select_field, button, link_button, empty_state %}
+{% block title %}{{ _("Question library") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{% call page_header(_("Question library"), _("Reusable questions for questionnaires. Each change creates a new version.")) %}
+  {{ link_button(_("New question"), "/admin/questions/new") }}
+{% endcall %}
+<form method="get" action="/admin/questions" class="filter-form" role="search">
+  {{ text_field("q", "q", _("Search"), search) }}
+  {{ select_field("type", "type", _("Type"), type_choices, selected_type, placeholder=_("All types")) }}
+  <div class="filter-actions">{{ button(_("Filter"), "secondary") }}</div>
+</form>
+{% if rows %}
+  {% call data_table([_("Question"), _("Type"), _("Key"), _("Version"), _("Origin"), _("Actions")], _("Question library")) %}
+    {% for template, text in rows %}
+      <tr>
+        <td>{{ text }}</td>
+        <td>{{ type_label(template.type) }}</td>
+        <td><code>{{ template.key }}</code></td>
+        <td class="numeric">{{ template.version }}</td>
+        <td>{{ _("Built-in") if template.is_builtin else _("Custom") }}</td>
+        <td class="row-actions">
+          <a href="/admin/questions/{{ template.key }}/edit">{{ _("Edit") }}</a>
+          {% if not template.is_builtin %}<a href="/admin/questions/{{ template.key }}/delete">{{ _("Delete") }}</a>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+  {% endcall %}
+{% elif filtered %}
+  {{ empty_state(_("No matching questions"), _("Try another search or another type.")) }}
+{% else %}
+  {% call empty_state(_("The library is empty"), _("Add your first question.")) %}{{ link_button(_("New question"), "/admin/questions/new") }}{% endcall %}
+{% endif %}
+{% endblock %}
