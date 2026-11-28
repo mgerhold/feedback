@@ -1,0 +1,7 @@
+{% extends "public/layout.html" %}
+{# A closed event: the form is gone and nothing is accepted any more. Variables: `event`. #}
+{% from "components/ui.html" import empty_state %}
+{% block title %}{{ event.title }} · {{ app_name }}{% endblock %}
+{% block content %}
+{% call empty_state(event.title, _("Feedback for this training is no longer accepted. Thank you for your interest!"), icon_name="info", heading_level=1) %}{% endcall %}
+{% endblock %}

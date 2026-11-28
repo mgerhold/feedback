@@ -67,7 +67,11 @@ is generated and must not be edited or committed.
   `events.py` (training events: create, edit, duplicate, delete, list, and
   the lifecycle publish/close/reopen; `EventDraftElements` is the builder
   container for drafts and raises `ElementsLocked` once an event is no draft,
-  which the builder routes answer with 409).
+  which the builder routes answer with 409), `submissions.py` (public
+  feedback: `find_public_event()`, `parse_feedback_form()` validates the form
+  against the snapshot, `submit_feedback()` stores it idempotently).
+- `app/schemas/` — Pydantic schemas: `questionnaire.py` (questionnaire
+  elements and their validation), `answers.py` (the stored answer JSON).
 - `app/security.py` — ASGI middleware: security headers (CSP, HSTS for an
   https base URL, `X-Robots-Tag`, `Cache-Control: no-store` below `/admin`
   and `/e/`), the request body limit (413), and the rate limit for everything
@@ -124,7 +128,13 @@ is generated and must not be edited or committed.
   rows), and `PRAGMA foreign_key_check` must pass before the commit. A
   migration that recreates `training_events` (batch mode with a table copy)
   drops its triggers and must create them again with the same SQL;
-  `test_immutability_triggers_exist` fails otherwise. Never add tables with
+  `test_immutability_triggers_exist` fails otherwise. The trigger
+  `trg_feedback_submissions_event_published` (BEFORE INSERT: only for
+  published events) must likewise be created again by a migration that
+  recreates `feedback_submissions`. Migrations run with
+  `PRAGMA legacy_alter_table = ON`, because renaming the batch copy of
+  `training_events` would otherwise fail on that trigger, which refers to
+  `training_events`. Never add tables with
   `create_all()`. JSON columns are not change-tracked
   in place: assign a new value instead of mutating it.
 - **Public tokens** are stored in canonical form (20 lower-case Crockford
@@ -193,6 +203,26 @@ is generated and must not be edited or committed.
   the `RedirectResponse` (translate the text first). `render()` puts the
   messages in the template variable `flashes` and deletes the cookie;
   `admin/layout.html` shows them above the content.
+- **Public feedback form** (`app/routers/public.py`,
+  `public/feedback_form.html`). Only the token identifies the event; a GET
+  with another slug or token spelling is redirected (301) to the canonical
+  URL. Invalid, unknown, and draft tokens get the same generic 404; a closed
+  event gets a page saying that feedback is no longer accepted (409 for a
+  POST). A valid POST redirects (303) to `/e/<slug>/<token>/thanks?submission=<id>`,
+  which shows the confirmation only for an accepted id and can be reloaded.
+  Validation errors re-render the form with 422, the entered values, and an
+  error summary. Answers are stored per element id as described in
+  `app/schemas/answers.py`; a skipped question has no entry, “Not
+  applicable” is `{"not_applicable": true}`. `submit_feedback()` reads the
+  event status inside `write_transaction()` and answers a known
+  `(event, client_submission_id)` with `already_accepted=True` instead of a
+  second row. Work that must happen in the same transaction as a new
+  submission (notification batching) goes into `_record_submission()`.
+  `static/js/feedback-form.js` keeps a random submission id per event in
+  local storage (key: a hash of the token, value: id and `submitted`), marks
+  it submitted on the thank-you page only, shows a notice instead of the form
+  afterwards, and disables the submit button while sending. Without it, the
+  id that the server rendered into the form is used.
 - **Question forms.** `admin/question_fields.html` (macro `question_fields(form,
   prefix)`) renders every question type from a `QuestionForm`
   (`app/services/question_forms.py`), which reads the submitted fields,

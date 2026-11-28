@@ -36,6 +36,7 @@ from app.routers import health
 from app.routers import home
 from app.routers import language
 from app.routers import privacy
+from app.routers import public
 from app.routers import question_library
 from app.routers import questionnaire_templates
 from app.routers import robots
@@ -155,6 +156,7 @@ def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = Non
     app.include_router(robots.ROUTER)
     app.include_router(events.ROUTER)
     app.include_router(event_sharing.ROUTER)
+    app.include_router(public.ROUTER)
     app.include_router(question_library.ROUTER)
     app.include_router(questionnaire_templates.ROUTER)
     app.add_exception_handler(AuthenticationRequired, _login_required)

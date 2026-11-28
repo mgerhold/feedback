@@ -78,3 +78,14 @@ legend.q-legend + * { clear: both; }
 .preview-banner .preview-actions { margin-top: var(--space-2, 0.5rem); }
 .preview-form { margin: 0; padding: 0; border: 0; min-width: 0; }
 .preview-form:disabled .q-choice { cursor: not-allowed; }
+
+/* Public feedback form (public/feedback_form.html). */
+.feedback-page { display: grid; gap: var(--space-5, 1.5rem); }
+.feedback-header h1 { margin: 0; overflow-wrap: anywhere; }
+.feedback-intro { margin: var(--space-3, 0.75rem) 0 0; color: var(--text-muted, #566070); white-space: pre-line; overflow-wrap: anywhere; }
+.feedback-form { display: grid; gap: var(--space-5, 1.5rem); margin: 0; }
+.feedback-form[hidden], .feedback-notice[hidden] { display: none; }
+.feedback-error-summary ul { margin: 0; padding-left: 1.25rem; }
+.feedback-handling { font-size: 0.9rem; color: var(--text-muted, #566070); }
+.feedback-handling p { margin: 0 0 var(--space-2, 0.5rem); }
+.feedback-actions .button { width: 100%; min-height: var(--tap, 2.75rem); }

@@ -254,6 +254,8 @@ def test_deleting_an_event_deletes_its_submissions(session: Session, clock: Manu
 def test_client_submission_id_is_unique_per_event(session: Session, clock: ManualClock) -> None:
     first: Final = _store_event(session, clock)
     second: Final = _store_event(session, clock)
+    _publish(session, first, clock.now())
+    _publish(session, second, clock.now())
     with write_transaction(session):
         session.add(new_submission(first, clock.now()))
         session.add(new_submission(second, clock.now()))

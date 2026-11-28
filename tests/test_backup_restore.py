@@ -19,6 +19,7 @@ from app.context import app_context
 from app.database import alembic_config
 from app.database import create_database_engine
 from app.database import write_transaction
+from app.models import EventStatus
 from app.models import FeedbackSubmission
 from app.models import TrainingEvent
 from tests.helpers import TEST_START_TIME
@@ -33,7 +34,12 @@ from tests.helpers import new_submission
 
 def _store_data(session: Session, clock: ManualClock) -> None:
     _ = new_admin(session, clock)
-    event: Final = new_event(TEST_START_TIME)
+    event: Final = new_event(
+        TEST_START_TIME,
+        status=EventStatus.PUBLISHED,
+        published_questionnaire={"elements": []},
+        published_at=TEST_START_TIME,
+    )
     with write_transaction(session):
         session.add(event)
     with write_transaction(session):

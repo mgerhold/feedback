@@ -220,3 +220,16 @@ class InvalidEventDetails(EventError):
     def __init__(self, errors: dict[str, str]) -> None:
         super().__init__("the event details are not valid")
         self.errors: Final = errors
+
+
+class SubmissionError(DomainError):
+    """Feedback cannot be accepted."""
+
+
+@final
+class FeedbackNotAccepted(SubmissionError):
+    """The event does not accept feedback: it is a draft or closed."""
+
+    def __init__(self, current_status: str) -> None:
+        super().__init__(f"an event in status {current_status} does not accept feedback")
+        self.current_status: Final = current_status

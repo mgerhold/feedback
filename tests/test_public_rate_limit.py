@@ -106,6 +106,9 @@ def _public_app(app: FastAPI) -> TestClient:
     def submit(slug: str, token: str) -> PlainTextResponse:
         return PlainTextResponse("submitted")
 
+    # Ahead of the real public form, so that the limit is tested without a database event.
+    routes: Final = app.router.routes
+    routes[:0] = [routes.pop(), routes.pop()]
     return TestClient(app)
 
 

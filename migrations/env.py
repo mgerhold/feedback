@@ -49,16 +49,22 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
-def _set_foreign_keys(connection: Connection, enabled: bool) -> None:
-    """Switch foreign key enforcement directly on the driver connection.
+def _set_migration_mode(connection: Connection, enabled: bool) -> None:
+    """Switch foreign key enforcement off (and the legacy rename on) directly on the driver connection.
 
-    SQLite ignores this pragma inside a transaction, and any statement sent
-    through SQLAlchemy would start one first.
+    SQLite ignores the foreign key pragma inside a transaction, and any
+    statement sent through SQLAlchemy would start one first.
+
+    `legacy_alter_table` makes `ALTER TABLE ... RENAME` leave triggers of
+    other tables alone. Without it, renaming the copy of `training_events`
+    in batch mode fails while a trigger of `feedback_submissions` refers to
+    `training_events`, which does not exist at that moment.
     """
     driver_connection: Final = connection.connection.driver_connection
     if not isinstance(driver_connection, sqlite3.Connection):
         raise TypeError("migrations need an sqlite3 connection")
-    _ = driver_connection.execute(f"PRAGMA foreign_keys = {'ON' if enabled else 'OFF'}")
+    _ = driver_connection.execute(f"PRAGMA foreign_keys = {'OFF' if enabled else 'ON'}")
+    _ = driver_connection.execute(f"PRAGMA legacy_alter_table = {'ON' if enabled else 'OFF'}")
 
 
 def _ensure_no_foreign_key_violations(connection: Connection) -> None:
@@ -80,7 +86,7 @@ def run_migrations_online() -> None:
     engine: Final = create_database_engine(_database_path())
     try:
         with engine.connect() as plain_connection:
-            _set_foreign_keys(plain_connection, enabled=False)
+            _set_migration_mode(plain_connection, enabled=True)
             connection: Final = plain_connection.execution_options(**{BEGIN_MODE_OPTION: "IMMEDIATE"})
             context.configure(
                 connection=connection,
@@ -96,7 +102,7 @@ def run_migrations_online() -> None:
                     context.run_migrations()
                     _ensure_no_foreign_key_violations(connection)
             finally:
-                _set_foreign_keys(plain_connection, enabled=True)
+                _set_migration_mode(plain_connection, enabled=False)
     finally:
         engine.dispose()
 
