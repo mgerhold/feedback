@@ -169,38 +169,180 @@
   font-style: italic;
 }
 
-/* Print view */
+/* Print view: an A4 page with narrow margins. On screen it is a paper-like preview of the printed result. */
+
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+.layout-print {
+  background: #d9dce1;
+}
 
 .print-page {
-  max-width: 60rem;
-  margin: 0 auto;
-  padding: var(--space-5);
+  /* The paper stays light in the dark theme, as it prints. */
+  --surface: #fff;
+  --surface-muted: #eee;
+  --text: #000;
+  --text-muted: #333;
+  --border: #999;
+  --border-strong: #666;
+  --success: #1b7a46;
+
+  box-sizing: border-box;
+  width: 210mm;
+  max-width: 100%;
+  margin: var(--space-4) auto;
+  padding: 10mm;
+  background: #fff;
+  color: #000;
+  font-size: 8.5pt;
+  line-height: 1.3;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.3);
 }
 
 .print-toolbar {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.print-page h1 {
+  margin: 0;
+  font-size: 15pt;
+  line-height: 1.2;
+}
+
+.print-page h2 {
+  margin: 0 0 1.5mm;
+  padding-bottom: 0.5mm;
+  border-bottom: 1px solid #666;
+  font-size: 11pt;
+  line-height: 1.2;
+}
+
+.print-page h3 {
+  margin: 0 0 0.5mm;
+  font-size: 9pt;
+  line-height: 1.25;
+}
+
+.print-page h4 {
+  margin: 1mm 0 0.5mm;
+  font-size: 8pt;
+}
+
+.print-meta {
+  margin: 0.5mm 0 2mm;
+  color: #333;
+}
+
+.print-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 5mm;
+  margin: 0 0 2mm;
+  padding-block: 1.5mm;
+  border-block: 1px solid #999;
+}
+
+.print-stats div {
+  display: flex;
+  gap: 1.5mm;
+}
+
+.print-stats dt {
+  color: #333;
+}
+
+.print-stats dt::after {
+  content: ":";
+}
+
+.print-stats dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.print-overall {
+  margin-bottom: 2mm;
+}
+
+.print-columns {
+  column-count: 2;
+  column-gap: 7mm;
+  column-fill: balance;
+}
+
+.print-section {
+  margin-top: 2.5mm;
+  break-after: avoid;
+}
+
+.print-card {
+  margin: 0 0 2.5mm;
+  padding-bottom: 1.5mm;
+  border-bottom: 1px solid #bbb;
+  break-inside: avoid;
+}
+
+/* Free text can be long: it may continue in the next column or on the next page. */
+.print-card-text {
+  break-inside: auto;
+}
+
+.print-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 3mm;
+  margin: 0 0 1mm;
+  color: #333;
+}
+
+.print-facts strong {
+  color: #000;
+}
+
+.print-note {
+  margin: 0.5mm 0 0;
+  color: #333;
+  font-size: 7.5pt;
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.print-entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.print-entries li {
+  padding: 0.8mm 0;
+  border-top: 1px dotted #999;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.print-entries li:first-child {
+  border-top: 0;
+}
+
+.print-comments {
+  margin-top: 1mm;
+  padding-left: 2mm;
+  border-left: 2px solid #999;
 }
 
 @media print {
-  :root:root:root {
-    color-scheme: light;
-    --bg: #fff;
-    --surface: #fff;
-    --surface-muted: #eee;
-    --text: #000;
-    --text-muted: #333;
-    --border: #999;
-    --border-strong: #666;
-    --success: #000;
-  }
-
-  body {
+  .layout-print {
     background: #fff;
-    color: #000;
-    font-size: 11pt;
   }
 
   .print-toolbar,
@@ -209,39 +351,9 @@
   }
 
   .print-page {
-    max-width: none;
+    width: auto;
+    margin: 0;
     padding: 0;
-  }
-
-  .print-break {
-    break-before: page;
-  }
-
-  .print-break:first-of-type {
-    break-before: auto;
-  }
-
-  .result,
-  .stat-tile,
-  tr {
-    break-inside: avoid;
-  }
-
-  h2,
-  h3,
-  h4 {
-    break-after: avoid;
-  }
-
-  .result {
-    border: 0;
-    border-bottom: 1px solid #999;
-    border-radius: 0;
-    padding-inline: 0;
-  }
-
-  .table-wrap {
-    overflow: visible;
     box-shadow: none;
   }
 

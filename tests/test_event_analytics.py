@@ -241,7 +241,11 @@ def test_zero_responses_show_an_empty_state(admin_client: TestClient, session: S
     assert "<canvas" not in admin_client.get(f"/admin/events/{event.id}/analytics").text
 
 
-def test_print_view_has_tables_and_no_charts_or_navigation(
+def _print_svgs(page: str) -> list[str]:
+    return re.findall(r"<svg\b.*?</svg>", page, flags=re.DOTALL)
+
+
+def test_print_view_has_svg_charts_and_no_chart_library(
     admin_client: TestClient,
     session: Session,
     clock: ManualClock,
@@ -254,11 +258,75 @@ def test_print_view_has_tables_and_no_charts_or_navigation(
     assert "admin-nav" not in page
     assert "js/print.js" in page
     assert "data-print" in page
-    assert "print-break" in page
-    assert "<table" in page
-    assert "4.50" in page
+    assert "<table" not in page
+    assert "print-break" not in page
     assert "Line one" in page
     assert not re.search(r"<script(?![^>]*\ssrc=)", page)
+    assert not re.search(r"\sstyle=", page)
+    charts: Final = _print_svgs(page)
+    assert len(charts) == 5  # rating, bipolar, single, multiple choice, matrix (the optional matrix has no answers)
+    for chart in charts:
+        assert 'role="img"' in chart
+        assert "aria-label=" in chart
+        assert "<title>" in chart
+
+
+def test_print_view_charts_show_labels_counts_and_the_desired_answer(
+    admin_client: TestClient,
+    session: Session,
+    clock: ManualClock,
+) -> None:
+    event: Final = published_event(session, clock)
+    _ = _add(session, event, clock, FIRST, SECOND, THIRD)
+    charts: Final = _print_svgs(admin_client.get(f"/admin/events/{event.id}/analytics/print").text)
+    rating, pace, single, multi, matrix = charts
+    # Rating 1 to 5 answered with 4 and 5: five labels, two bars, the counts as text.
+    assert rating.count("<text") == 5 * 2
+    assert rating.count("<rect") == 2
+    assert "1 (50.0%)" in rating
+    assert "0 (0.0%)" in rating
+    # The desired answer is marked with text and with another color.
+    assert "Option right (desired answer)" in pace
+    assert "2 (66.7%)" in pace
+    assert "1 (33.3%)" in pace
+    assert pace.count("#1b7a46") == 1
+    assert "Option slow" in pace
+    assert "Option x" in single
+    assert "1 (100.0%)" in single
+    assert "Option m1" in multi
+    assert "Option m3" in multi
+    assert "Option m2" in multi
+    # The matrix compares the items: counts per rating value and the mean, per item.
+    assert "Option i1" in matrix
+    assert "Option i2" in matrix
+    assert "Mean: 2.50" in matrix
+    assert "Mean: 1.00" in matrix
+    assert "2 answers" in matrix
+    assert "1 answer<" in matrix
+
+
+def test_print_view_formats_numbers_per_language(
+    admin_client: TestClient, session: Session, clock: ManualClock
+) -> None:
+    event: Final = published_event(session, clock)
+    _ = _add(session, event, clock, FIRST, SECOND, THIRD)
+    path: Final = f"/admin/events/{event.id}/analytics/print"
+    english: Final = admin_client.get(path).text
+    german: Final = _german(admin_client, path)
+    assert "4.50" in english
+    assert "66.7%" in "".join(_print_svgs(english))
+    assert "4,50" in german
+    assert "66,7" in "".join(_print_svgs(german))
+    assert "66.7" not in "".join(_print_svgs(german))
+
+
+def test_print_view_without_responses_has_no_charts(
+    admin_client: TestClient, session: Session, clock: ManualClock
+) -> None:
+    event: Final = published_event(session, clock)
+    page: Final = admin_client.get(f"/admin/events/{event.id}/analytics/print").text
+    assert "No responses yet" in page
+    assert "<svg" not in page
 
 
 def test_chart_library_is_served_locally(admin_client: TestClient) -> None:

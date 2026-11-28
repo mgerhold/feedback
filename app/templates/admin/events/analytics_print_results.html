@@ -1,0 +1,120 @@
+{#
+  Compact result blocks of the print view, with server-side SVG charts instead of Chart.js. Import with context:
+    {% import "admin/events/analytics_print_results.html" as print_results with context %}
+  The numbers stay visible next to the bars, and every chart has a text alternative (role="img", aria-label, title).
+  The SVG uses presentation attributes only, no inline styles.
+#}
+
+{% macro svg(c) %}
+<svg class="chart-svg" role="img" viewBox="0 0 {{ c.width }} {{ c.height }}" aria-label="{{ c.aria }}" font-size="8">
+  <title>{{ c.title }}</title>
+  {% for s in c.shapes -%}
+  {% if s.tag == "rect" -%}
+  <rect x="{{ s.x }}" y="{{ s.y }}" width="{{ s.width }}" height="{{ s.height }}" fill="{{ s.fill }}"/>
+  {%- else -%}
+  <text x="{{ s.x }}" y="{{ s.y }}" text-anchor="{{ s.anchor }}" fill="{{ s.fill }}"{% if s.bold %} font-weight="700"{% endif %}>{{ s.text }}</text>
+  {%- endif %}
+  {% endfor %}
+</svg>
+{% endmacro %}
+
+{# One line: answers, "Not applicable", and missing answers, plus further facts. #}
+{% macro facts(answered, not_applicable, missing) %}
+<p class="print-facts">
+  <span>{{ ngettext("%(count)s answer", "%(count)s answers", answered, count=answered | number) }}</span>
+  {% if not_applicable is not none %}<span>{{ _("Not applicable: %(count)s", count=not_applicable | number) }}</span>{% endif %}
+  <span>{{ _("No answer: %(count)s", count=missing | number) }}</span>
+  {% if caller is defined %}{{ caller() }}{% endif %}
+</p>
+{% endmacro %}
+
+{% macro comments(entries) %}
+{% if entries %}
+<div class="print-comments">
+  <h4>{{ ngettext("Additional comment (%(count)s)", "Additional comments (%(count)s)", entries | length, count=entries | length | number) }}</h4>
+  <ul class="print-entries">
+    {% for entry in entries %}<li class="preserve-lines">{{ entry.text }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro question(r) %}
+{% set q = r.question %}
+{% set title = q.text.text() %}
+<article class="print-card{% if q.type == 'free_text' %} print-card-text{% endif %}" aria-labelledby="result-{{ q.id }}">
+  <h3 id="result-{{ q.id }}">{{ title }}</h3>
+  {% if q.type == "rating_scale" %}
+    {% call facts(r.stats.answered, r.stats.not_applicable, r.stats.missing) %}
+      {% if r.stats.answered %}<strong>{{ _("Mean: %(value)s", value=mean_text(r.stats.mean)) }}</strong><strong>{{ _("Median: %(value)s", value=mean_text(r.stats.median)) }}</strong>{% endif %}
+    {% endcall %}
+    {% if r.stats.answered %}{{ svg(bar_chart_svg(scale_chart(r.stats, title, q.scale))) }}{% endif %}
+  {% elif q.type == "bipolar_scale" %}
+    {% call facts(r.answered, r.not_applicable, r.missing) %}
+      {% if r.answered %}<strong>{{ _("Selected the desired answer (“%(label)s”): %(share)s", label=option_label(q.options, r.desired_option_id), share=percent_text(r.desired_percentage)) }}</strong>{% endif %}
+    {% endcall %}
+    {% if r.answered %}{{ svg(bar_chart_svg(options_chart(q.options, r.distribution, title, r.desired_option_id))) }}{% endif %}
+  {% elif q.type == "single_choice" %}
+    {{ facts(r.answered, r.not_applicable, r.missing) }}
+    {% if r.answered %}{{ svg(bar_chart_svg(options_chart(q.options, r.distribution, title))) }}{% endif %}
+  {% elif q.type == "multiple_choice" %}
+    {{ facts(r.answered, r.not_applicable, r.missing) }}
+    {% if r.answered %}
+    {{ svg(bar_chart_svg(options_chart(q.options, r.distribution, title))) }}
+    <p class="print-note">{{ _("Respondents could choose several options, so the percentages can add up to more than 100%%.") }}</p>
+    {% endif %}
+  {% elif q.type == "rating_matrix" %}
+    {{ facts(r.answered, r.not_applicable, r.missing) }}
+    {% if r.answered %}{{ svg(matrix_chart_svg(q.items, r.items, q.scale, title)) }}{% endif %}
+  {% elif q.type == "free_text" %}
+    <p class="print-facts">
+      <span>{{ ngettext("%(count)s response", "%(count)s responses", r.count, count=r.count | number) }}</span>
+      <span>{{ _("No answer: %(count)s", count=r.missing | number) }}</span>
+    </p>
+    {% if r.responses %}
+    <ul class="print-entries">
+      {% for entry in r.responses %}<li class="preserve-lines">{{ entry.text }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+  {% endif %}
+  {% if r.ignored %}<p class="print-note">{{ ngettext("%(count)s answer does not fit the questionnaire and is left out.", "%(count)s answers do not fit the questionnaire and are left out.", r.ignored, count=r.ignored | number) }}</p>{% endif %}
+  {% if q.type != "free_text" %}{{ comments(r.comments) }}{% endif %}
+</article>
+{% endmacro %}
+
+{# Compact general statistics: one line of label and value pairs. #}
+{% macro general(g) %}
+<dl class="print-stats">
+  <div><dt>{{ _("Responses") }}</dt><dd>{{ g.responses | number }}</dd></div>
+  <div><dt>{{ _("Expected participants") }}</dt><dd>{{ g.expected_participants | number if g.expected_participants else "–" }}</dd></div>
+  <div><dt>{{ _("Response rate") }}</dt><dd>{{ percent_text(g.response_rate) }}</dd></div>
+  <div><dt>{{ _("First submission") }}</dt><dd>{{ g.first_submission_at | datetime if g.first_submission_at else "–" }}</dd></div>
+  <div><dt>{{ _("Latest submission") }}</dt><dd>{{ g.last_submission_at | datetime if g.last_submission_at else "–" }}</dd></div>
+</dl>
+{% endmacro %}
+
+{% macro overall(r) %}
+<section class="print-overall" aria-labelledby="overall-title">
+  <h2 id="overall-title">{{ _("Overall satisfaction") }}</h2>
+  <p class="print-facts">
+    <span>{{ r.question.text.text() }}</span>
+    <strong>{{ _("Mean: %(value)s", value=mean_text(r.stats.mean)) }}</strong>
+    <strong>{{ _("Median: %(value)s", value=mean_text(r.stats.median)) }}</strong>
+    <span>{{ ngettext("%(count)s answer", "%(count)s answers", r.stats.answered, count=r.stats.answered | number) }}</span>
+  </p>
+</section>
+{% endmacro %}
+
+{# All questions grouped by section; cards flow through two columns and are never split. #}
+{% macro all_questions(analytics) %}
+<div class="print-columns">
+{% set ns = namespace(section=none, started=false) %}
+{% for r in analytics.questions %}
+  {% if r.section is not none and r.section.heading and (ns.section is none or r.section.id != ns.section.id) %}
+    {% set ns.section = r.section %}
+    <h2 class="print-section" id="section-{{ r.section.id }}">{{ r.section.heading.text() }}</h2>
+  {% endif %}
+  {{ question(r) }}
+{% endfor %}
+</div>
+{% endmacro %}

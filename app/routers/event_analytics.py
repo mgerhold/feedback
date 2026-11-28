@@ -39,6 +39,8 @@ _HELPERS = {
     "scale_chart": analytics_view.scale_chart,
     "options_chart": analytics_view.options_chart,
     "comparison_chart": analytics_view.comparison_chart,
+    "bar_chart_svg": analytics_view.bar_chart_svg,
+    "matrix_chart_svg": analytics_view.matrix_chart_svg,
 }
 
 

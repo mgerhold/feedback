@@ -2,7 +2,7 @@
   Result blocks of the analytics page and its print view. Import with context:
     {% import "admin/events/analytics_results.html" as results with context %}
   `interactive` is true on the screen page (charts with Chart.js; the data tables stay as their text
-  alternative) and false in the print view (tables only).
+  alternative) and false without charts.
   Chart data goes in a `data-chart` attribute (JSON, single quoted) and is read by static/js/analytics-charts.js.
 #}
 {% from "components/ui.html" import data_table %}
@@ -160,8 +160,8 @@
 </section>
 {% endmacro %}
 
-{# All questions grouped by section. `print_breaks` starts every section on a new printed page. #}
-{% macro all_questions(analytics, interactive, print_breaks=false) %}
+{# All questions grouped by section. #}
+{% macro all_questions(analytics, interactive) %}
 {% set ns = namespace(section=none, started=false, open=false) %}
 {% for r in analytics.questions %}
   {% if not ns.started or r.section is not none and (ns.section is none or r.section.id != ns.section.id) %}
@@ -169,7 +169,7 @@
     {% set ns.section = r.section %}
     {% set ns.started = true %}
     {% set ns.open = true %}
-    <section class="result-section{% if print_breaks %} print-break{% endif %}"{% if r.section and r.section.heading %} aria-labelledby="section-{{ r.section.id }}"{% endif %}>
+    <section class="result-section"{% if r.section and r.section.heading %} aria-labelledby="section-{{ r.section.id }}"{% endif %}>
     {% if r.section and r.section.heading %}
       <h2 id="section-{{ r.section.id }}">{{ r.section.heading.text() }}</h2>
       {% if r.section.description %}<p class="text-muted">{{ r.section.description.text() }}</p>{% endif %}
