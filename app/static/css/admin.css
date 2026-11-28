@@ -129,3 +129,4 @@
 @media (min-width: 40rem) {
   .action-bar > .action-button-primary { grid-column: span 2; }
 }
+@media (min-width: 64rem) { .action-bar > .action-button-primary { grid-column: span 1; } }

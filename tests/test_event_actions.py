@@ -54,7 +54,8 @@ def test_published_event_shows_the_feedback_actions_first(
 ) -> None:
     event: Final = _event(session, clock, EventStatus.PUBLISHED, "Pub", responses=3)
     path: Final = f"/admin/events/{event.id}"
-    bar: Final = _action_bar(admin_client.get(path).text)
+    page: Final = admin_client.get(path).text
+    bar: Final = _action_bar(page)
     assert bar.index("View feedback (3)") < bar.index("Responses") < bar.index("Share / QR code") < bar.index("Export")
     assert f'href="{path}/analytics" class="action-button action-button-primary"' in bar
     assert f'href="{path}/submissions"' in bar
@@ -62,17 +63,19 @@ def test_published_event_shows_the_feedback_actions_first(
     assert f"{path}/export.csv" in bar
     assert f"{path}/export.json" in bar
     assert f'href="{path}/edit"' in bar
-    assert f'action="{path}/close"' in bar
-    assert "/reopen" not in bar
+    assert f'action="{path}/close"' not in bar  # Close sits in the page header, not the action bar
+    assert f'action="{path}/close"' in page
+    assert "/reopen" not in page
     assert "/publish" not in bar
 
 
 def test_closed_event_offers_reopen(admin_client: TestClient, session: Session, clock: ManualClock) -> None:
     event: Final = _event(session, clock, EventStatus.CLOSED, "Closed", responses=1)
-    bar: Final = _action_bar(admin_client.get(f"/admin/events/{event.id}").text)
+    page: Final = admin_client.get(f"/admin/events/{event.id}").text
+    bar: Final = _action_bar(page)
     assert "View feedback (1)" in bar
-    assert f'action="/admin/events/{event.id}/reopen"' in bar
-    assert "/close" not in bar
+    assert f'action="/admin/events/{event.id}/reopen"' in page
+    assert "/close" not in page
 
 
 def test_draft_event_shows_the_editing_actions(admin_client: TestClient, session: Session, clock: ManualClock) -> None:

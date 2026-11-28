@@ -26,6 +26,12 @@
     {{ csrf_input() }}
     {{ button(_("Duplicate"), "secondary") }}
   </form>
+  {% if event.status.value in ("published", "closed") %}
+  <form class="inline-form" method="post" action="{{ path }}/{{ 'close' if event.status.value == 'published' else 'reopen' }}">
+    {{ csrf_input() }}
+    {{ button(_("Close feedback") if event.status.value == "published" else _("Reopen"), "secondary") }}
+  </form>
+  {% endif %}
   {{ link_button(_("Delete"), path ~ "/delete", "ghost") }}
 {% endcall %}
 
@@ -47,17 +53,6 @@
       </div>
     </details>
     {{ action_button(_("Edit details"), path ~ "/edit", "file") }}
-    {% if event.status.value == "published" %}
-      <form method="post" action="{{ path }}/close" class="action-form">
-        {{ csrf_input() }}
-        <button type="submit" class="action-button action-button-secondary">{{ icon("lock") }}<span class="action-button-text"><span class="action-button-label">{{ _("Close feedback") }}</span></span></button>
-      </form>
-    {% else %}
-      <form method="post" action="{{ path }}/reopen" class="action-form">
-        {{ csrf_input() }}
-        <button type="submit" class="action-button action-button-secondary">{{ icon("unlock") }}<span class="action-button-text"><span class="action-button-label">{{ _("Reopen") }}</span></span></button>
-      </form>
-    {% endif %}
   {% endif %}
 </nav>
 

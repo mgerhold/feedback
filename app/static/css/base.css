@@ -956,3 +956,9 @@ textarea.input {
     animation: none !important;
   }
 }
+
+/* Sign-in page: a narrow centered card. */
+.login-card { max-width: 24rem; margin: var(--space-6, 2rem) auto; }
+.login-app-name { margin: 0; color: var(--text-muted); font-weight: 600; }
+.login-card h1 { margin-top: var(--space-1, 0.25rem); font-size: 1.5rem; }
+.login-card .button { width: 100%; }

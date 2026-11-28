@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Training Feedback\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 21:43+0100\n"
+"POT-Creation-Date: 2026-11-28 21:50+0100\n"
 "PO-Revision-Date: 2026-11-28 16:06+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -1115,6 +1115,12 @@ msgstr "Dauerhaft löschen"
 msgid "Duplicate"
 msgstr "Duplizieren"
 
+msgid "Close feedback"
+msgstr "Feedback beenden"
+
+msgid "Reopen"
+msgstr "Wieder öffnen"
+
 msgid "Main actions"
 msgstr "Hauptaktionen"
 
@@ -1142,12 +1148,6 @@ msgstr "CSV exportieren"
 
 msgid "Export JSON"
 msgstr "JSON exportieren"
-
-msgid "Close feedback"
-msgstr "Feedback beenden"
-
-msgid "Reopen"
-msgstr "Wieder öffnen"
 
 msgid ""
 "This event is a draft. Participants cannot give feedback yet. Edit the "
