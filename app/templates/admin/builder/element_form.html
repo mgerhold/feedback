@@ -1,0 +1,45 @@
+{% extends "admin/layout.html" %}
+{% from "components/ui.html" import page_header, button, link_button, alert, text_field, textarea_field %}
+{% from "admin/question_fields.html" import question_fields %}
+{% block title %}{{ _("Edit element") if element_id else _("New element") }} · {{ app_name }}{% endblock %}
+{% block admin_head %}<script src="{{ url_for('static', path='js/question-form.js').path }}" defer></script>{% endblock %}
+{% block content %}
+{% call page_header(_("Edit element") if element_id else _("New element"), type_label ~ " · " ~ target.title) %}{% endcall %}
+{% set is_question = kind not in ("section", "information") %}
+{% set messages = form.general_errors if is_question else form.errors %}
+{% if messages or (is_question and form.errors) %}
+  {% call alert("error", _("Please correct the errors below.")) %}
+    {% if messages %}<ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+  {% endcall %}
+{% endif %}
+<form method="post" action="{{ action }}" class="question-form" novalidate>
+  {{ csrf_input() }}
+  {% if kind == "section" %}
+    <fieldset class="form-section">
+      <legend>{{ _("Section") }}</legend>
+      <div class="field-pair">
+        {{ text_field("heading_en", "heading_en", _("Heading (English, optional)"), form.heading_en, maxlength=1000) }}
+        {{ text_field("heading_de", "heading_de", _("Heading (German, optional)"), form.heading_de, maxlength=1000) }}
+      </div>
+      <div class="field-pair">
+        {{ textarea_field("description_en", "description_en", _("Description (English, optional)"), form.description_en, rows=3) }}
+        {{ textarea_field("description_de", "description_de", _("Description (German, optional)"), form.description_de, rows=3) }}
+      </div>
+    </fieldset>
+  {% elif kind == "information" %}
+    <fieldset class="form-section">
+      <legend>{{ _("Information block") }}</legend>
+      <div class="field-pair">
+        {{ textarea_field("text_en", "text_en", _("Text (English)"), form.text_en, rows=5) }}
+        {{ textarea_field("text_de", "text_de", _("Text (German)"), form.text_de, rows=5) }}
+      </div>
+    </fieldset>
+  {% else %}
+    {{ question_fields(form) }}
+  {% endif %}
+  <div class="form-actions">
+    {{ button(_("Save")) }}
+    {{ link_button(_("Cancel"), target.path, "secondary") }}
+  </div>
+</form>
+{% endblock %}

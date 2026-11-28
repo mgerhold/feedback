@@ -1,0 +1,223 @@
+{#
+  Form controls for a questionnaire (a list of schema elements from app/schemas/questionnaire.py).
+  Used by the preview in the builder and by the public feedback form. Load static/css/questionnaire.css.
+
+    {% from "components/questionnaire.html" import questionnaire %}
+    {{ questionnaire(elements, values, errors) }}
+
+  Input names (the element id is the stable `id` of the element):
+    answer.<element_id>              rating scale (the number), bipolar scale and single choice (the option id),
+                                     multiple choice (the option id; repeated), free text (the text)
+    answer.<element_id>.<item_id>    one item of a rating matrix (the number)
+    comment.<element_id>             additional comment
+    value `na`                       "Not applicable", in any of the answer fields above
+  `values` maps input names to the submitted value (a string, or a list of strings for multiple choice) and
+  refills the form. `errors` maps input names (or `answer.<element_id>` for a whole question) to a message.
+  Both are optional. Nothing is preselected. The macros render no <form> and no buttons.
+  Texts of administrator content fall back to the other language when a variant is missing.
+#}
+
+{% macro _required_mark(question) %}
+{% if question.required %}<span class="required-mark" aria-hidden="true">*</span><span class="visually-hidden"> ({{ _("required") }})</span>{% endif %}
+{% endmacro %}
+
+{# The selected values of an input as a list of strings. #}
+{% macro _selected(values, name) -%}
+{{- (values.get(name) if values.get(name) is not string else [values.get(name)]) | default([], true) | join("\n") -}}
+{%- endmacro %}
+
+{% macro _error(errors, name) %}
+{% if errors.get(name) %}
+<p class="q-error field-error" id="{{ name | replace('.', '-') }}-error"><span class="visually-hidden">{{ _("Error:") }} </span>{{ errors.get(name) }}</p>
+{% endif %}
+{% endmacro %}
+
+{% macro _describedby(question, errors, name) -%}
+{%- if question.description or errors.get(name) %} aria-describedby="{% if errors.get(name) %}{{ name | replace('.', '-') }}-error{% endif %}{% if question.description and errors.get(name) %} {% endif %}{% if question.description %}q-{{ question.id }}-description{% endif %}"{% endif -%}
+{%- endmacro %}
+
+{# The text of a scale value: the labels of the end points and of values in between. #}
+{% macro _scale_label(scale, value) -%}
+{%- if value == scale.min and scale.min_label -%}{{ scale.min_label.text() }}
+{%- elif value == scale.max and scale.max_label -%}{{ scale.max_label.text() }}
+{%- else -%}{% for entry in scale.labels if entry.value == value %}{{ entry.label.text() }}{% endfor %}{%- endif -%}
+{%- endmacro %}
+
+{# A group of radio buttons for the numbers of a scale (and "Not applicable"). #}
+{% macro _scale_choices(scale, name, selected, allow_not_applicable, id_prefix) %}
+<div class="q-scale">
+  {% for value in scale.values %}
+    {% set text = _scale_label(scale, value) | trim %}
+    <label class="q-choice q-choice-scale{% if text %} q-choice-labelled{% endif %}">
+      <input type="radio" name="{{ name }}" value="{{ value }}"{% if value | string in selected %} checked{% endif %}>
+      <span class="q-choice-number">{{ value }}</span>{% if text %}<span class="q-choice-text">{{ text }}</span>{% endif %}
+    </label>
+  {% endfor %}
+  {% if allow_not_applicable %}
+    <label class="q-choice q-choice-na">
+      <input type="radio" name="{{ name }}" value="na"{% if "na" in selected %} checked{% endif %}>
+      <span class="q-choice-text">{{ _("Not applicable") }}</span>
+    </label>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro _comment(question, values, errors) %}
+{% if question.allow_comment %}
+{% set name = "comment." ~ question.id %}
+<div class="q-comment field{% if errors.get(name) %} field-invalid{% endif %}">
+  <label for="comment-{{ question.id }}">{{ _("Additional comment (optional)") }}</label>
+  <textarea class="input" id="comment-{{ question.id }}" name="{{ name }}" rows="3" maxlength="2000"{% if errors.get(name) %} aria-invalid="true" aria-describedby="{{ name | replace('.', '-') }}-error"{% endif %}>{{ values.get(name) or "" }}</textarea>
+  {{ _error(errors, name) }}
+</div>
+{% endif %}
+{% endmacro %}
+
+{# Opens a question: fieldset with the question text as its legend. Closed by _question_end(). #}
+{% macro _question_start(question, errors, name, extra_class="") %}
+<fieldset class="q-question{% if extra_class %} {{ extra_class }}{% endif %}{% if errors.get(name) %} q-invalid{% endif %}" id="q-{{ question.id }}"{{ _describedby(question, errors, name) }}>
+  <legend class="q-legend">{{ question.text.text() }}{{ _required_mark(question) }}</legend>
+  {% if question.description %}<p class="q-description" id="q-{{ question.id }}-description">{{ question.description.text() }}</p>{% endif %}
+{% endmacro %}
+
+{% macro rating_scale_question(question, values={}, errors={}) %}
+{% set name = "answer." ~ question.id %}
+{{ _question_start(question, errors, name) }}
+  {{ _error(errors, name) }}
+  {{ _scale_choices(question.scale, name, _selected(values, name).split("\n"), question.allow_not_applicable, question.id) }}
+  {{ _comment(question, values, errors) }}
+</fieldset>
+{% endmacro %}
+
+{% macro bipolar_scale_question(question, values={}, errors={}) %}
+{% set name = "answer." ~ question.id %}
+{% set selected = _selected(values, name).split("\n") %}
+{{ _question_start(question, errors, name) }}
+  {{ _error(errors, name) }}
+  <div class="q-options q-bipolar">
+    {% for option in question.options %}
+      <label class="q-choice q-choice-option{% if loop.index0 == question.options | length // 2 %} q-choice-middle{% endif %}">
+        <input type="radio" name="{{ name }}" value="{{ option.id }}"{% if option.id in selected %} checked{% endif %}>
+        <span class="q-choice-text">{{ option.label.text() }}</span>
+      </label>
+    {% endfor %}
+    {% if question.allow_not_applicable %}
+      <label class="q-choice q-choice-na"><input type="radio" name="{{ name }}" value="na"{% if "na" in selected %} checked{% endif %}><span class="q-choice-text">{{ _("Not applicable") }}</span></label>
+    {% endif %}
+  </div>
+  {{ _comment(question, values, errors) }}
+</fieldset>
+{% endmacro %}
+
+{% macro single_choice_question(question, values={}, errors={}) %}
+{% set name = "answer." ~ question.id %}
+{% set selected = _selected(values, name).split("\n") %}
+{{ _question_start(question, errors, name) }}
+  {{ _error(errors, name) }}
+  <div class="q-options">
+    {% for option in question.options %}
+      <label class="q-choice q-choice-option">
+        <input type="radio" name="{{ name }}" value="{{ option.id }}"{% if option.id in selected %} checked{% endif %}>
+        <span class="q-choice-text">{{ option.label.text() }}</span>
+      </label>
+    {% endfor %}
+    {% if question.allow_not_applicable %}
+      <label class="q-choice q-choice-na"><input type="radio" name="{{ name }}" value="na"{% if "na" in selected %} checked{% endif %}><span class="q-choice-text">{{ _("Not applicable") }}</span></label>
+    {% endif %}
+  </div>
+  {{ _comment(question, values, errors) }}
+</fieldset>
+{% endmacro %}
+
+{% macro multiple_choice_question(question, values={}, errors={}) %}
+{% set name = "answer." ~ question.id %}
+{% set selected = _selected(values, name).split("\n") %}
+{{ _question_start(question, errors, name) }}
+  {{ _error(errors, name) }}
+  <p class="q-hint">{{ _("Select all that apply.") }}</p>
+  <div class="q-options">
+    {% for option in question.options %}
+      <label class="q-choice q-choice-option">
+        <input type="checkbox" name="{{ name }}" value="{{ option.id }}"{% if option.id in selected %} checked{% endif %}>
+        <span class="q-choice-text">{{ option.label.text() }}</span>
+      </label>
+    {% endfor %}
+    {% if question.allow_not_applicable %}
+      <label class="q-choice q-choice-na"><input type="checkbox" name="{{ name }}" value="na"{% if "na" in selected %} checked{% endif %}><span class="q-choice-text">{{ _("Not applicable") }}</span></label>
+    {% endif %}
+  </div>
+  {{ _comment(question, values, errors) }}
+</fieldset>
+{% endmacro %}
+
+{% macro free_text_question(question, values={}, errors={}) %}
+{% set name = "answer." ~ question.id %}
+<div class="q-question q-free-text{% if errors.get(name) %} q-invalid{% endif %}" id="q-{{ question.id }}">
+  <label class="q-legend" for="answer-{{ question.id }}">{{ question.text.text() }}{{ _required_mark(question) }}</label>
+  {% if question.description %}<p class="q-description" id="q-{{ question.id }}-description">{{ question.description.text() }}</p>{% endif %}
+  {{ _error(errors, name) }}
+  {% if question.multiline %}
+    <textarea class="input" id="answer-{{ question.id }}" name="{{ name }}" rows="5" maxlength="{{ question.effective_max_length }}"{{ _describedby(question, errors, name) }}{% if errors.get(name) %} aria-invalid="true"{% endif %}>{{ values.get(name) or "" }}</textarea>
+  {% else %}
+    <input class="input" type="text" id="answer-{{ question.id }}" name="{{ name }}" value="{{ values.get(name) or '' }}" maxlength="{{ question.effective_max_length }}"{{ _describedby(question, errors, name) }}{% if errors.get(name) %} aria-invalid="true"{% endif %}>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# One fieldset per item, so that the matrix stacks on small screens and never needs horizontal scrolling. #}
+{% macro rating_matrix_question(question, values={}, errors={}) %}
+{% set name = "answer." ~ question.id %}
+{{ _question_start(question, errors, name, "q-matrix") }}
+  {{ _error(errors, name) }}
+  <div class="q-matrix-items">
+    {% for item in question.items %}
+      {% set item_name = name ~ "." ~ item.id %}
+      <fieldset class="q-matrix-item{% if errors.get(item_name) %} q-invalid{% endif %}">
+        <legend class="q-item-legend">{{ item.label.text() }}</legend>
+        {{ _error(errors, item_name) }}
+        {{ _scale_choices(question.scale, item_name, _selected(values, item_name).split("\n"), question.allow_not_applicable, question.id) }}
+      </fieldset>
+    {% endfor %}
+  </div>
+  {{ _comment(question, values, errors) }}
+</fieldset>
+{% endmacro %}
+
+{% macro information_block(block) %}
+<div class="q-info" id="q-{{ block.id }}" role="note">{{ block.text.text() }}</div>
+{% endmacro %}
+
+{% macro section_heading(section) %}
+{% if section.heading %}<h2 class="q-section-heading" id="q-{{ section.id }}-heading">{{ section.heading.text() }}</h2>{% endif %}
+{% if section.description %}<p class="q-section-description">{{ section.description.text() }}</p>{% endif %}
+{% endmacro %}
+
+{# One question or information block, depending on its type. Sections are handled by questionnaire(). #}
+{% macro element(element, values={}, errors={}) %}
+{% if element.type == "rating_scale" %}{{ rating_scale_question(element, values, errors) }}
+{% elif element.type == "bipolar_scale" %}{{ bipolar_scale_question(element, values, errors) }}
+{% elif element.type == "single_choice" %}{{ single_choice_question(element, values, errors) }}
+{% elif element.type == "multiple_choice" %}{{ multiple_choice_question(element, values, errors) }}
+{% elif element.type == "free_text" %}{{ free_text_question(element, values, errors) }}
+{% elif element.type == "rating_matrix" %}{{ rating_matrix_question(element, values, errors) }}
+{% elif element.type == "information" %}{{ information_block(element) }}
+{% endif %}
+{% endmacro %}
+
+{# The whole questionnaire. A section groups the elements after it up to the next section. #}
+{% macro questionnaire(elements, values={}, errors={}) %}
+<div class="questionnaire">
+  {% set state = namespace(open=false) %}
+  {% for item in elements %}
+    {% if item.type == "section" %}
+      {% if state.open %}</section>{% endif %}
+      <section class="q-section"{% if item.heading %} aria-labelledby="q-{{ item.id }}-heading"{% endif %}>
+      {{ section_heading(item) }}
+      {% set state.open = true %}
+    {% else %}
+      {{ element(item, values, errors) }}
+    {% endif %}
+  {% endfor %}
+  {% if state.open %}</section>{% endif %}
+</div>
+{% endmacro %}

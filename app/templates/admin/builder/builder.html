@@ -1,0 +1,65 @@
+{% extends "admin/layout.html" %}
+{#
+  The questionnaire builder page for any container (template, event draft). Variables: `target`
+  (BuilderTarget: title, path, back_path, back_label), `elements`, `element_type_label`, `element_summary`.
+  Child templates can fill the block `container_settings` (for example a title form).
+#}
+{% from "components/ui.html" import page_header, button, link_button, card, empty_state %}
+{% block title %}{{ target.title }} · {{ app_name }}{% endblock %}
+{% block admin_head %}<script src="{{ url_for('static', path='js/builder.js').path }}" defer></script>{% endblock %}
+{% block content %}
+{% call page_header(target.title, _("Questionnaire builder")) %}
+  {{ link_button(_("Preview"), target.path ~ "/preview", "secondary") }}
+  {{ link_button(target.back_label, target.back_path, "ghost") }}
+{% endcall %}
+{% block container_settings %}{% endblock %}
+{% call card(_("Elements")) %}
+  {% if elements %}
+    <ol class="element-list" data-reorder-url="{{ target.path }}/reorder" data-csrf-token="{{ csrf_token() }}">
+      {% for element in elements %}
+        {% set summary = element_summary(element) %}
+        {% set label = summary or element_type_label(element) %}
+        <li class="element-item{% if element.type == 'section' %} is-section{% endif %}" id="element-{{ element.id }}" data-element-id="{{ element.id }}">
+          <span class="element-position" aria-hidden="true">{{ loop.index }}</span>
+          <div class="element-main">
+            {{ summary or "–" }}
+            <span class="element-kind">{{ element_type_label(element) }}
+              {%- if element.template is defined and element.template %} · {{ element.template.key }} v{{ element.template.version }}{% endif %}</span>
+            {% if element.type not in ("section", "information") %}
+              <span class="element-flags">
+                {{ _("Required") if element.required else _("Optional") }}
+                {%- if element.allow_not_applicable is defined and element.allow_not_applicable %} · {{ _("Not applicable") }}{% endif %}
+                {%- if element.allow_comment is defined and element.allow_comment %} · {{ _("Comment") }}{% endif %}
+                {%- if element.is_overall_satisfaction is defined and element.is_overall_satisfaction %} · {{ _("Overall satisfaction") }}{% endif %}
+              </span>
+            {% endif %}
+          </div>
+          <div class="element-actions">
+            <span class="drag-handle" data-drag-handle hidden aria-hidden="true">⠿</span>
+            <form method="post" action="{{ target.path }}/elements/{{ element.id }}/move">
+              {{ csrf_input() }}
+              {% set up_attrs = {"aria-label": _("Move up: %(text)s", text=label)} %}
+              {% if loop.first %}{% set _ignored = up_attrs.update({"disabled": "disabled"}) %}{% endif %}
+              {{ button(_("Up"), "secondary", size="sm", name="direction", value="up", attrs=up_attrs) }}
+            </form>
+            <form method="post" action="{{ target.path }}/elements/{{ element.id }}/move">
+              {{ csrf_input() }}
+              {% set down_attrs = {"aria-label": _("Move down: %(text)s", text=label)} %}
+              {% if loop.last %}{% set _ignored = down_attrs.update({"disabled": "disabled"}) %}{% endif %}
+              {{ button(_("Down"), "secondary", size="sm", name="direction", value="down", attrs=down_attrs) }}
+            </form>
+            {{ link_button(_("Edit"), target.path ~ "/elements/" ~ element.id ~ "/edit", "secondary", "sm") }}
+            <form method="post" action="{{ target.path }}/elements/{{ element.id }}/delete">
+              {{ csrf_input() }}
+              {{ button(_("Delete"), "danger", size="sm", attrs={"aria-label": _("Delete: %(text)s", text=label)}) }}
+            </form>
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
+    {{ link_button(_("Add element"), target.path ~ "/add") }}
+  {% else %}
+    {% call empty_state(_("No elements yet"), _("Add questions from the library, new questions, sections, or information blocks.")) %}{{ link_button(_("Add element"), target.path ~ "/add") }}{% endcall %}
+  {% endif %}
+{% endcall %}
+{% endblock %}

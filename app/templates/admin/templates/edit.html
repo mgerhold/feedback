@@ -1,0 +1,17 @@
+{% extends "admin/builder/builder.html" %}
+{% from "components/ui.html" import text_field, button, card, alert %}
+{% block container_settings %}
+{% call card(_("Title")) %}
+  {% if template.is_builtin %}
+    {% call alert("info") %}{{ _("This is a built-in template. You can edit it. It cannot be deleted, but you can duplicate it.") }}{% endcall %}
+  {% endif %}
+  <form method="post" action="{{ target.path }}/title" novalidate>
+    {{ csrf_input() }}
+    <div class="field-pair">
+      {{ text_field("title_en", "title_en", _("Title (English)"), title_en, maxlength=200) }}
+      {{ text_field("title_de", "title_de", _("Title (German)"), title_de, maxlength=200) }}
+    </div>
+    <div class="form-actions">{{ button(_("Save title"), "secondary") }}</div>
+  </form>
+{% endcall %}
+{% endblock %}

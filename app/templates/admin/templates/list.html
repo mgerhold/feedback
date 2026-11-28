@@ -1,0 +1,31 @@
+{% extends "admin/layout.html" %}
+{% from "components/ui.html" import page_header, data_table, button, link_button, empty_state %}
+{% block title %}{{ _("Questionnaire templates") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{% call page_header(_("Questionnaire templates"), _("Reusable questionnaires. Changes never reach events that already published their questionnaire.")) %}
+  {{ link_button(_("New template"), "/admin/templates/new") }}
+{% endcall %}
+{% if rows %}
+  {% call data_table([_("Title"), _("Elements"), _("Origin"), _("Events"), _("Actions")], _("Questionnaire templates")) %}
+    {% for template, title, events in rows %}
+      <tr>
+        <td><a href="/admin/templates/{{ template.id }}">{{ title }}</a></td>
+        <td class="numeric">{{ template.elements | length }}</td>
+        <td>{{ _("Built-in") if template.is_builtin else _("Custom") }}</td>
+        <td class="numeric">{{ events }}</td>
+        <td class="row-actions">
+          <a href="/admin/templates/{{ template.id }}">{{ _("Edit") }}</a>
+          <a href="/admin/templates/{{ template.id }}/preview">{{ _("Preview") }}</a>
+          <form class="inline-form" method="post" action="/admin/templates/{{ template.id }}/duplicate">
+            {{ csrf_input() }}
+            {{ button(_("Duplicate"), "ghost", size="sm", attrs={"aria-label": _("Duplicate: %(title)s", title=title)}) }}
+          </form>
+          {% if not template.is_builtin and events == 0 %}<a href="/admin/templates/{{ template.id }}/delete">{{ _("Delete") }}</a>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+  {% endcall %}
+{% else %}
+  {% call empty_state(_("No questionnaire templates"), _("Create your first template.")) %}{{ link_button(_("New template"), "/admin/templates/new") }}{% endcall %}
+{% endif %}
+{% endblock %}

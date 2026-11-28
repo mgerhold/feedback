@@ -1,0 +1,20 @@
+{% extends "admin/layout.html" %}
+{% from "components/ui.html" import page_header, text_field, button, link_button, card, alert %}
+{% block title %}{{ _("New template") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{% call page_header(_("New template"), _("Give the template a title. You add the elements on the next page.")) %}{% endcall %}
+{% call card() %}
+  <form method="post" action="/admin/templates/new" novalidate>
+    {{ csrf_input() }}
+    {% if error %}{% call alert("error") %}{{ error }}{% endcall %}{% endif %}
+    <div class="field-pair">
+      {{ text_field("title_en", "title_en", _("Title (English)"), title_en, maxlength=200) }}
+      {{ text_field("title_de", "title_de", _("Title (German)"), title_de, maxlength=200) }}
+    </div>
+    <div class="form-actions">
+      {{ button(_("Create")) }}
+      {{ link_button(_("Cancel"), "/admin/templates", "secondary") }}
+    </div>
+  </form>
+{% endcall %}
+{% endblock %}

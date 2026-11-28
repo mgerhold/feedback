@@ -14,3 +14,25 @@
 .row-actions { white-space: nowrap; }
 .row-actions a + a { margin-left: var(--space-3, 0.75rem); }
 .quoted-text { margin: var(--space-3, 0.75rem) 0; padding-left: var(--space-3, 0.75rem); border-left: 3px solid var(--border, #ccc); }
+
+/* Questionnaire builder. */
+.element-list { list-style: none; margin: 0 0 var(--space-4, 1rem); padding: 0; display: grid; gap: var(--space-2, 0.5rem); }
+.element-item { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-3, 0.75rem); align-items: center; padding: var(--space-3, 0.75rem); background: var(--surface, #fff); border: 1px solid var(--border, #ccc); border-radius: 0.5rem; }
+.element-item.is-section { background: var(--surface-muted, #eff1f5); font-weight: 600; }
+.element-item.is-dragging { opacity: 0.5; }
+.element-item.is-drop-target { border-color: var(--accent, #3346c9); box-shadow: 0 -3px 0 var(--accent, #3346c9); }
+.element-position { min-width: 1.5rem; text-align: right; color: var(--text-muted, #566070); }
+.element-main { min-width: 0; overflow-wrap: anywhere; }
+.element-kind, .element-flags { display: block; font-size: 0.8rem; font-weight: 400; color: var(--text-muted, #566070); }
+.element-actions { display: flex; flex-wrap: wrap; gap: var(--space-2, 0.5rem); justify-content: flex-end; align-items: center; }
+.element-actions form { margin: 0; }
+.drag-handle { cursor: grab; }
+.inline-form { display: inline; margin: 0; }
+.add-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-2, 0.5rem); }
+.picker-row { display: grid; grid-template-columns: 1fr auto; gap: var(--space-3, 0.75rem); align-items: center; padding: var(--space-3, 0.75rem) 0; border-bottom: 1px solid var(--border, #ccc); }
+.picker-row form { margin: 0; }
+@media (max-width: 40rem) {
+  .element-item { grid-template-columns: 1fr; }
+  .element-position { text-align: left; }
+  .element-actions { justify-content: flex-start; }
+}

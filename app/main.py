@@ -35,6 +35,7 @@ from app.routers import home
 from app.routers import language
 from app.routers import privacy
 from app.routers import question_library
+from app.routers import questionnaire_templates
 from app.routers import robots
 from app.security import PublicRateLimitMiddleware
 from app.security import RequestBodyLimitMiddleware
@@ -151,6 +152,7 @@ def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = Non
     app.include_router(privacy.ROUTER)
     app.include_router(robots.ROUTER)
     app.include_router(question_library.ROUTER)
+    app.include_router(questionnaire_templates.ROUTER)
     app.add_exception_handler(AuthenticationRequired, _login_required)
     app.add_exception_handler(CsrfTokenInvalid, _csrf_error_page)
     app.add_exception_handler(StarletteHTTPException, _http_error_page)

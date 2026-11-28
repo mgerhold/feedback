@@ -1,0 +1,20 @@
+{% extends "admin/layout.html" %}
+{% from "components/ui.html" import page_header, button, link_button, card, alert %}
+{% block title %}{{ _("Delete template") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{% call page_header(_("Delete template")) %}{% endcall %}
+{% call card() %}
+  <blockquote class="quoted-text">{{ title }}</blockquote>
+  {% if event_count %}
+    {% call alert("warning") %}{{ ngettext("This template is used by %(count)d event and cannot be deleted.", "This template is used by %(count)d events and cannot be deleted.", event_count, count=event_count) }}{% endcall %}
+    <div class="form-actions">{{ link_button(_("Back"), "/admin/templates", "secondary") }}</div>
+  {% else %}
+    <p>{{ _("Do you want to delete this questionnaire template?") }}</p>
+    <form method="post" action="/admin/templates/{{ template.id }}/delete" class="form-actions">
+      {{ csrf_input() }}
+      {{ button(_("Delete"), "danger") }}
+      {{ link_button(_("Cancel"), "/admin/templates", "secondary") }}
+    </form>
+  {% endif %}
+{% endcall %}
+{% endblock %}

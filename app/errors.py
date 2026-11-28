@@ -140,3 +140,45 @@ class QuestionTemplateNotFound(QuestionLibraryError):
 @final
 class BuiltinQuestionTemplate(QuestionLibraryError):
     """A built-in question template cannot be deleted."""
+
+
+class QuestionnaireTemplateError(DomainError):
+    """A request for the questionnaire templates cannot be carried out."""
+
+
+@final
+class QuestionnaireTemplateNotFound(QuestionnaireTemplateError):
+    """There is no questionnaire template with the id."""
+
+
+@final
+class BuiltinQuestionnaireTemplate(QuestionnaireTemplateError):
+    """A built-in questionnaire template cannot be deleted."""
+
+
+@final
+class QuestionnaireTemplateInUse(QuestionnaireTemplateError):
+    """A questionnaire template that events refer to cannot be deleted."""
+
+    def __init__(self, event_count: int) -> None:
+        super().__init__("questionnaire template is used by events")
+        self.event_count: Final = event_count
+
+
+@final
+class InvalidQuestionnaireTitle(QuestionnaireTemplateError):
+    """A questionnaire title is empty or too long. The message is meant for the user."""
+
+
+class QuestionnaireBuilderError(DomainError):
+    """A change to the element list of a questionnaire cannot be carried out."""
+
+
+@final
+class ElementNotFound(QuestionnaireBuilderError):
+    """The questionnaire has no element with the id."""
+
+
+@final
+class InvalidReorder(QuestionnaireBuilderError):
+    """A new element order does not list every element exactly once."""

@@ -1,0 +1,25 @@
+{% extends "public/layout.html" %}
+{#
+  Preview of a questionnaire as participants see it. The controls are disabled; nothing is submitted.
+  Variables: `target` (BuilderTarget), `elements`.
+#}
+{% from "components/questionnaire.html" import questionnaire %}
+{% from "components/ui.html" import link_button %}
+{% block title %}{{ _("Preview") }}: {{ target.title }} · {{ app_name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', path='css/questionnaire.css').path }}">{% endblock %}
+{% block content %}
+<div class="preview-banner" role="note">
+  <p class="preview-title">{{ _("Preview") }}</p>
+  <p>{{ _("This is how participants will see the questionnaire. Nothing can be submitted here.") }}</p>
+  <p class="preview-actions">{{ link_button(_("Back to the builder"), target.path, "secondary", "sm") }}</p>
+</div>
+<h1>{{ target.title }}</h1>
+{% if elements %}
+  <fieldset class="preview-form" disabled>
+    <legend class="visually-hidden">{{ _("Preview of the questionnaire") }}</legend>
+    {{ questionnaire(elements) }}
+  </fieldset>
+{% else %}
+  <p>{{ _("The questionnaire has no elements yet.") }}</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,453 @@
+"""The questionnaire builder: pages and actions that edit an ordered element list.
+
+`create_builder_router()` builds the routes for one kind of container (a
+questionnaire template, the draft of an event). The caller says below which
+URL prefix the routes live and how to find the container for the path
+parameter `container_id`; everything else (adding, editing, deleting, moving,
+reordering, the library picker, the preview) is the same for every container.
+"""
+
+from collections.abc import Callable
+from collections.abc import Mapping
+from dataclasses import dataclass
+from dataclasses import field
+from typing import Annotated
+from typing import Final
+from typing import Optional
+from typing import cast
+
+from fastapi import APIRouter
+from fastapi import Depends
+from fastapi import HTTPException
+from fastapi import Path
+from fastapi import Request
+from fastapi import status
+from fastapi.responses import HTMLResponse
+from fastapi.responses import JSONResponse
+from fastapi.responses import RedirectResponse
+from fastapi.responses import Response
+from sqlalchemy.orm import Session
+from starlette.datastructures import FormData
+
+from app.context import ClockDep
+from app.context import SessionDep
+from app.context import SettingsDep
+from app.errors import ElementNotFound
+from app.errors import InvalidReorder
+from app.schemas.questionnaire import Element
+from app.schemas.questionnaire import InformationBlock
+from app.schemas.questionnaire import Section
+from app.services.authentication import require_admin
+from app.services.csrf import verify_csrf
+from app.services.element_forms import InformationForm
+from app.services.element_forms import SectionForm
+from app.services.flash import FlashKind
+from app.services.flash import add_flash
+from app.services.localization import gettext as _
+from app.services.question_forms import QuestionForm
+from app.services.question_forms import question_type_from
+from app.services.question_library import get_current_question
+from app.services.question_library import list_current_questions
+from app.services.question_library import question_type_choices
+from app.services.question_library import question_type_label
+from app.services.question_library import template_text
+from app.services.questionnaire_builder import Direction
+from app.services.questionnaire_builder import ElementContainer
+from app.services.questionnaire_builder import InvalidElements
+from app.services.questionnaire_builder import add_element
+from app.services.questionnaire_builder import add_question_from_template
+from app.services.questionnaire_builder import element_summary
+from app.services.questionnaire_builder import element_type_label
+from app.services.questionnaire_builder import find_element
+from app.services.questionnaire_builder import move_element
+from app.services.questionnaire_builder import parse_elements
+from app.services.questionnaire_builder import remove_element
+from app.services.questionnaire_builder import reorder_elements
+from app.services.questionnaire_builder import replace_element
+from app.services.questionnaire_builder import update_elements
+from app.templating import render
+
+type ElementId = Annotated[str, Path(pattern=r"^[a-z0-9][a-z0-9_-]{0,31}$")]
+type BuilderForm = QuestionForm | SectionForm | InformationForm
+
+_SECTION: Final = "section"
+_INFORMATION: Final = "information"
+
+
+@dataclass(frozen=True)
+class BuilderTarget:
+    """What the builder needs to know about one container.
+
+    `path` is the URL of the builder page; all other builder URLs are below
+    it. `page_template` may extend `admin/builder/builder.html` to add
+    container settings (block `container_settings`); `context` is passed to it.
+    """
+
+    container: ElementContainer
+    path: str
+    title: str
+    back_path: str
+    back_label: str
+    active_nav: str
+    page_template: str = "admin/builder/builder.html"
+    context: Mapping[str, object] = field(default_factory=dict[str, object])
+
+
+type BuilderResolver = Callable[[Session, int], Optional[BuilderTarget]]
+
+
+async def _form_data(request: Request) -> FormData:
+    return await request.form()
+
+
+FormDep = Annotated[FormData, Depends(_form_data)]
+
+
+def _page(
+    request: Request, name: str, target: BuilderTarget, context: dict[str, object], status_code: int = 200
+) -> HTMLResponse:
+    response: Final = render(
+        request,
+        name,
+        {"active_nav": target.active_nav, "target": target, **target.context, **context},
+        status_code=status_code,
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def _redirect(
+    request: Request,
+    settings: SettingsDep,
+    target: BuilderTarget,
+    message: str,
+    kind: FlashKind = "success",
+) -> RedirectResponse:
+    response: Final = RedirectResponse(target.path, status_code=status.HTTP_303_SEE_OTHER)
+    add_flash(response, request, settings, kind, message)
+    return response
+
+
+def _report(form: BuilderForm, messages: list[str]) -> None:
+    if isinstance(form, QuestionForm):
+        form.general_errors.extend(messages)
+    else:
+        form.errors.extend(messages)
+
+
+def _blank_form(kind: str) -> Optional[BuilderForm]:
+    if kind == _SECTION:
+        return SectionForm()
+    if kind == _INFORMATION:
+        return InformationForm()
+    question_type: Final = question_type_from(kind)
+    return QuestionForm.blank(question_type) if question_type else None
+
+
+def _form_from_data(kind: str, data: FormData) -> Optional[BuilderForm]:
+    if kind == _SECTION:
+        return SectionForm.from_form(data)
+    if kind == _INFORMATION:
+        return InformationForm.from_form(data)
+    question_type: Final = question_type_from(kind)
+    return QuestionForm.from_form(question_type, data) if question_type else None
+
+
+def _form_from_element(element: Element) -> BuilderForm:
+    if isinstance(element, Section):
+        return SectionForm.from_section(element)
+    if isinstance(element, InformationBlock):
+        return InformationForm.from_block(element)
+    return QuestionForm.from_question(element)
+
+
+def _kind_of(element: Element) -> str:
+    return element.type
+
+
+def _validated(form: BuilderForm) -> Optional[Element]:
+    return form.validate()
+
+
+def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
+    """Create the builder routes below `prefix`, which must contain the path parameter `{container_id:int}`.
+
+    `resolve(session, container_id)` returns the `BuilderTarget` or `None`
+    (404). Like every administration router, the routes require a signed-in
+    administrator and a CSRF token for writes.
+    """
+
+    def target_for(session: SessionDep, container_id: int) -> BuilderTarget:
+        target: Final = resolve(session, container_id)
+        if target is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND)
+        return target
+
+    target_dep: Final = Depends(target_for)
+
+    router: Final = APIRouter(
+        prefix=prefix,
+        dependencies=[Depends(require_admin), Depends(verify_csrf)],
+        include_in_schema=False,
+    )
+
+    def elements_of(session: SessionDep, target: BuilderTarget) -> list[Element]:
+        return parse_elements(target.container.read_elements(session))
+
+    def form_page(
+        request: Request,
+        target: BuilderTarget,
+        kind: str,
+        form: BuilderForm,
+        action: str,
+        element_id: Optional[str] = None,
+        status_code: int = 200,
+    ) -> HTMLResponse:
+        label: Final = (
+            _("Section")
+            if kind == _SECTION
+            else _("Information block")
+            if kind == _INFORMATION
+            else question_type_label(form.type)
+            if isinstance(form, QuestionForm)
+            else ""
+        )
+        return _page(
+            request,
+            "admin/builder/element_form.html",
+            target,
+            {"form": form, "kind": kind, "type_label": label, "action": action, "element_id": element_id},
+            status_code,
+        )
+
+    def stale(request: Request, settings: SettingsDep, target: BuilderTarget) -> RedirectResponse:
+        return _redirect(request, settings, target, _("That element does not exist any more."), "warning")
+
+    def invalid(
+        request: Request, settings: SettingsDep, target: BuilderTarget, error: InvalidElements
+    ) -> RedirectResponse:
+        return _redirect(request, settings, target, " ".join(error.messages), "error")
+
+    @router.get("", response_class=HTMLResponse)
+    def builder_page(
+        request: Request, session: SessionDep, target: Annotated[BuilderTarget, target_dep]
+    ) -> HTMLResponse:
+        return _page(
+            request,
+            target.page_template,
+            target,
+            {
+                "elements": elements_of(session, target),
+                "element_type_label": element_type_label,
+                "element_summary": element_summary,
+            },
+        )
+
+    @router.get("/preview", response_class=HTMLResponse)
+    def preview(request: Request, session: SessionDep, target: Annotated[BuilderTarget, target_dep]) -> HTMLResponse:
+        return _page(request, "admin/builder/preview.html", target, {"elements": elements_of(session, target)})
+
+    @router.get("/add", response_class=HTMLResponse)
+    def add_page(
+        request: Request, session: SessionDep, target: Annotated[BuilderTarget, target_dep], q: str = "", type: str = ""
+    ) -> HTMLResponse:  # noqa: A002
+        selected: Final = question_type_from(type)
+        return _page(
+            request,
+            "admin/builder/add.html",
+            target,
+            {
+                "rows": [
+                    (template, template_text(template)) for template in list_current_questions(session, q, selected)
+                ],
+                "search": q.strip(),
+                "selected_type": selected.value if selected else "",
+                "type_choices": question_type_choices(),
+                "filtered": bool(q.strip() or selected),
+                "type_label": question_type_label,
+            },
+        )
+
+    @router.post("/add/library")
+    def add_from_library(
+        request: Request,
+        session: SessionDep,
+        clock: ClockDep,
+        settings: SettingsDep,
+        target: Annotated[BuilderTarget, target_dep],
+        data: FormDep,
+    ) -> Response:
+        key: Final[object] = data.get("key")
+        template: Final = get_current_question(session, key) if isinstance(key, str) else None
+        if template is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND)
+        try:
+            _saved = update_elements(
+                session,
+                clock,
+                target.container,
+                lambda elements: add_question_from_template(elements, template),
+            )
+        except InvalidElements as error:
+            return invalid(request, settings, target, error)
+        return _redirect(request, settings, target, _("The question was added."))
+
+    @router.get("/new/{kind}", response_class=HTMLResponse)
+    def new_element_form(request: Request, target: Annotated[BuilderTarget, target_dep], kind: str) -> HTMLResponse:
+        form: Final = _blank_form(kind)
+        if form is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND)
+        return form_page(request, target, kind, form, f"{target.path}/new/{kind}")
+
+    @router.post("/new/{kind}", response_class=HTMLResponse)
+    def create_element(
+        request: Request,
+        session: SessionDep,
+        clock: ClockDep,
+        settings: SettingsDep,
+        target: Annotated[BuilderTarget, target_dep],
+        kind: str,
+        data: FormDep,
+    ) -> Response:
+        form: Final = _form_from_data(kind, data)
+        if form is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND)
+        action: Final = f"{target.path}/new/{kind}"
+        element: Final = _validated(form)
+        if element is None:
+            return form_page(request, target, kind, form, action, status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
+        try:
+            _saved = update_elements(session, clock, target.container, lambda elements: add_element(elements, element))
+        except InvalidElements as error:
+            _report(form, error.messages)
+            return form_page(request, target, kind, form, action, status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
+        return _redirect(request, settings, target, _("The element was added."))
+
+    @router.get("/elements/{element_id}/edit", response_class=HTMLResponse)
+    def edit_element_form(
+        request: Request,
+        session: SessionDep,
+        settings: SettingsDep,
+        target: Annotated[BuilderTarget, target_dep],
+        element_id: ElementId,
+    ) -> Response:
+        try:
+            element: Final = find_element(elements_of(session, target), element_id)
+        except ElementNotFound:
+            return stale(request, settings, target)
+        return form_page(
+            request,
+            target,
+            _kind_of(element),
+            _form_from_element(element),
+            f"{target.path}/elements/{element_id}/edit",
+            element_id,
+        )
+
+    @router.post("/elements/{element_id}/edit", response_class=HTMLResponse)
+    def update_element(
+        request: Request,
+        session: SessionDep,
+        clock: ClockDep,
+        settings: SettingsDep,
+        target: Annotated[BuilderTarget, target_dep],
+        element_id: ElementId,
+        data: FormDep,
+    ) -> Response:
+        try:
+            kind: Final = _kind_of(find_element(elements_of(session, target), element_id))
+        except ElementNotFound:
+            return stale(request, settings, target)
+        form: Final = _form_from_data(kind, data)
+        if form is None:  # pragma: no cover - stored elements have a known type
+            raise HTTPException(status.HTTP_400_BAD_REQUEST)
+        action: Final = f"{target.path}/elements/{element_id}/edit"
+        element: Final = _validated(form)
+        if element is None:
+            return form_page(request, target, kind, form, action, element_id, status.HTTP_422_UNPROCESSABLE_CONTENT)
+        try:
+            _saved = update_elements(
+                session,
+                clock,
+                target.container,
+                lambda elements: replace_element(elements, element_id, element),
+            )
+        except ElementNotFound:
+            return stale(request, settings, target)
+        except InvalidElements as error:
+            _report(form, error.messages)
+            return form_page(request, target, kind, form, action, element_id, status.HTTP_422_UNPROCESSABLE_CONTENT)
+        return _redirect(request, settings, target, _("The element was saved."))
+
+    @router.post("/elements/{element_id}/delete")
+    def delete_element(
+        request: Request,
+        session: SessionDep,
+        clock: ClockDep,
+        settings: SettingsDep,
+        target: Annotated[BuilderTarget, target_dep],
+        element_id: ElementId,
+    ) -> Response:
+        try:
+            _saved = update_elements(
+                session, clock, target.container, lambda elements: remove_element(elements, element_id)
+            )
+        except ElementNotFound:
+            return stale(request, settings, target)
+        return _redirect(request, settings, target, _("The element was deleted."))
+
+    @router.post("/elements/{element_id}/move")
+    def move(
+        request: Request,
+        session: SessionDep,
+        clock: ClockDep,
+        settings: SettingsDep,
+        target: Annotated[BuilderTarget, target_dep],
+        element_id: ElementId,
+        data: FormDep,
+    ) -> Response:
+        direction: Final[object] = data.get("direction")
+        if direction not in {"up", "down"}:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST)
+        try:
+            _saved = update_elements(
+                session,
+                clock,
+                target.container,
+                lambda elements: move_element(elements, element_id, cast(Direction, direction)),
+            )
+        except ElementNotFound:
+            return stale(request, settings, target)
+        response: Final = RedirectResponse(f"{target.path}#element-{element_id}", status_code=status.HTTP_303_SEE_OTHER)
+        return response
+
+    @router.post("/reorder")
+    def reorder(
+        request: Request,
+        session: SessionDep,
+        clock: ClockDep,
+        settings: SettingsDep,
+        target: Annotated[BuilderTarget, target_dep],
+        data: FormDep,
+    ) -> Response:
+        order: Final = [value for value in data.getlist("order") if isinstance(value, str)]
+        wants_json: Final = "application/json" in request.headers.get("accept", "")
+        try:
+            _saved = update_elements(
+                session, clock, target.container, lambda elements: reorder_elements(elements, order)
+            )
+        except InvalidReorder:
+            if wants_json:
+                return JSONResponse({"ok": False}, status_code=status.HTTP_409_CONFLICT)
+            return _redirect(
+                request,
+                settings,
+                target,
+                _("The questionnaire was changed in the meantime. The order was not saved."),
+                "warning",
+            )
+        if wants_json:
+            return JSONResponse({"ok": True})
+        return _redirect(request, settings, target, _("The order was saved."))
+
+    return router

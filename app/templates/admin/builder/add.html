@@ -1,0 +1,46 @@
+{% extends "admin/layout.html" %}
+{% from "components/ui.html" import page_header, text_field, select_field, button, link_button, card, empty_state %}
+{% block title %}{{ _("Add element") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{% call page_header(_("Add element"), target.title) %}
+  {{ link_button(_("Back to the builder"), target.path, "ghost") }}
+{% endcall %}
+{% call card(_("Add a question from the library")) %}
+  <form method="get" action="{{ target.path }}/add" class="filter-form" role="search">
+    {{ text_field("q", "q", _("Search"), search) }}
+    {{ select_field("type", "type", _("Type"), type_choices, selected_type, placeholder=_("All types")) }}
+    <div class="filter-actions">{{ button(_("Filter"), "secondary") }}</div>
+  </form>
+  {% if rows %}
+    <ul class="picker-list" aria-label="{{ _('Question library') }}">
+      {% for template, text in rows %}
+        <li class="picker-row">
+          <div>
+            {{ text }}
+            <span class="element-kind">{{ type_label(template.type) }} · {{ template.key }} v{{ template.version }}</span>
+          </div>
+          <form method="post" action="{{ target.path }}/add/library">
+            {{ csrf_input() }}
+            <input type="hidden" name="key" value="{{ template.key }}">
+            {{ button(_("Add"), "secondary", size="sm", attrs={"aria-label": _("Add to the questionnaire: %(text)s", text=text)}) }}
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% elif filtered %}
+    {{ empty_state(_("No matching questions"), _("Try another search or another type.")) }}
+  {% else %}
+    {{ empty_state(_("The library is empty"), _("Add a custom question below.")) }}
+  {% endif %}
+{% endcall %}
+{% call card(_("Create a new element")) %}
+  <p>{{ _("A new question belongs to this questionnaire only. It is not added to the library.") }}</p>
+  <div class="add-grid">
+    {% for value, label in type_choices %}
+      {{ link_button(label, target.path ~ "/new/" ~ value, "secondary") }}
+    {% endfor %}
+    {{ link_button(_("Section"), target.path ~ "/new/section", "secondary") }}
+    {{ link_button(_("Information block"), target.path ~ "/new/information", "secondary") }}
+  </div>
+{% endcall %}
+{% endblock %}
