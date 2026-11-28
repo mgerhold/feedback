@@ -5,6 +5,9 @@
 #}
 {% from "components/ui.html" import card %}
 {% block title %}{{ _("Privacy information") }} · {{ app_name }}{% endblock %}
+{% block footer %}
+  <p class="admin-link"><a href="{{ '/admin' if signed_in else '/admin/login' }}">{{ _("Administration") if signed_in else _("Sign in") }}</a></p>
+{% endblock %}
 {% block content %}
 {% call card() %}
 <article class="privacy-text">

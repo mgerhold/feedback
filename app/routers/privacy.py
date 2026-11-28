@@ -2,15 +2,19 @@
 
 import re
 from pathlib import Path
+from typing import Annotated
 from typing import Final
 from typing import Optional
 
 from fastapi import APIRouter
+from fastapi import Depends
 from fastapi import Request
 from fastapi.responses import HTMLResponse
 
 from app.config import Settings
 from app.context import SettingsDep
+from app.models import AdminUser
+from app.services.authentication import optional_admin
 from app.services.localization import current_language
 from app.templating import render
 
@@ -36,5 +40,10 @@ def privacy_paragraphs(settings: Settings) -> Optional[list[str]]:
 
 
 @ROUTER.get("/privacy", response_class=HTMLResponse, include_in_schema=False)
-def privacy(request: Request, settings: SettingsDep) -> HTMLResponse:
-    return render(request, "public/privacy.html", {"custom_paragraphs": privacy_paragraphs(settings)})
+def privacy(
+    request: Request,
+    settings: SettingsDep,
+    admin: Annotated[Optional[AdminUser], Depends(optional_admin)],
+) -> HTMLResponse:
+    context: Final = {"custom_paragraphs": privacy_paragraphs(settings), "signed_in": admin is not None}
+    return render(request, "public/privacy.html", context)

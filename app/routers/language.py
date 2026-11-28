@@ -62,15 +62,22 @@ def switch_language(
     return _language_response(code, next_path, settings.secure_cookies)
 
 
-def _same_origin(request: Request) -> None:
-    """Reject a cross-site form post by its `Origin` header.
+def _origin_of(url: str) -> tuple[str, str]:
+    parts: Final = urlsplit(url)
+    return parts.scheme.lower(), parts.netloc.lower()
+
+
+def _same_origin(request: Request, settings: SettingsDep) -> None:
+    """Reject a cross-site form post by its `Origin` header, compared with the origin of `PUBLIC_BASE_URL`.
+
+    The `Host` header is not trusted: behind the bundled Nginx it has no port.
 
     The header form has no CSRF token, so that pages without other forms set no CSRF cookie and identical pages
     stay identical. Browsers send `Origin` with every form post; the worst a forged switch could do is change
     the display language.
     """
     origin: Final = request.headers.get("origin")
-    if origin is not None and urlsplit(origin).netloc != request.headers.get("host"):
+    if origin is not None and _origin_of(origin) != _origin_of(settings.public_base_url):
         raise CsrfTokenInvalid("the language form was posted from another site")
 
 

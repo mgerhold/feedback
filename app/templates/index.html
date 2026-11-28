@@ -1,5 +1,8 @@
 {% extends "public/layout.html" %}
 {% from "components/ui.html" import card %}
+{% block footer %}
+  <p class="admin-link"><a href="{{ '/admin' if signed_in else '/admin/login' }}">{{ _("Administration") if signed_in else _("Sign in") }}</a></p>
+{% endblock %}
 {% block content %}
 {% call card() %}
   <h1>{{ app_name }}</h1>

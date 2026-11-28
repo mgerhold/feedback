@@ -81,7 +81,7 @@ def test_switch_language_by_form_keeps_the_path_out_of_the_url(client: TestClien
     response: Final = client.post(
         "/language/de",
         data={"next": "/e/slug/secret"},
-        headers={"Origin": "https://testserver"},
+        headers={"Origin": "https://feedback.example.com"},
         follow_redirects=False,
     )
     assert response.status_code == 303
