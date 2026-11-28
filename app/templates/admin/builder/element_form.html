@@ -2,7 +2,7 @@
 {% from "components/ui.html" import page_header, button, link_button, alert, text_field, textarea_field %}
 {% from "admin/question_fields.html" import question_fields %}
 {% block title %}{{ _("Edit element") if element_id else _("New element") }} · {{ app_name }}{% endblock %}
-{% block admin_head %}<script src="{{ url_for('static', path='js/question-form.js').path }}" defer></script>{% endblock %}
+{% block admin_head %}<script src="{{ static_url('js/question-form.js') }}" defer></script>{% endblock %}
 {% block content %}
 {% call page_header(_("Edit element") if element_id else _("New element"), type_label ~ " · " ~ target.title) %}{% endcall %}
 {% set is_question = kind not in ("section", "information") %}

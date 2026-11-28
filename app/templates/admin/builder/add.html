@@ -7,7 +7,7 @@
 #}
 {% from "components/ui.html" import page_header, text_field, select_field, button, link_button, card, empty_state %}
 {% block title %}{{ _("Add element") }} · {{ app_name }}{% endblock %}
-{% block admin_head %}<script src="{{ url_for('static', path='js/library-picker.js').path }}" defer></script>{% endblock %}
+{% block admin_head %}<script src="{{ static_url('js/library-picker.js') }}" defer></script>{% endblock %}
 {% block content %}
 {% call page_header(_("Add element"), target.title) %}
   {{ link_button(_("Back to the builder"), target.path, "secondary") }}

@@ -6,7 +6,7 @@
 #}
 {% from "components/ui.html" import page_header, button, link_button, card, empty_state %}
 {% block title %}{{ target.title }} · {{ app_name }}{% endblock %}
-{% block admin_head %}<script src="{{ url_for('static', path='js/builder.js').path }}" defer></script>{% endblock %}
+{% block admin_head %}<script src="{{ static_url('js/builder.js') }}" defer></script>{% endblock %}
 {% block content %}
 {% call page_header(target.title, _("Questionnaire builder")) %}
   {{ link_button(_("Preview"), target.path ~ "/preview?from=builder", "secondary") }}

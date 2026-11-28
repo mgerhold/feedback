@@ -6,7 +6,7 @@
 #}
 {% from "components/ui.html" import empty_state %}
 {% block title %}{{ _("Thank you") }} · {{ app_name }}{% endblock %}
-{% block head %}<script src="{{ url_for('static', path='js/feedback-form.js').path }}" defer></script>{% endblock %}
+{% block head %}<script src="{{ static_url('js/feedback-form.js') }}" defer></script>{% endblock %}
 {% block content %}
 <div data-confirmed-submission="{{ client_submission_id }}" data-storage-key="{{ storage_key }}">
 {% call empty_state(_("Thank you for your feedback!"), _("Your feedback on “%(title)s” has been received.", title=event.title), icon_name="check", heading_level=1) %}{% endcall %}

@@ -36,8 +36,11 @@
 .drag-handle { cursor: grab; }
 .inline-form { display: inline; margin: 0; }
 .add-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-2, 0.5rem); }
+.picker-list { list-style: none; margin: 0; padding: 0; }
 .picker-row { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-3, 0.75rem); align-items: center; padding: var(--space-3, 0.75rem) 0; border-bottom: 1px solid var(--border, #ccc); }
 .picker-row form { margin: 0; }
+.picker-row input[type="checkbox"] { margin: 0; align-self: start; margin-top: 0.3rem; }
+@media (max-width: 30rem) { .picker-row { grid-template-columns: auto 1fr; } .picker-row form { grid-column: 2; justify-self: start; } }
 .picker-text { display: block; cursor: pointer; overflow-wrap: anywhere; }
 .picker-bulk { display: flex; flex-wrap: wrap; gap: var(--space-3, 0.75rem); align-items: center; justify-content: space-between; margin: 0 0 var(--space-3, 0.75rem); }
 .picker-bulk .picker-hint { margin: 0; color: var(--text-muted, #566070); font-size: 0.9rem; }

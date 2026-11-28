@@ -106,3 +106,10 @@ def test_startup_fails_on_an_unmigrated_database(tmp_path: Path) -> None:
     with pytest.raises(DatabaseNotMigrated), TestClient(app):
         pass
     app_context(app).engine.dispose()
+
+
+def test_static_url_is_versioned_by_content() -> None:
+    from app.templating import static_url
+
+    assert static_url("css/base.css").startswith("/static/css/base.css?v=")
+    assert static_url("css/does-not-exist.css") == "/static/css/does-not-exist.css"

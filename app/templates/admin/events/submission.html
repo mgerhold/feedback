@@ -6,7 +6,7 @@
 #}
 {% from "components/ui.html" import page_header, link_button, alert, data_table %}
 {% block title %}{{ _("Submission %(number)s", number=submission.number | number) }}: {{ event.title }} · {{ app_name }}{% endblock %}
-{% block admin_head %}<link rel="stylesheet" href="{{ url_for('static', path='css/analytics.css').path }}">{% endblock %}
+{% block admin_head %}<link rel="stylesheet" href="{{ static_url('css/analytics.css') }}">{% endblock %}
 
 {% macro na_badge() %}<span class="answer-badge answer-na">{{ _("Not applicable") }}</span>{% endmacro %}
 {% macro missing_badge() %}<span class="answer-badge answer-missing">{{ _("No answer") }}</span>{% endmacro %}

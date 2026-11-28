@@ -4,7 +4,7 @@
 #}
 {% from "components/ui.html" import page_header, link_button, data_table, empty_state %}
 {% block title %}{{ _("Individual submissions") }}: {{ event.title }} · {{ app_name }}{% endblock %}
-{% block admin_head %}<link rel="stylesheet" href="{{ url_for('static', path='css/analytics.css').path }}">{% endblock %}
+{% block admin_head %}<link rel="stylesheet" href="{{ static_url('css/analytics.css') }}">{% endblock %}
 {% block content %}
 {% set path = "/admin/events/" ~ event.id %}
 {% call page_header(_("Individual submissions"), event.title) %}

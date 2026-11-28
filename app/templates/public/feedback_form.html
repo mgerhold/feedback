@@ -11,8 +11,8 @@
 {% set privacy_new_tab = true %}
 {% block title %}{{ event.title }} · {{ app_name }}{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', path='css/questionnaire.css').path }}">
-<script src="{{ url_for('static', path='js/feedback-form.js').path }}" defer></script>
+<link rel="stylesheet" href="{{ static_url('css/questionnaire.css') }}">
+<script src="{{ static_url('js/feedback-form.js') }}" defer></script>
 {% endblock %}
 {% block content %}
 <article class="feedback-page">

@@ -837,6 +837,7 @@ textarea.input {
 /* Tables */
 
 .table-wrap {
+  position: relative; /* contains the absolutely positioned .visually-hidden texts, which would widen the page */
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;

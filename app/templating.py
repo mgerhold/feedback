@@ -1,6 +1,8 @@
 """The Jinja2 environment and the rendering of HTML pages."""
 
 from collections.abc import Mapping
+from functools import cache
+from hashlib import sha256
 from pathlib import Path
 from typing import Final
 from typing import Optional
@@ -23,6 +25,20 @@ from app.services.localization import current_language
 from app.services.localization import install_i18n
 
 _TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+_STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+
+@cache
+def static_url(path: str) -> str:
+    """The URL of a static file with a content hash as version (`/static/css/base.css?v=...`).
+
+    The files are cached by browsers for a day; without the version, a browser keeps an old stylesheet next to
+    new HTML after an update. The files do not change while the application runs, so the hash is computed once.
+    """
+    file: Final = _STATIC_DIR / path
+    if not file.is_file():
+        return f"/static/{path}"
+    return f"/static/{path}?v={sha256(file.read_bytes()).hexdigest()[:10]}"
 
 
 def create_templates(settings: Settings) -> Jinja2Templates:
@@ -37,6 +53,7 @@ def create_templates(settings: Settings) -> Jinja2Templates:
     )
     install_i18n(environment, settings.timezone)
     install_csrf(environment)
+    environment.globals["static_url"] = static_url
 
     def common_context(request: Request) -> dict[str, object]:
         return {

@@ -432,7 +432,7 @@ def test_builder_page_lists_elements_with_controls(admin_client: TestClient, ses
     page: Final = admin_client.get(f"/admin/templates/{builtin.id}")
     assert page.status_code == 200
     assert 'data-reorder-url="' in page.text
-    assert 'src="/static/js/builder.js"' in page.text
+    assert 'src="/static/js/builder.js?v=' in page.text
     assert "Move down:" in page.text
     assert re.search(r'data-csrf-token="[^"]+"', page.text)
     assert 'disabled="disabled"' in page.text  # first element cannot move up
@@ -493,7 +493,7 @@ def test_preview_renders_all_element_types(admin_client: TestClient, session: Se
     assert "Preview" in html
     assert 'class="preview-banner"' in html
     assert '<fieldset class="preview-form" disabled>' in html
-    assert 'href="/static/css/questionnaire.css"' in html
+    assert 'href="/static/css/questionnaire.css?v=' in html
     assert "<form" not in html.replace('<form class="inline-form"', "").split("</header>")[1]
     assert "Part one" in html
     assert "About part one" in html
@@ -628,3 +628,18 @@ def test_reorder_json_reports_when_it_was_saved(admin_client: TestClient, sessio
     )
     assert response.json()["ok"] is True
     assert response.json()["saved_at"]
+
+
+def test_add_page_rows_have_the_picker_structure_and_versioned_styles(
+    admin_client: TestClient, session: Session
+) -> None:
+    template: Final = _create(admin_client, session)
+    page: Final = admin_client.get(f"/admin/templates/{template.id}/add").text
+    row: Final = re.search(r'<li class="picker-row".*?</li>', page, re.DOTALL)
+    assert row is not None
+    html: Final = row.group(0)
+    # checkbox, label with the text and meta line, and the add form are the three cells of the grid row
+    assert html.index('type="checkbox"') < html.index('class="picker-text"') < html.index("<form")
+    assert 'for="pick-' in html and 'class="element-kind"' in html
+    # the stylesheet URL changes with its content, so browsers never mix old CSS with new markup
+    assert re.search(r'href="/static/css/admin\.css\?v=[0-9a-f]{10}"', page)

@@ -7,8 +7,8 @@
 {% import "admin/events/analytics_print_results.html" as print_results with context %}
 {% block title %}{{ _("Analytics") }}: {{ event.title }} · {{ app_name }}{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', path='css/analytics.css').path }}">
-<script src="{{ url_for('static', path='js/print.js').path }}" defer></script>
+<link rel="stylesheet" href="{{ static_url('css/analytics.css') }}">
+<script src="{{ static_url('js/print.js') }}" defer></script>
 {% endblock %}
 {% block body_class %}layout-print{% endblock %}
 {% block body %}

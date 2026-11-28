@@ -7,9 +7,9 @@
 {% from "components/ui.html" import page_header, link_button, alert, empty_state %}
 {% block title %}{{ _("Analytics") }}: {{ event.title }} · {{ app_name }}{% endblock %}
 {% block admin_head %}
-<link rel="stylesheet" href="{{ url_for('static', path='css/analytics.css').path }}">
-<script src="{{ url_for('static', path='vendor/chartjs/chart.umd.min.js').path }}" defer></script>
-<script src="{{ url_for('static', path='js/analytics-charts.js').path }}" defer></script>
+<link rel="stylesheet" href="{{ static_url('css/analytics.css') }}">
+<script src="{{ static_url('vendor/chartjs/chart.umd.min.js') }}" defer></script>
+<script src="{{ static_url('js/analytics-charts.js') }}" defer></script>
 {% endblock %}
 {% block content %}
 {% set path = "/admin/events/" ~ event.id %}

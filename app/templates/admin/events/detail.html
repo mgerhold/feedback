@@ -17,7 +17,7 @@
 #}
 {% from "components/ui.html" import page_header, icon, action_button, button, link_button, card, alert, status_badge, select_field, text_field, textarea_field %}
 {% block title %}{{ event.title }} · {{ app_name }}{% endblock %}
-{% block admin_head %}<script src="{{ url_for('static', path='js/copy.js').path }}" defer></script>{% endblock %}
+{% block admin_head %}<script src="{{ static_url('js/copy.js') }}" defer></script>{% endblock %}
 {% block content %}
 {% set path = "/admin/events/" ~ event.id %}
 {% call page_header(event.title, event.customer_name) %}

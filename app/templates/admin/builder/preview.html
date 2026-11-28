@@ -6,7 +6,7 @@
 {% from "components/questionnaire.html" import questionnaire %}
 {% from "components/ui.html" import link_button %}
 {% block title %}{{ _("Preview") }}: {{ target.title }} · {{ app_name }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', path='css/questionnaire.css').path }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ static_url('css/questionnaire.css') }}">{% endblock %}
 {% block content %}
 <div class="preview-banner" role="note">
   <p class="preview-title">{{ _("Preview") }}</p>

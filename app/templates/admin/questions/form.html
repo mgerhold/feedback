@@ -2,7 +2,7 @@
 {% from "components/ui.html" import page_header, button, link_button, alert %}
 {% from "admin/question_fields.html" import question_fields %}
 {% block title %}{{ _("Edit question") if template else _("New question") }} · {{ app_name }}{% endblock %}
-{% block admin_head %}<script src="{{ url_for('static', path='js/question-form.js').path }}" defer></script>{% endblock %}
+{% block admin_head %}<script src="{{ static_url('js/question-form.js') }}" defer></script>{% endblock %}
 {% block content %}
 {% call page_header(_("Edit question") if template else _("New question"), type_label ~ (" · " ~ _("Version %(version)d", version=template.version) if template else "")) %}{% endcall %}
 {% if template %}
