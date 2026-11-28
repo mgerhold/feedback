@@ -197,8 +197,8 @@ def test_add_question_from_library_copies_config_and_reference(admin_client: Tes
     assert 'value="overall_satisfaction"' in picker.text
     response: Final = _post(admin_client, f"{path}/add/library", {"key": "overall_satisfaction"}, f"{path}/add")
     assert response.status_code == 303
-    assert response.headers["location"] == path
     [element] = _elements(session, template)
+    assert response.headers["location"] == f"{path}#element-{element['id']}"
     assert element["type"] == "rating_scale"
     assert element["template"] == {"key": "overall_satisfaction", "version": 1}
     assert element["is_overall_satisfaction"] is True
@@ -206,6 +206,20 @@ def test_add_question_from_library_copies_config_and_reference(admin_client: Tes
     assert "overall_satisfaction v1" in admin_client.get(path).text
     unknown: Final = _post(admin_client, f"{path}/add/library", {"key": "nope"}, f"{path}/add")
     assert unknown.status_code == 404
+
+
+def test_library_picker_marks_questions_already_added(admin_client: TestClient, session: Session) -> None:
+    template: Final = _create(admin_client, session)
+    path: Final = f"/admin/templates/{template.id}"
+    before: Final = admin_client.get(f"{path}/add?q=overall").text
+    assert "Already in this questionnaire" not in before
+    _ = _post(admin_client, f"{path}/add/library", {"key": "overall_satisfaction"}, f"{path}/add")
+    after: Final = admin_client.get(f"{path}/add?q=overall").text
+    assert "Already in this questionnaire" in after
+    assert "Add again" in after
+    # Still addable.
+    again: Final = _post(admin_client, f"{path}/add/library", {"key": "overall_satisfaction"}, f"{path}/add")
+    assert again.status_code == 303
 
 
 def test_library_picker_filters(admin_client: TestClient, session: Session) -> None:
@@ -359,8 +373,13 @@ def test_move_and_delete(admin_client: TestClient, session: Session) -> None:
     _ = _post(admin_client, f"{path}/elements/{first}/move", {"direction": "down"}, path)
     assert _ids(session, template) == [third, first, second]
     assert _post(admin_client, f"{path}/elements/{first}/move", {"direction": "sideways"}, path).status_code == 400
+    confirm: Final = admin_client.get(f"{path}/elements/{first}/delete")
+    assert confirm.status_code == 200
+    assert f'action="{path}/elements/{first}/delete"' in confirm.text
+    assert _ids(session, template) == [third, first, second]  # the confirmation page deletes nothing
     assert _post(admin_client, f"{path}/elements/{first}/delete", {}, path).status_code == 303
     assert _ids(session, template) == [third, second]
+    assert admin_client.get(f"{path}/elements/{first}/delete", follow_redirects=False).status_code == 303
 
 
 def test_reorder(admin_client: TestClient, session: Session) -> None:

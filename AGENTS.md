@@ -75,7 +75,7 @@ is generated and must not be edited or committed.
   docstring), `events.py` (training events: create, edit, duplicate, delete, list, and
   the lifecycle publish/close/reopen; `EventDraftElements` is the builder
   container for drafts and raises `ElementsLocked` once an event is no draft,
-  which the builder routes answer with 409), `submissions.py` (public
+  which the builder routes answer with 409 and the admin page `admin/builder/locked.html`), `submissions.py` (public
   feedback: `find_public_event()`, `parse_feedback_form()` validates the form
   against the snapshot, `submit_feedback()` stores it idempotently),
   `email.py` (`EmailSender` protocol, `SmtpSender` for none/starttls/tls,

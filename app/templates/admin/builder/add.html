@@ -17,12 +17,13 @@
         <li class="picker-row">
           <div>
             {{ text }}
-            <span class="element-kind">{{ type_label(template.type) }} · {{ template.key }} v{{ template.version }}</span>
+            <span class="element-kind">{{ type_label(template.type) }} · {{ template.key }} v{{ template.version }}
+              {%- if template.key in added_keys %} · <strong class="added-mark">{{ _("Already in this questionnaire") }}</strong>{% endif %}</span>
           </div>
           <form method="post" action="{{ target.path }}/add/library">
             {{ csrf_input() }}
             <input type="hidden" name="key" value="{{ template.key }}">
-            {{ button(_("Add"), "secondary", size="sm", attrs={"aria-label": _("Add to the questionnaire: %(text)s", text=text)}) }}
+            {{ button(_("Add again") if template.key in added_keys else _("Add"), "secondary", size="sm", attrs={"aria-label": _("Add to the questionnaire: %(text)s", text=text)}) }}
           </form>
         </li>
       {% endfor %}

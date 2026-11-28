@@ -6,7 +6,7 @@
   {{ link_button(_("New template"), "/admin/templates/new") }}
 {% endcall %}
 {% if rows %}
-  {% call data_table([_("Title"), _("Elements"), _("Origin"), _("Events"), _("Actions")], _("Questionnaire templates")) %}
+  {% call data_table([_("Title"), _("Elements"), _("Origin"), _("Events"), _("Actions")], _("Questionnaire templates"), numeric=[1, 3]) %}
     {% for template, title, events in rows %}
       <tr>
         <td><a href="/admin/templates/{{ template.id }}">{{ title }}</a></td>

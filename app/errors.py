@@ -5,6 +5,7 @@ derive from `ValueError` to keep that behaviour.
 """
 
 from typing import Final
+from typing import Optional
 from typing import final
 
 
@@ -187,6 +188,25 @@ class InvalidReorder(QuestionnaireBuilderError):
 @final
 class ElementsLocked(QuestionnaireBuilderError):
     """The element list cannot be changed any more, for example because the event was published."""
+
+
+@final
+class BuilderLocked(QuestionnaireBuilderError):
+    """The builder was opened for an element list that cannot be changed any more.
+
+    Carries what the explanation page shows: the title, the navigation entry,
+    where the details live, and the read-only view of the frozen questionnaire.
+    """
+
+    def __init__(
+        self, title: str, active_nav: str, back_path: str, back_label: str, snapshot_path: Optional[str]
+    ) -> None:
+        super().__init__(title)
+        self.title: Final = title
+        self.active_nav: Final = active_nav
+        self.back_path: Final = back_path
+        self.back_label: Final = back_label
+        self.snapshot_path: Final = snapshot_path
 
 
 class EventError(DomainError):

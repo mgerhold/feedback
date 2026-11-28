@@ -6,12 +6,12 @@
   {{ link_button(_("New event"), "/admin/events/new") }}
 {% endcall %}
 <form method="get" action="/admin/events" class="filter-form" role="search">
-  {{ text_field("q", "q", _("Search"), search, help=_("Title or customer")) }}
+  {{ text_field("q", "q", _("Search"), search, placeholder=_("Title or customer")) }}
   {{ select_field("status", "status", _("Status"), status_choices, selected_status, placeholder=_("All statuses")) }}
   <div class="filter-actions">{{ button(_("Filter"), "secondary") }}</div>
 </form>
 {% if rows %}
-  {% call data_table([_("Title"), _("Date"), _("Status"), _("Responses"), _("Expected"), _("Response rate")], _("Training events")) %}
+  {% call data_table([_("Title"), _("Date"), _("Status"), _("Responses"), _("Expected"), _("Response rate")], _("Training events"), numeric=[3, 4, 5]) %}
     {% for row in rows %}
       {% set event = row.event %}
       <tr>

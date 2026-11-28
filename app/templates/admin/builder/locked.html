@@ -1,0 +1,17 @@
+{% extends "admin/layout.html" %}
+{#
+  Shown instead of the builder when the questionnaire cannot be edited any more (409).
+  Variable: `locked` (BuilderLocked: title, back_path, back_label, snapshot_path).
+#}
+{% from "components/ui.html" import page_header, link_button, card, alert %}
+{% block title %}{{ _("Questionnaire is frozen") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{% call page_header(_("Questionnaire is frozen"), locked.title) %}{% endcall %}
+{% call card() %}
+  {% call alert("info") %}{{ _("The questionnaire was frozen when the event was published, so that all answers refer to the same questions. It cannot be edited any more.") }}{% endcall %}
+  <div class="form-actions">
+    {{ link_button(locked.back_label, locked.back_path) }}
+    {% if locked.snapshot_path %}{{ link_button(_("View published questionnaire"), locked.snapshot_path, "secondary") }}{% endif %}
+  </div>
+{% endcall %}
+{% endblock %}

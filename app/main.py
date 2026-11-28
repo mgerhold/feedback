@@ -29,6 +29,7 @@ from app.database import create_database_engine
 from app.database import create_session_factory
 from app.database import ensure_database_is_migrated
 from app.errors import AuthenticationRequired
+from app.errors import BuilderLocked
 from app.errors import CsrfTokenInvalid
 from app.logging_setup import configure_logging
 from app.routers import admin
@@ -144,6 +145,18 @@ async def _login_required(request: Request, exc: Exception) -> RedirectResponse:
     return response
 
 
+async def _builder_locked_page(request: Request, exc: Exception) -> HTMLResponse:
+    """Explain that a questionnaire cannot be edited any more (409), with links to what the administrator can do."""
+    response: Final = render(
+        request,
+        "admin/builder/locked.html",
+        {"locked": exc, "active_nav": exc.active_nav if isinstance(exc, BuilderLocked) else ""},
+        status_code=status.HTTP_409_CONFLICT,
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 async def _csrf_error_page(request: Request, exc: Exception) -> HTMLResponse:
     return render(request, "errors/csrf.html", status_code=status.HTTP_403_FORBIDDEN)
 
@@ -196,6 +209,7 @@ def create_app(
     app.include_router(questionnaire_templates.ROUTER)
     app.include_router(settings_routes.ROUTER)
     app.add_exception_handler(AuthenticationRequired, _login_required)
+    app.add_exception_handler(BuilderLocked, _builder_locked_page)
     app.add_exception_handler(CsrfTokenInvalid, _csrf_error_page)
     app.add_exception_handler(StarletteHTTPException, _http_error_page)
     app.add_exception_handler(RequestValidationError, _validation_error_page)

@@ -15,7 +15,7 @@
   {{ empty_state(_("No responses yet"), _("The results appear here as soon as participants submit feedback.")) }}
 {% else %}
   <p class="text-muted">{{ ngettext("%(count)s response", "%(count)s responses", submissions.total, count=submissions.total | number) }}</p>
-  {% call data_table(["#", _("Submitted"), _("Answers"), _("View")], caption=_("Individual submissions")) %}
+  {% call data_table(["#", _("Submitted"), _("Answers"), _("View")], caption=_("Individual submissions"), numeric=[0]) %}
     {% for row in submissions.rows %}
     <tr>
       <td class="numeric">{{ row.number | number }}</td>

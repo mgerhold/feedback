@@ -132,6 +132,9 @@ def test_presentation_view_and_detail_links(
     assert format_public_token(event.public_token) in page.text
     assert f"/admin/events/{event.id}/qr.svg" in page.text
     assert "css/present.css" in page.text
+    assert f'href="/admin/events/{event.id}"' in page.text
+    assert "data-present-back" in page.text
+    assert "js/present.js" in page.text
     assert "admin-header" not in page.text
     assert page.headers["cache-control"] == "no-store"
     detail: Final = admin_client.get(f"/admin/events/{event.id}").text

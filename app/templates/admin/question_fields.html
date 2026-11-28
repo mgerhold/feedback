@@ -6,15 +6,20 @@
 #}
 {% from "components/ui.html" import text_field, textarea_field, checkbox_field %}
 
+{% macro row_kind(name) -%}
+{{ {"option": _("Option"), "item": _("Item"), "scale_label": _("Scale label")}[name] }}
+{%- endmacro %}
+
 {% macro repeat_row(prefix, name, key_name, row) %}
-<li class="repeat-row{% if row and row.error %} field-invalid{% endif %}" data-repeat-row>
+{% set kind = row_kind(name) %}
+<li class="repeat-row{% if key_name == "value" %} has-value{% endif %}{% if row and row.error %} field-invalid{% endif %}" data-repeat-row>
   {% if key_name == "value" %}
-    <input class="input input-value" type="text" inputmode="numeric" name="{{ prefix }}{{ name }}_value" value="{{ row.key if row else '' }}" aria-label="{{ _('Scale value') }}" placeholder="{{ _('Value') }}">
+    <input class="input input-value" type="text" inputmode="numeric" name="{{ prefix }}{{ name }}_value" value="{{ row.key if row else '' }}" aria-label="{{ _('%(kind)s: scale value', kind=kind) }}" placeholder="{{ _('Value') }}">
   {% else %}
     <input type="hidden" name="{{ prefix }}{{ name }}_id" value="{{ row.key if row else '' }}">
   {% endif %}
-  <input class="input" type="text" name="{{ prefix }}{{ name }}_en" value="{{ row.en if row else '' }}" maxlength="200" lang="en" aria-label="{{ _('Text (English)') }}" placeholder="{{ _('English') }}"{% if row and row.error %} aria-invalid="true"{% endif %}>
-  <input class="input" type="text" name="{{ prefix }}{{ name }}_de" value="{{ row.de if row else '' }}" maxlength="200" lang="de" aria-label="{{ _('Text (German)') }}" placeholder="{{ _('German') }}"{% if row and row.error %} aria-invalid="true"{% endif %}>
+  <input class="input" type="text" name="{{ prefix }}{{ name }}_en" value="{{ row.en if row else '' }}" maxlength="200" lang="en" aria-label="{{ _('%(kind)s: text (English)', kind=kind) }}" placeholder="{{ _('English') }}"{% if row and row.error %} aria-invalid="true"{% endif %}>
+  <input class="input" type="text" name="{{ prefix }}{{ name }}_de" value="{{ row.de if row else '' }}" maxlength="200" lang="de" aria-label="{{ _('%(kind)s: text (German)', kind=kind) }}" placeholder="{{ _('German') }}"{% if row and row.error %} aria-invalid="true"{% endif %}>
   <button type="button" class="button button-ghost button-sm" data-repeat-remove hidden>{{ _("Remove") }}</button>
   {% if row and row.error %}<p class="field-error repeat-row-error">{{ row.error }}</p>{% endif %}
 </li>
@@ -25,6 +30,9 @@
 <fieldset class="repeat-group" data-repeat-group data-max-rows="{{ max_rows }}">
   <legend>{{ legend }}</legend>
   {% if error %}<p class="field-error" role="alert">{{ error }}</p>{% endif %}
+  <div class="repeat-row repeat-head{% if key_name == "value" %} has-value{% endif %}" aria-hidden="true">
+    {% if key_name == "value" %}<span>{{ _("Value") }}</span>{% endif %}<span>{{ _("English") }}</span><span>{{ _("German") }}</span>
+  </div>
   <ol class="repeat-rows" data-repeat-rows>
     {% for row in rows %}
       {{ repeat_row(prefix, name, key_name, row) }}

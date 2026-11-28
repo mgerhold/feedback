@@ -4,9 +4,11 @@
   Variables: `event`, `url_prefix` (base URL and slug), `formatted_token`.
 #}
 {% block title %}{{ event.title }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', path='css/present.css').path }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', path='css/present.css').path }}">
+<script src="{{ url_for('static', path='js/present.js').path }}" defer></script>{% endblock %}
 {% block body_class %}layout-present{% endblock %}
 {% block body %}
+<a class="present-back" href="/admin/events/{{ event.id }}" data-present-back>{{ _("Back to event") }}</a>
 <main id="main" class="present">
   <h1 class="present-title">{{ event.title }}</h1>
   <p class="present-instructions">{{ _("Scan the code and tell us what you think. It takes only a few minutes and is anonymous.") }}</p>

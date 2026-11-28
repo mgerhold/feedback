@@ -1,12 +1,15 @@
 {% extends "admin/layout.html" %}
-{% from "components/ui.html" import page_header, select_field, button, card %}
+{% from "components/ui.html" import page_header, link_button, card %}
 {% block title %}{{ _("New question") }} · {{ app_name }}{% endblock %}
 {% block content %}
-{% call page_header(_("New question"), _("Choose the type of question first.")) %}{% endcall %}
-{% call card() %}
-<form method="get" action="/admin/questions/new">
-  {{ select_field("type", "type", _("Question type"), type_choices, required=true) }}
-  {{ button(_("Continue")) }}
-</form>
+{% call page_header(_("New question"), _("Choose the type of question first.")) %}
+  {{ link_button(_("Cancel"), "/admin/questions", "ghost") }}
+{% endcall %}
+{% call card(_("Question type")) %}
+<div class="add-grid">
+  {% for value, label in type_choices %}
+    {{ link_button(label, "/admin/questions/new?type=" ~ value, "secondary") }}
+  {% endfor %}
+</div>
 {% endcall %}
 {% endblock %}

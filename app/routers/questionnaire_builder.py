@@ -33,6 +33,7 @@ from starlette.datastructures import FormData
 from app.context import ClockDep
 from app.context import SessionDep
 from app.context import SettingsDep
+from app.errors import BuilderLocked
 from app.errors import ElementNotFound
 from app.errors import ElementsLocked
 from app.errors import InvalidReorder
@@ -86,6 +87,9 @@ class BuilderTarget:
     `path` is the URL of the builder page; all other builder URLs are below
     it. `page_template` may extend `admin/builder/builder.html` to add
     container settings (block `container_settings`); `context` is passed to it.
+    A `locked` target cannot be edited any more: every builder route then shows
+    the page that explains why (409), with links to `back_path` and, when
+    given, the read-only `snapshot_path`.
     """
 
     container: ElementContainer
@@ -95,6 +99,8 @@ class BuilderTarget:
     back_label: str
     active_nav: str
     page_template: str = "admin/builder/builder.html"
+    locked: bool = False
+    snapshot_path: Optional[str] = None
     context: Mapping[str, object] = field(default_factory=dict[str, object])
 
 
@@ -127,8 +133,10 @@ def _redirect(
     target: BuilderTarget,
     message: str,
     kind: FlashKind = "success",
+    element_id: Optional[str] = None,
 ) -> RedirectResponse:
-    response: Final = RedirectResponse(target.path, status_code=status.HTTP_303_SEE_OTHER)
+    location: Final = f"{target.path}#element-{element_id}" if element_id else target.path
+    response: Final = RedirectResponse(location, status_code=status.HTTP_303_SEE_OTHER)
     add_flash(response, request, settings, kind, message)
     return response
 
@@ -184,16 +192,20 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
     """
 
     def target_for(session: SessionDep, container_id: int) -> Generator[BuilderTarget]:
-        # A container that cannot be changed any more (`ElementsLocked`, raised
-        # by `resolve` or by the container inside the write transaction) gives
-        # 409 Conflict.
+        # A container that cannot be changed any more (a locked target, or
+        # `ElementsLocked` raised by the container inside the write
+        # transaction) gets the explanation page with 409 Conflict.
+        target: Final = resolve(session, container_id)
+        if target is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND)
         try:
-            target: Final = resolve(session, container_id)
-            if target is None:
-                raise HTTPException(status.HTTP_404_NOT_FOUND)
+            if target.locked:
+                raise ElementsLocked(str(container_id))
             yield target
         except ElementsLocked:
-            raise HTTPException(status.HTTP_409_CONFLICT) from None
+            raise BuilderLocked(
+                target.title, target.active_nav, target.back_path, target.back_label, target.snapshot_path
+            ) from None
 
     target_dep: Final = Depends(target_for)
 
@@ -264,6 +276,11 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
         request: Request, session: SessionDep, target: Annotated[BuilderTarget, target_dep], q: str = "", type: str = ""
     ) -> HTMLResponse:  # noqa: A002
         selected: Final = question_type_from(type)
+        added_keys: Final = {
+            element.template.key
+            for element in elements_of(session, target)
+            if not isinstance(element, Section | InformationBlock) and element.template is not None
+        }
         return _page(
             request,
             "admin/builder/add.html",
@@ -275,6 +292,7 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
                 "search": q.strip(),
                 "selected_type": selected.value if selected else "",
                 "type_choices": question_type_choices(),
+                "added_keys": added_keys,
                 "filtered": bool(q.strip() or selected),
                 "type_label": question_type_label,
             },
@@ -301,12 +319,12 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
             return add_question_from_template(elements, template)
 
         try:
-            _saved = update_elements(session, clock, target.container, add_current_version)
+            saved: Final = update_elements(session, clock, target.container, add_current_version)
         except QuestionTemplateNotFound:
             raise HTTPException(status.HTTP_404_NOT_FOUND) from None
         except InvalidElements as error:
             return invalid(request, settings, target, error)
-        return _redirect(request, settings, target, _("The question was added."))
+        return _redirect(request, settings, target, _("The question was added."), element_id=saved[-1].id)
 
     @router.get("/new/{kind}", response_class=HTMLResponse)
     def new_element_form(request: Request, target: Annotated[BuilderTarget, target_dep], kind: str) -> HTMLResponse:
@@ -333,11 +351,13 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
         if element is None:
             return form_page(request, target, kind, form, action, status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
         try:
-            _saved = update_elements(session, clock, target.container, lambda elements: add_element(elements, element))
+            saved: Final = update_elements(
+                session, clock, target.container, lambda elements: add_element(elements, element)
+            )
         except InvalidElements as error:
             _report(form, error.messages)
             return form_page(request, target, kind, form, action, status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
-        return _redirect(request, settings, target, _("The element was added."))
+        return _redirect(request, settings, target, _("The element was added."), element_id=saved[-1].id)
 
     @router.get("/elements/{element_id}/edit", response_class=HTMLResponse)
     def edit_element_form(
@@ -395,7 +415,30 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
         except InvalidElements as error:
             _report(form, error.messages)
             return form_page(request, target, kind, form, action, element_id, status.HTTP_422_UNPROCESSABLE_CONTENT)
-        return _redirect(request, settings, target, _("The element was saved."))
+        return _redirect(request, settings, target, _("The element was saved."), element_id=element_id)
+
+    @router.get("/elements/{element_id}/delete", response_class=HTMLResponse)
+    def confirm_delete_element(
+        request: Request,
+        session: SessionDep,
+        settings: SettingsDep,
+        target: Annotated[BuilderTarget, target_dep],
+        element_id: ElementId,
+    ) -> Response:
+        try:
+            element: Final = find_element(elements_of(session, target), element_id)
+        except ElementNotFound:
+            return stale(request, settings, target)
+        return _page(
+            request,
+            "admin/builder/delete.html",
+            target,
+            {
+                "element": element,
+                "element_type_label": element_type_label,
+                "element_summary": element_summary,
+            },
+        )
 
     @router.post("/elements/{element_id}/delete")
     def delete_element(

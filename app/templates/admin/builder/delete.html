@@ -1,0 +1,19 @@
+{% extends "admin/layout.html" %}
+{#
+  Confirmation before an element is removed from the builder. Variables: `target`, `element`,
+  `element_type_label`, `element_summary`.
+#}
+{% from "components/ui.html" import page_header, button, link_button, card %}
+{% block title %}{{ _("Delete element") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{% call page_header(_("Delete element"), target.title) %}{% endcall %}
+{% call card() %}
+  <p>{{ _("Do you want to remove this element from the questionnaire?") }}</p>
+  <blockquote class="quoted-text">{{ element_summary(element) or "–" }}<span class="element-kind">{{ element_type_label(element) }}</span></blockquote>
+  <form method="post" action="{{ target.path }}/elements/{{ element.id }}/delete" class="form-actions">
+    {{ csrf_input() }}
+    {{ button(_("Delete"), "danger") }}
+    {{ link_button(_("Cancel"), target.path ~ "#element-" ~ element.id, "secondary") }}
+  </form>
+{% endcall %}
+{% endblock %}

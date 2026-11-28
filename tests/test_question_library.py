@@ -96,7 +96,8 @@ def test_list_shows_current_builtin_versions_and_layout_has_logout(admin_client:
 def test_new_without_type_offers_the_types(admin_client: TestClient) -> None:
     page: Final = admin_client.get("/admin/questions/new")
     assert page.status_code == 200
-    assert 'value="rating_matrix"' in page.text
+    assert 'href="/admin/questions/new?type=rating_matrix"' in page.text
+    assert "<select" not in page.text
 
 
 @pytest.mark.parametrize(

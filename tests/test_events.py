@@ -611,7 +611,7 @@ def test_draft_builder_and_its_lock_after_publish(
     assert "draft questionnaire of the event" in page.text
     added: Final = _post(admin_client, f"{builder}/new/information", {"text_en": "Hello"}, f"{builder}/new/information")
     assert added.status_code == 303
-    assert added.headers["location"] == builder
+    assert added.headers["location"].startswith(f"{builder}#element-")
     assert len(_event(session, event.id).draft_questionnaire["elements"]) == 1  # pyright: ignore[reportArgumentType]
     token: Final = csrf_token_in(admin_client.get(f"/admin/events/{event.id}").text)
     with write_transaction(session):
@@ -624,12 +624,19 @@ def test_draft_builder_and_its_lock_after_publish(
                 published_at=clock.now(),
             ),
         )
-    assert admin_client.get(builder).status_code == 409
-    assert admin_client.get(f"{builder}/preview").status_code == 409
+    for locked_path in (builder, f"{builder}/preview", f"{builder}/add", f"{builder}/elements/x/delete"):
+        locked_page = admin_client.get(locked_path)
+        assert locked_page.status_code == 409
+        # An admin page that explains the freeze and links to the event and the read-only snapshot.
+        assert "Questionnaire is frozen" in locked_page.text
+        assert "admin-header" in locked_page.text
+        assert f'href="/admin/events/{event.id}"' in locked_page.text
+        assert f'href="/admin/events/{event.id}/published-questionnaire"' in locked_page.text
     rejected: Final = admin_client.post(
         f"{builder}/new/information", data={"text_en": "Late", "csrf_token": token}, follow_redirects=False
     )
     assert rejected.status_code == 409
+    assert "Questionnaire is frozen" in rejected.text
     assert len(_event(session, event.id).draft_questionnaire["elements"]) == 1  # pyright: ignore[reportArgumentType]
     assert admin_client.get("/admin/events/99999/questionnaire").status_code == 404
 

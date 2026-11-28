@@ -49,10 +49,7 @@
               {{ button(_("Down"), "secondary", size="sm", name="direction", value="down", attrs=down_attrs) }}
             </form>
             {{ link_button(_("Edit"), target.path ~ "/elements/" ~ element.id ~ "/edit", "secondary", "sm") }}
-            <form method="post" action="{{ target.path }}/elements/{{ element.id }}/delete">
-              {{ csrf_input() }}
-              {{ button(_("Delete"), "danger", size="sm", attrs={"aria-label": _("Delete: %(text)s", text=label)}) }}
-            </form>
+            <a class="button button-danger button-sm" href="{{ target.path }}/elements/{{ element.id }}/delete" aria-label="{{ _('Delete: %(text)s', text=label) }}">{{ _("Delete") }}</a>
           </div>
         </li>
       {% endfor %}

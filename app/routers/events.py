@@ -23,7 +23,6 @@ from starlette.datastructures import FormData
 from app.context import ClockDep
 from app.context import SessionDep
 from app.context import SettingsDep
-from app.errors import ElementsLocked
 from app.errors import EventNotFound
 from app.errors import InvalidEventDetails
 from app.errors import InvalidEventTransition
@@ -175,8 +174,6 @@ def _resolve_builder(session: Session, event_id: int) -> Optional[BuilderTarget]
     event: Final = get_event(session, event_id)
     if event is None:
         return None
-    if event.status != EventStatus.DRAFT:
-        raise ElementsLocked(str(event_id))
     return BuilderTarget(
         container=EventDraftElements(event.id),
         path=f"{_event_path(event.id)}/questionnaire",
@@ -185,6 +182,8 @@ def _resolve_builder(session: Session, event_id: int) -> Optional[BuilderTarget]
         back_label=_("Event details"),
         active_nav="events",
         page_template="admin/events/questionnaire.html",
+        locked=event.status != EventStatus.DRAFT,
+        snapshot_path=f"{_event_path(event.id)}/published-questionnaire",
         context={"event": event},
     )
 

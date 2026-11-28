@@ -11,7 +11,7 @@
   <div class="filter-actions">{{ button(_("Filter"), "secondary") }}</div>
 </form>
 {% if rows %}
-  {% call data_table([_("Question"), _("Type"), _("Key"), _("Version"), _("Origin"), _("Actions")], _("Question library")) %}
+  {% call data_table([_("Question"), _("Type"), _("Key"), _("Version"), _("Origin"), _("Actions")], _("Question library"), numeric=[3]) %}
     {% for template, text in rows %}
       <tr>
         <td>{{ text }}</td>

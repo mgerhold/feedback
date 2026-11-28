@@ -1,21 +1,47 @@
-/* Presentation view: black QR code on white regardless of the theme, sized with vw/vh. */
+/* Presentation view: black QR code on white regardless of the theme. The QR code takes all the height that is
+   left below the title and instructions and above the URL (at most the width of the screen). */
 .layout-present { margin: 0; background: #fff; color: #000; min-height: 100vh; }
 .present {
   box-sizing: border-box;
   min-height: 100vh;
-  padding: 2vh 3vw;
+  min-height: 100dvh;
+  padding: 3vh 3vw 5vh;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-evenly;
-  gap: 1.5vh;
+  gap: 2vh;
   text-align: center;
   background: #fff;
   color: #000;
 }
+.present-back {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  color: #555;
+  background: rgb(255 255 255 / 85%);
+  text-decoration: none;
+  opacity: 0.6;
+}
+.present-back:hover, .present-back:focus-visible { opacity: 1; text-decoration: underline; }
 .present-title { margin: 0; font-size: clamp(1.5rem, 5vw, 4rem); line-height: 1.15; overflow-wrap: anywhere; }
 .present-instructions { margin: 0; max-width: 40ch; font-size: clamp(1rem, 2.5vw, 2rem); }
-.present-qr { width: min(60vh, 90vw); height: min(60vh, 90vw); background: #fff; image-rendering: pixelated; }
+.present-qr {
+  flex: 1 1 0;
+  min-height: min(16rem, 90vw);
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #fff;
+  image-rendering: pixelated;
+}
 .present-url { margin: 0; font-family: ui-monospace, monospace; font-size: clamp(0.9rem, 2.4vw, 2.2rem); overflow-wrap: anywhere; }
 .present-url-token { font-weight: 700; white-space: nowrap; }
-@media print { .present-qr { width: 12cm; height: 12cm; } }
+@media print {
+  .present-back { display: none; }
+  .present-qr { flex: none; width: 12cm; height: 12cm; }
+}

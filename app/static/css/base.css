@@ -31,6 +31,7 @@
 
   --focus-ring: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent);
   --shadow: 0 1px 2px rgb(20 24 36 / 6%), 0 1px 3px rgb(20 24 36 / 8%);
+  --scroll-shadow: rgb(20 24 36 / 20%);
 
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
@@ -72,6 +73,7 @@
     --warning-soft: #33280f;
 
     --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+    --scroll-shadow: rgb(0 0 0 / 55%);
   }
 }
 
@@ -99,6 +101,7 @@
   --warning-soft: #33280f;
 
   --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+  --scroll-shadow: rgb(0 0 0 / 55%);
 }
 
 /* ---------- Base ---------- */
@@ -386,17 +389,23 @@ kbd {
 
 .admin-header .header-controls {
   margin-left: auto;
+  flex: none;
+  white-space: nowrap;
+}
+
+.admin-header .brand {
+  white-space: nowrap;
 }
 
 .admin-nav {
   order: 3;
   flex-basis: 100%;
   margin: 0 calc(var(--space-2) * -1);
-  overflow-x: auto;
 }
 
 .admin-nav ul {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
   list-style: none;
   margin: 0;
@@ -425,6 +434,7 @@ kbd {
 
 .admin-main {
   width: 100%;
+  min-width: 0;
   max-width: 72rem;
   margin: 0 auto;
   padding: var(--space-5) var(--space-4) var(--space-7);
@@ -432,6 +442,13 @@ kbd {
 }
 
 @media (min-width: 52rem) {
+  .admin-main {
+    padding: var(--space-6) var(--space-5) var(--space-7);
+  }
+}
+
+/* The navigation shares the row with the brand and the controls only when all of it fits. */
+@media (min-width: 76rem) {
   .admin-header {
     flex-wrap: nowrap;
     padding: var(--space-3) var(--space-5);
@@ -441,11 +458,6 @@ kbd {
     order: 0;
     flex-basis: auto;
     margin: 0;
-    overflow: visible;
-  }
-
-  .admin-main {
-    padding: var(--space-6) var(--space-5) var(--space-7);
   }
 }
 
@@ -462,6 +474,32 @@ kbd {
 
 .card > :last-child {
   margin-bottom: 0;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-4);
+}
+
+.card > .button-row + .field-help,
+.card > p + .field-help {
+  margin-top: var(--space-4);
+}
+
+ul.field-help {
+  margin: var(--space-2) 0 var(--space-5);
+  padding-left: 1.25rem;
+}
+
+.admin-link {
+  margin: 0;
+  text-align: center;
+}
+
+.admin-link a {
+  color: inherit;
 }
 
 .card-flush {
@@ -799,8 +837,16 @@ textarea.input {
 /* Tables */
 
 .table-wrap {
+  max-width: 100%;
   overflow-x: auto;
-  background: var(--surface);
+  overflow-y: hidden;
+  /* Edge shadows appear on the side where more content can be scrolled to. */
+  background:
+    linear-gradient(to right, var(--surface) 30%, transparent) left center / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 30%, transparent) right center / 2rem 100% no-repeat local,
+    linear-gradient(to right, var(--scroll-shadow), transparent) left center / 0.875rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--scroll-shadow), transparent) right center / 0.875rem 100% no-repeat scroll,
+    var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
@@ -836,8 +882,17 @@ textarea.input {
   white-space: nowrap;
 }
 
-.table tbody tr:last-child td {
+.table tbody tr:last-child td,
+.table tbody tr:last-child th {
   border-bottom: 0;
+}
+
+.table th.numeric {
+  text-align: right;
+}
+
+.table-wrap + p {
+  margin-top: var(--space-4);
 }
 
 .table tbody tr:hover {

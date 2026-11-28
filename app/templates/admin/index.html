@@ -19,7 +19,7 @@
 <div class="dashboard-columns">
   {% call card(_("Recent feedback activity")) %}
     {% if dashboard.activity %}
-      {% call data_table([_("Event"), _("Last 7 days"), _("Latest submission")], _("Recent feedback activity")) %}
+      {% call data_table([_("Event"), _("Last 7 days"), _("Latest submission")], _("Recent feedback activity"), numeric=[1]) %}
         {% for row in dashboard.activity %}
           <tr>
             <td><a href="/admin/events/{{ row.event.id }}">{{ row.event.title }}</a></td>
@@ -34,7 +34,7 @@
   {% endcall %}
   {% call card(_("Events awaiting feedback")) %}
     {% if dashboard.awaiting %}
-      {% call data_table([_("Event"), _("Responses"), _("Expected"), _("Response rate")], _("Events awaiting feedback")) %}
+      {% call data_table([_("Event"), _("Responses"), _("Expected"), _("Response rate")], _("Events awaiting feedback"), numeric=[1, 2, 3]) %}
         {% for row in dashboard.awaiting %}
           <tr>
             <td><a href="/admin/events/{{ row.event.id }}">{{ row.event.title }}</a></td>
@@ -50,7 +50,7 @@
   {% endcall %}
 </div>
 {% call card(_("Recent events")) %}
-  {% call data_table([_("Title"), _("Status"), _("Responses"), _("Updated")], _("Recent events")) %}
+  {% call data_table([_("Title"), _("Status"), _("Responses"), _("Updated")], _("Recent events"), numeric=[2]) %}
     {% for row in dashboard.recent_events %}
       <tr>
         <td><a href="/admin/events/{{ row.event.id }}">{{ row.event.title }}</a></td>
