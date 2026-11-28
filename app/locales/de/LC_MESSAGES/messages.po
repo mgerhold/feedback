@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Training Feedback\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 21:19+0100\n"
+"POT-Creation-Date: 2026-11-28 21:43+0100\n"
 "PO-Revision-Date: 2026-11-28 16:06+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -57,6 +57,9 @@ msgstr "Diese Änderung ist im aktuellen Status nicht möglich."
 
 msgid "Event details"
 msgstr "Details der Schulung"
+
+msgid "Back to the event"
+msgstr "Zurück zur Schulung"
 
 msgid "Choose a questionnaire template."
 msgstr "Wählen Sie eine Fragebogenvorlage aus."
@@ -137,28 +140,40 @@ msgstr "Informationsblock"
 msgid "That element does not exist any more."
 msgstr "Dieses Element existiert nicht mehr."
 
-msgid "The question was added."
-msgstr "Die Frage wurde hinzugefügt."
+msgid "Back to the builder"
+msgstr "Zurück zum Editor"
 
-msgid "The element was added."
-msgstr "Das Element wurde hinzugefügt."
+msgid "Select at least one question."
+msgstr "Wählen Sie mindestens eine Frage aus."
 
-msgid "The element was saved."
-msgstr "Das Element wurde gespeichert."
+#, python-format
+msgid "%(count)d question was added and saved."
+msgid_plural "%(count)d questions were added and saved."
+msgstr[0] "%(count)d Frage wurde hinzugefügt und gespeichert."
+msgstr[1] "%(count)d Fragen wurden hinzugefügt und gespeichert."
 
-msgid "The element was deleted."
-msgstr "Das Element wurde gelöscht."
+msgid "The element was added and saved."
+msgstr "Das Element wurde hinzugefügt und gespeichert."
+
+msgid "The changes to the element were saved."
+msgstr "Die Änderungen am Element wurden gespeichert."
+
+msgid "The element was deleted and the questionnaire was saved."
+msgstr "Das Element wurde gelöscht und der Fragebogen gespeichert."
 
 msgid "The questionnaire was changed in the meantime. The order was not saved."
 msgstr ""
 "Der Fragebogen wurde zwischenzeitlich geändert. Die Reihenfolge wurde "
 "nicht gespeichert."
 
-msgid "The order was saved."
-msgstr "Die Reihenfolge wurde gespeichert."
+msgid "The new order was saved."
+msgstr "Die neue Reihenfolge wurde gespeichert."
 
 msgid "Questionnaire templates"
 msgstr "Fragebogenvorlagen"
+
+msgid "Back to templates"
+msgstr "Zurück zu den Vorlagen"
 
 msgid "The questionnaire template was created. Add the first elements now."
 msgstr ""
@@ -281,6 +296,19 @@ msgstr "%(count)s Antworten"
 
 msgid "Mean"
 msgstr "Mittelwert"
+
+msgid "(desired answer)"
+msgstr "(gewünschte Antwort)"
+
+#, python-format
+msgid "%(count)s answer"
+msgid_plural "%(count)s answers"
+msgstr[0] "%(count)s Antwort"
+msgstr[1] "%(count)s Antworten"
+
+#, python-format
+msgid "Mean: %(value)s"
+msgstr "Mittelwert: %(value)s"
 
 #, python-format
 msgid "At most %(max)d characters are allowed."
@@ -419,6 +447,9 @@ msgstr "Anmelden"
 
 msgid "This site collects anonymous feedback for training events."
 msgstr "Diese Website sammelt anonymes Feedback zu Schulungen."
+
+msgid "Results"
+msgstr "Ergebnisse"
 
 msgid "Dashboard"
 msgstr "Übersicht"
@@ -744,9 +775,6 @@ msgstr "Sprache speichern"
 msgid "Add element"
 msgstr "Element hinzufügen"
 
-msgid "Back to the builder"
-msgstr "Zurück zum Editor"
-
 msgid "Add a question from the library"
 msgstr "Frage aus der Fragenbibliothek hinzufügen"
 
@@ -761,6 +789,19 @@ msgstr "Alle Typen"
 
 msgid "Filter"
 msgstr "Filtern"
+
+msgid "Tick several questions to add them in one step, in the order of the list."
+msgstr ""
+"Haken Sie mehrere Fragen an, um sie in einem Schritt in der Reihenfolge "
+"der Liste hinzuzufügen."
+
+#, python-format
+msgid "Add selected (%(count)s)"
+msgstr "Ausgewählte hinzufügen (%(count)s)"
+
+#, python-format
+msgid "Select: %(text)s"
+msgstr "Auswählen: %(text)s"
 
 msgid "Already in this questionnaire"
 msgstr "Bereits im Fragebogen enthalten"
@@ -803,8 +844,26 @@ msgstr "Fragebogen-Editor"
 msgid "Preview"
 msgstr "Vorschau"
 
+msgid "All changes are saved automatically."
+msgstr "Alle Änderungen werden automatisch gespeichert."
+
+#, python-format
+msgid "Last saved: %(time)s"
+msgstr "Zuletzt gespeichert: %(time)s"
+
 msgid "Elements"
 msgstr "Elemente"
+
+msgid "Saving…"
+msgstr "Speichern …"
+
+msgid "Saved."
+msgstr "Gespeichert."
+
+msgid "The order could not be saved. Reload the page and try again."
+msgstr ""
+"Die Reihenfolge konnte nicht gespeichert werden. Laden Sie die Seite neu "
+"und versuchen Sie es erneut."
 
 msgid "Required"
 msgstr "Erforderlich"
@@ -919,9 +978,6 @@ msgstr "Einzelne Rückmeldungen"
 msgid "Print view"
 msgstr "Druckansicht"
 
-msgid "Back to the event"
-msgstr "Zurück zur Schulung"
-
 #, python-format
 msgid ""
 "%(count)s submission could not be read and is left out of the question "
@@ -956,12 +1012,6 @@ msgid "Generated on %(date)s"
 msgstr "Erstellt am %(date)s"
 
 #, python-format
-msgid "%(count)s answer"
-msgid_plural "%(count)s answers"
-msgstr[0] "%(count)s Antwort"
-msgstr[1] "%(count)s Antworten"
-
-#, python-format
 msgid "Not applicable: %(count)s"
 msgstr "Nicht zutreffend: %(count)s"
 
@@ -970,12 +1020,48 @@ msgid "No answer: %(count)s"
 msgstr "Keine Antwort: %(count)s"
 
 #, python-format
-msgid "Mean: %(value)s"
-msgstr "Mittelwert: %(value)s"
+msgid "Additional comment (%(count)s)"
+msgid_plural "Additional comments (%(count)s)"
+msgstr[0] "Zusätzlicher Kommentar (%(count)s)"
+msgstr[1] "Zusätzliche Kommentare (%(count)s)"
 
 #, python-format
 msgid "Median: %(value)s"
 msgstr "Median: %(value)s"
+
+#, python-format
+msgid "Selected the desired answer (“%(label)s”): %(share)s"
+msgstr "Haben die gewünschte Antwort („%(label)s“) gewählt: %(share)s"
+
+#, python-format
+msgid ""
+"Respondents could choose several options, so the percentages can add up "
+"to more than 100%%."
+msgstr ""
+"Die Teilnehmenden konnten mehrere Optionen wählen, daher können die "
+"Prozentwerte zusammen mehr als 100 %% ergeben."
+
+#, python-format
+msgid "%(count)s response"
+msgid_plural "%(count)s responses"
+msgstr[0] "%(count)s Rückmeldung"
+msgstr[1] "%(count)s Rückmeldungen"
+
+#, python-format
+msgid "%(count)s answer does not fit the questionnaire and is left out."
+msgid_plural "%(count)s answers do not fit the questionnaire and are left out."
+msgstr[0] ""
+"%(count)s Antwort passt nicht zum Fragebogen und wird nicht "
+"berücksichtigt."
+msgstr[1] ""
+"%(count)s Antworten passen nicht zum Fragebogen und werden nicht "
+"berücksichtigt."
+
+msgid "Expected participants"
+msgstr "Erwartete Teilnehmende"
+
+msgid "First submission"
+msgstr "Erste Rückmeldung"
 
 msgid "Meaning"
 msgstr "Bedeutung"
@@ -990,55 +1076,12 @@ msgstr "Verteilung: %(title)s"
 msgid "Answer"
 msgstr "Antwort"
 
-msgid "(desired answer)"
-msgstr "(gewünschte Antwort)"
-
-#, python-format
-msgid "Additional comment (%(count)s)"
-msgid_plural "Additional comments (%(count)s)"
-msgstr[0] "Zusätzlicher Kommentar (%(count)s)"
-msgstr[1] "Zusätzliche Kommentare (%(count)s)"
-
-#, python-format
-msgid "%(count)s answer does not fit the questionnaire and is left out."
-msgid_plural "%(count)s answers do not fit the questionnaire and are left out."
-msgstr[0] ""
-"%(count)s Antwort passt nicht zum Fragebogen und wird nicht "
-"berücksichtigt."
-msgstr[1] ""
-"%(count)s Antworten passen nicht zum Fragebogen und werden nicht "
-"berücksichtigt."
-
-#, python-format
-msgid "Selected the desired answer (“%(label)s”): %(share)s"
-msgstr "Haben die gewünschte Antwort („%(label)s“) gewählt: %(share)s"
-
-#, python-format
-msgid ""
-"Respondents could choose several options, so the percentages can add up "
-"to more than 100%%."
-msgstr ""
-"Die Teilnehmenden konnten mehrere Optionen wählen, daher können die "
-"Prozentwerte zusammen mehr als 100 %% ergeben."
-
 msgid "Comparison of the items"
 msgstr "Vergleich der Punkte"
 
 #, python-format
 msgid "Mean per item: %(title)s"
 msgstr "Mittelwert je Punkt: %(title)s"
-
-#, python-format
-msgid "%(count)s response"
-msgid_plural "%(count)s responses"
-msgstr[0] "%(count)s Rückmeldung"
-msgstr[1] "%(count)s Rückmeldungen"
-
-msgid "Expected participants"
-msgstr "Erwartete Teilnehmende"
-
-msgid "First submission"
-msgstr "Erste Rückmeldung"
 
 msgid "Median"
 msgstr "Median"
@@ -1069,11 +1112,42 @@ msgstr "Ja, diese Schulung und das gesamte Feedback dauerhaft löschen."
 msgid "Delete permanently"
 msgstr "Dauerhaft löschen"
 
+msgid "Duplicate"
+msgstr "Duplizieren"
+
+msgid "Main actions"
+msgstr "Hauptaktionen"
+
+msgid "Edit questionnaire"
+msgstr "Fragebogen bearbeiten"
+
 msgid "Edit details"
 msgstr "Details bearbeiten"
 
-msgid "Duplicate"
-msgstr "Duplizieren"
+msgid "Publish…"
+msgstr "Veröffentlichen …"
+
+#, python-format
+msgid "View feedback (%(count)d)"
+msgstr "Feedback ansehen (%(count)d)"
+
+msgid "Share / QR code"
+msgstr "Teilen / QR-Code"
+
+msgid "Export"
+msgstr "Exportieren"
+
+msgid "Export CSV"
+msgstr "CSV exportieren"
+
+msgid "Export JSON"
+msgstr "JSON exportieren"
+
+msgid "Close feedback"
+msgstr "Feedback beenden"
+
+msgid "Reopen"
+msgstr "Wieder öffnen"
 
 msgid ""
 "This event is a draft. Participants cannot give feedback yet. Edit the "
@@ -1083,15 +1157,9 @@ msgstr ""
 "geben. Bearbeiten Sie den Fragebogen, sehen Sie sich die Vorschau an und "
 "veröffentlichen Sie die Schulung, wenn sie bereit ist."
 
-msgid "Publish…"
-msgstr "Veröffentlichen …"
-
 #, python-format
 msgid "Published on %(date)s. Participants can give feedback."
 msgstr "Veröffentlicht am %(date)s. Teilnehmende können Feedback geben."
-
-msgid "Close feedback"
-msgstr "Feedback beenden"
 
 #, python-format
 msgid ""
@@ -1100,9 +1168,6 @@ msgid ""
 msgstr ""
 "Geschlossen am %(date)s. Neues Feedback wird nicht angenommen; bereits "
 "gesammeltes Feedback bleibt verfügbar."
-
-msgid "Reopen"
-msgstr "Wieder öffnen"
 
 msgid "Public link"
 msgstr "Öffentlicher Link"
@@ -1148,9 +1213,6 @@ msgid_plural "The draft has %(count)d elements."
 msgstr[0] "Der Entwurf hat %(count)d Element."
 msgstr[1] "Der Entwurf hat %(count)d Elemente."
 
-msgid "Edit questionnaire"
-msgstr "Fragebogen bearbeiten"
-
 #, python-format
 msgid "The published questionnaire has %(count)d question. It cannot be changed."
 msgid_plural "The published questionnaire has %(count)d questions. It cannot be changed."
@@ -1171,21 +1233,17 @@ msgstr[1] "%(count)d Rückmeldungen"
 msgid "Response rate: %(rate)s"
 msgstr "Rücklaufquote: %(rate)s"
 
-msgid ""
-"Charts and statistics for every question, with a print view that you can "
-"save as a PDF."
+#, python-format
+msgid "Expected participants: %(count)s."
+msgstr "Erwartete Teilnehmende: %(count)s."
+
+msgid "Change the expected participants in Edit details"
+msgstr "Ändern Sie die erwarteten Teilnehmenden unter „Details bearbeiten“"
+
+msgid "Enter the expected participants in Edit details to see the response rate."
 msgstr ""
-"Diagramme und Statistiken zu jeder Frage, mit einer Druckansicht, die Sie"
-" als PDF speichern können."
-
-msgid "Read every anonymous response in full, one by one."
-msgstr "Lesen Sie jede anonyme Rückmeldung vollständig und einzeln."
-
-msgid "Export CSV"
-msgstr "CSV exportieren"
-
-msgid "Export JSON"
-msgstr "JSON exportieren"
+"Geben Sie unter „Details bearbeiten“ die erwarteten Teilnehmenden ein, um"
+" die Rücklaufquote zu sehen."
 
 msgid "Email notifications"
 msgstr "E-Mail-Benachrichtigungen"
@@ -1726,6 +1784,18 @@ msgstr ""
 "optional."
 
 msgid ""
+"Giving your name is optional; you can give feedback anonymously. Only the"
+" organizers of this training can see the feedback, including a name you "
+"enter. If you do not want to be recognized, leave the name empty and do "
+"not write personal details into the text fields."
+msgstr ""
+"Die Angabe Ihres Namens ist freiwillig; Sie können anonym Feedback geben."
+" Nur die Veranstaltenden dieser Schulung können die Rückmeldungen sehen, "
+"einschließlich eines von Ihnen eingegebenen Namens. Wenn Sie nicht "
+"erkannt werden möchten, lassen Sie das Namensfeld leer und schreiben Sie "
+"keine persönlichen Angaben in die Textfelder."
+
+msgid ""
 "The form does not ask for your name or email address. Only the organizers"
 " of this training can see the feedback. If you do not want to be "
 "recognized, do not write personal details into the text fields."
@@ -1737,6 +1807,14 @@ msgstr ""
 
 msgid "How your feedback is handled"
 msgstr "So wird mit Ihrem Feedback umgegangen"
+
+msgid ""
+"You do not need an account. The form may ask for your name, but you do "
+"not have to give it. Your IP address is not stored with your feedback."
+msgstr ""
+"Sie benötigen kein Konto. Das Formular fragt eventuell nach Ihrem Namen, "
+"Sie müssen ihn aber nicht angeben. Ihre IP-Adresse wird nicht mit Ihrer "
+"Rückmeldung gespeichert."
 
 msgid ""
 "You do not need an account, and the form does not ask who you are. Your "
@@ -1783,17 +1861,24 @@ msgstr ""
 "Diese Seite erklärt, welche Daten diese Feedback-Anwendung verarbeitet, "
 "wenn Sie Feedback zu einer Schulung geben."
 
-msgid "No account, no personal details"
-msgstr "Kein Konto, keine persönlichen Angaben"
+msgid "No account, no required personal details"
+msgstr "Kein Konto, keine verpflichtenden persönlichen Angaben"
 
 msgid ""
-"You do not need an account to give feedback, and the form does not ask "
-"for your name or email address. The feedback link only gives access to "
-"the form, not to the feedback of others."
+"You do not need an account to give feedback, and the form never asks for "
+"your email address. Some questionnaires contain an optional question for "
+"your name; you can leave it empty and give feedback anonymously. If you "
+"enter your name, it is stored with your answers and visible to the "
+"organizers of the training. The feedback link only gives access to the "
+"form, not to the feedback of others."
 msgstr ""
 "Sie benötigen kein Konto, um Feedback zu geben, und das Formular fragt "
-"nicht nach Ihrem Namen oder Ihrer E-Mail-Adresse. Der Feedback-Link "
-"gewährt nur Zugang zum Formular, nicht zum Feedback anderer."
+"nie nach Ihrer E-Mail-Adresse. Manche Fragebögen enthalten eine optionale"
+" Frage nach Ihrem Namen; Sie können sie leer lassen und anonym "
+"Rückmeldung geben. Wenn Sie Ihren Namen eingeben, wird er mit Ihren "
+"Antworten gespeichert und ist für die Veranstaltenden der Schulung "
+"sichtbar. Der Link zur Rückmeldung gibt nur Zugang zum Formular, nicht zu"
+" den Rückmeldungen anderer."
 
 msgid "What is stored"
 msgstr "Was gespeichert wird"
