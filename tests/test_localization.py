@@ -105,6 +105,7 @@ def test_missing_translation_falls_back_to_english() -> None:
         assert npgettext("results", "one answer", "%(num)d answers", 3) == "%(num)d answers"
 
 
+@pytest.mark.i18n
 @pytest.mark.parametrize("language", SUPPORTED_LANGUAGES)
 def test_catalogs_cover_all_source_texts(language: Language, tmp_path: Path) -> None:
     """Every extracted text is in each catalog, and the German one translates all of them."""

@@ -68,9 +68,9 @@ i18n-extract:
 i18n-update: i18n-extract
     uv run pybabel update --input-file app/locales/messages.pot --output-dir app/locales --no-fuzzy-matching --ignore-obsolete
 
-# Fails if the catalogs are not up to date with the sources. Catalogs need no compile step: they are compiled in memory at runtime.
-i18n-check: i18n-extract
-    uv run pybabel update --input-file app/locales/messages.pot --output-dir app/locales --no-fuzzy-matching --ignore-obsolete --check
+# Fails if the catalogs miss source texts or German translations. Not part of `just test`. Catalogs need no compile step.
+i18n-check:
+    uv run pytest -m i18n tests/
 
 #
 # CI

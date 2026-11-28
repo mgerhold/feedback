@@ -106,9 +106,13 @@ is generated and must not be edited or committed.
 - **No compiled `.mo` files.** The `.po` catalogs are the only committed
   translation files. They are compiled in memory when first used, so tests,
   `just run`, and the Docker image need no build step and can never use a
-  stale `.mo` file. `messages.pot` is generated and not committed. A test
-  fails when a source text is missing from a catalog or has no German
-  translation.
+  stale `.mo` file. `messages.pot` is generated and not committed.
+- **Feature tasks mark texts with `_()` / `{% trans %}` but do not edit the
+  `.po` files.** A separate translation task updates and translates the
+  catalogs at the end, to avoid merge conflicts. Until then, texts missing
+  from a catalog fall back to the English source text. The completeness
+  check (`@pytest.mark.i18n`, deselected by default) runs only with
+  `just i18n-check`, not in `just test`.
 - **Tests** get a fresh copy of a once-migrated database per test (never
   `create_all()`), the app from `create_app(settings, clock)` with a
   `ManualClock`, and a `TestClient` with the lifespan running. Settings in
