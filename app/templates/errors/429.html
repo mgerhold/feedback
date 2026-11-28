@@ -1,0 +1,6 @@
+{% extends "public/layout.html" %}
+{% from "components/ui.html" import empty_state %}
+{% block title %}{{ _("Too many requests") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{{ empty_state(_("Too many requests"), _("Too many requests came from your network in a short time. Please wait a moment and then try again."), icon_name="alert", heading_level=1) }}
+{% endblock %}

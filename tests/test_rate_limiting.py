@@ -8,8 +8,8 @@ from starlette.requests import HTTPConnection
 from starlette.types import Scope
 
 from app.errors import LoginRateLimited
+from app.services.client_ip import client_address
 from app.services.rate_limiting import LoginRateLimiter
-from app.services.rate_limiting import client_address
 from tests.helpers import TEST_ADMIN_PASSWORD
 from tests.helpers import TEST_ADMIN_USERNAME
 from tests.helpers import ManualClock

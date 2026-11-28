@@ -1,4 +1,4 @@
-"""Client addresses behind reverse proxies, and the in-memory limit on failed login attempts."""
+"""The in-memory limit on failed login attempts."""
 
 import math
 import threading
@@ -9,37 +9,11 @@ from typing import Final
 from typing import Optional
 from typing import final
 
-from starlette.requests import HTTPConnection
-
 from app.clock import Clock
 from app.errors import LoginRateLimited
 
 # Above this many tracked keys, keys without recent failures are dropped.
 _PRUNE_THRESHOLD: Final = 1000
-
-
-def client_address(connection: HTTPConnection, trusted_proxy_count: int) -> str:
-    """Return the address of the client, as far as the trusted proxies tell it.
-
-    Each trusted proxy appends the address of its peer to `X-Forwarded-For`,
-    so the client is the entry `trusted_proxy_count` places from the right.
-    Entries further left were sent by the client itself and are never used.
-    The address is meant for in-memory rate limiting only; never log or store
-    it.
-    """
-    peer: Final = connection.client.host if connection.client is not None else "unknown"
-    if trusted_proxy_count == 0:
-        return peer
-    entries: Final = [
-        entry.strip()
-        for header in connection.headers.getlist("x-forwarded-for")
-        for entry in header.split(",")
-        if entry.strip()
-    ]
-    if len(entries) < trusted_proxy_count:
-        # Fewer proxies than configured: the header cannot be trusted at all.
-        return peer
-    return entries[-trusted_proxy_count]
 
 
 @final

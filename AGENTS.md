@@ -57,8 +57,17 @@ is generated and must not be edited or committed.
 - `app/services/` — business logic: `tokens.py` (public tokens, slugs, public
   URLs), `localization.py` (translations, language negotiation, formatting),
   `authentication.py` (Argon2id hashes, admin accounts, sessions, `AdminDep`),
-  `csrf.py` (CSRF tokens, `verify_csrf`), `rate_limiting.py` (client address
-  behind proxies, login rate limit).
+  `csrf.py` (CSRF tokens, `verify_csrf`), `rate_limiting.py` (login rate
+  limit), `public_rate_limit.py` (token buckets on the injected clock for the
+  public pages), `client_ip.py` (`client_address()`: the client address behind
+  `TRUSTED_PROXY_COUNT` proxies).
+- `app/security.py` — ASGI middleware: security headers (CSP, HSTS for an
+  https base URL, `X-Robots-Tag`, `Cache-Control: no-store` below `/admin`
+  and `/e/`), the request body limit (413), and the rate limit for everything
+  below `/e/` (429).
+- `app/logging_setup.py` — log configuration; a filter removes client
+  addresses and public paths (`/e/<slug>/<token>`) from uvicorn’s access log
+  and other records.
 - `app/templating.py` — Jinja2 environment and `render()`.
 - `app/templates/`, `app/static/`, `app/locales/` — templates, assets,
   gettext catalogs.
@@ -142,6 +151,12 @@ is generated and must not be edited or committed.
   address within 15 minutes, then 429 with `Retry-After`. The client address
   comes from `client_address()`, which honours `TRUSTED_PROXY_COUNT`; use it
   for other rate limits too, and never log or store the address.
+- **Security headers and CSP.** The CSP allows only same-origin scripts and
+  styles: templates must not contain inline `<script>`, `<style>`, `style=`
+  attributes, or `on…=` handlers (`test_templates_have_no_inline_scripts_or_styles`
+  scans them). Public routes below `/e/` are rate limited and get
+  `Cache-Control: no-store` by path alone, without anything in the route.
+  Never log client addresses, user agents, or public tokens.
 - **Translations.** Python code uses `gettext()`/`_()`, `ngettext()`,
   `pgettext()` from `app.services.localization`; templates use `_()` and
   `{% trans %}`. The language comes from a context variable that

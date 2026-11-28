@@ -47,7 +47,9 @@ dev = [
 check = { cmd = "scripts/check.py" }
 fix = { cmd = "scripts/check.py --fix" }
 test = { cmd = "scripts/check.py --test" }
-run = { cmd = "uvicorn app.main:APP --host 0.0.0.0 --port 8080 --reload" }
+# Client addresses come from `TRUSTED_PROXY_COUNT`, not from uvicorn’s proxy headers.
+# The application filters tokens and client addresses out of uvicorn’s access log.
+run = { cmd = "uvicorn app.main:APP --host 0.0.0.0 --port 8080 --reload --no-proxy-headers" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

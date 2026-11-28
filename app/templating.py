@@ -56,3 +56,26 @@ def render(
     response: Final = templates.TemplateResponse(request, name, dict(context or {}), status_code=status_code)
     set_new_csrf_cookie(request, response)
     return response
+
+
+_ERROR_TEMPLATES: Final = {
+    404: "errors/404.html",
+    413: "errors/413.html",
+    429: "errors/429.html",
+}
+
+
+def render_error_page(
+    request: Request,
+    status_code: int,
+    headers: Optional[Mapping[str, str]] = None,
+) -> HTMLResponse:
+    """Render the error page for an HTTP status code, or a generic one for codes without their own page.
+
+    It goes through `render()`, so the CSRF cookie is sent along as well.
+    """
+    template: Final = _ERROR_TEMPLATES.get(status_code, "errors/error.html")
+    response: Final = render(request, template, {"status_code": status_code}, status_code=status_code)
+    if headers:
+        response.headers.update(headers)
+    return response

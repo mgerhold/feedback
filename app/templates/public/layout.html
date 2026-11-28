@@ -18,5 +18,8 @@
 </main>
 <footer class="public-footer">
   {% block footer %}{% endblock %}
+  <nav class="footer-links" aria-label="{{ _('Legal information') }}">
+    <a href="/privacy"{% if request.url.path == "/privacy" %} aria-current="page"{% endif %}>{{ _("Privacy information") }}</a>
+  </nav>
 </footer>
 {% endblock %}

@@ -1,0 +1,8 @@
+{% extends "public/layout.html" %}
+{% from "components/ui.html" import empty_state, link_button %}
+{% block title %}{{ _("Request too large") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{% call empty_state(_("Request too large"), _("The submitted data is larger than allowed. Please shorten your input and try again."), icon_name="alert", heading_level=1) %}
+  {{ link_button(_("Back to start page"), "/", kind="secondary") }}
+{% endcall %}
+{% endblock %}

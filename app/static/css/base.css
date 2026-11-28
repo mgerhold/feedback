@@ -339,6 +339,31 @@ kbd {
   font-size: 0.875rem;
 }
 
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.footer-links a {
+  color: inherit;
+}
+
+.footer-links a[aria-current="page"] {
+  text-decoration: none;
+}
+
+.privacy-text h2 {
+  margin-top: var(--space-5);
+}
+
+/* Operator texts are plain text: their line breaks are kept. */
+.privacy-paragraph {
+  white-space: pre-line;
+}
+
 /* ---------- Layout: admin ---------- */
 
 .admin-header {

@@ -29,10 +29,10 @@ from app.services.authentication import log_out
 from app.services.authentication import safe_next_path
 from app.services.authentication import session_token
 from app.services.authentication import set_session_cookie
+from app.services.client_ip import client_address
 from app.services.csrf import verify_csrf
 from app.services.localization import gettext as _
 from app.services.localization import ngettext
-from app.services.rate_limiting import client_address
 from app.templating import render
 
 ROUTER: Final = APIRouter(dependencies=[Depends(verify_csrf)])
