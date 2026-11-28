@@ -93,7 +93,14 @@
     {%- if rate is not none %} · {{ _("Response rate: %(rate)s", rate=rate | percent) }}{% endif %}</p>
   {% block event_analytics %}{% endblock %}
   {% block event_submissions %}{% endblock %}
-  {% block event_exports %}{% endblock %}
+  {% block event_exports %}
+    {% if event.status.value != "draft" %}
+    <div class="button-row">
+      <a class="button button-secondary" href="{{ url_for('export_event_csv', event_id=event.id).path }}" download>{{ _("Export CSV") }}</a>
+      <a class="button button-secondary" href="{{ url_for('export_event_json', event_id=event.id).path }}" download>{{ _("Export JSON") }}</a>
+    </div>
+    {% endif %}
+  {% endblock %}
 {% endcall %}
 
 {% block event_notifications %}{% endblock %}

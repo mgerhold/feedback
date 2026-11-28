@@ -64,7 +64,8 @@ is generated and must not be edited or committed.
   `TRUSTED_PROXY_COUNT` proxies), `flash.py` (one-time messages),
   `question_library.py` (question templates: list, create, new version,
   delete), `question_forms.py` (question form data and its validation),
-  `events.py` (training events: create, edit, duplicate, delete, list, and
+  `exports.py` (CSV and JSON exports of an event’s feedback; formats in its
+  docstring), `events.py` (training events: create, edit, duplicate, delete, list, and
   the lifecycle publish/close/reopen; `EventDraftElements` is the builder
   container for drafts and raises `ElementsLocked` once an event is no draft,
   which the builder routes answer with 409), `submissions.py` (public
