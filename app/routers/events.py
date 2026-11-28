@@ -1,4 +1,4 @@
-"""Administration of training events: list, create, details, edit, lifecycle, duplicate, delete.
+"""Administration of training events: list, create, details, edit, lifecycle, duplicate, delete, notifications.
 
 The draft questionnaire is edited with the shared questionnaire builder below
 `/admin/events/{id}/questionnaire`.
@@ -27,6 +27,7 @@ from app.errors import ElementsLocked
 from app.errors import EventNotFound
 from app.errors import InvalidEventDetails
 from app.errors import InvalidEventTransition
+from app.errors import InvalidNotificationSettings
 from app.errors import QuestionnaireNotPublishable
 from app.errors import QuestionnaireTemplateNotFound
 from app.models import EventStatus
@@ -53,6 +54,14 @@ from app.services.events import update_event_details
 from app.services.flash import FlashKind
 from app.services.flash import add_flash
 from app.services.localization import gettext as _
+from app.services.notifications import NotificationDefaults
+from app.services.notifications import event_overrides
+from app.services.notifications import event_policy
+from app.services.notifications import last_delivered_batch
+from app.services.notifications import notification_defaults
+from app.services.notifications import parse_notification_form
+from app.services.notifications import pending_batch
+from app.services.notifications import update_event_notifications
 from app.services.questionnaire_templates import list_templates
 from app.services.questionnaire_templates import template_title
 from app.services.tokens import format_public_token
@@ -78,6 +87,7 @@ _DETAIL_FIELDS: Final = (
     "internal_notes",
 )
 _BLANK: Final = "blank"
+_NOTIFICATION_FIELDS: Final = ("enabled", "interval_minutes", "recipients")
 
 
 async def _form_data(request: Request) -> FormData:
@@ -258,11 +268,23 @@ def create_training_event(
     return _redirect(request, settings, _("The event was created."), path=_event_path(event.id))
 
 
-@ROUTER.get("/{event_id:int}", response_class=HTMLResponse)
-def event_detail(request: Request, session: SessionDep, settings: SettingsDep, event_id: int) -> HTMLResponse:
-    event: Final = _event_or_404(session, event_id)
+def _enabled_choices(defaults: NotificationDefaults) -> list[tuple[str, str]]:
+    default_label: Final = _("Default (on)") if defaults.enabled else _("Default (off)")
+    return [("default", default_label), ("on", _("On")), ("off", _("Off"))]
+
+
+def _detail_page(
+    request: Request,
+    session: Session,
+    settings: SettingsDep,
+    event: TrainingEvent,
+    notification_fields: Optional[dict[str, str]] = None,
+    notification_errors: Optional[dict[str, str]] = None,
+    status_code: int = 200,
+) -> HTMLResponse:
     responses: Final = response_count(session, event.id)
     snapshot: Final = published_snapshot(event)
+    defaults: Final = notification_defaults(session, settings)
     return _page(
         request,
         "admin/events/detail.html",
@@ -277,8 +299,49 @@ def event_detail(request: Request, session: SessionDep, settings: SettingsDep, e
                 else None
             ),
             "formatted_token": format_public_token(event.public_token),
+            "notification_defaults": defaults,
+            "notification_policy": event_policy(event, defaults),
+            "notification_fields": notification_fields or event_overrides(event).form_fields(),
+            "notification_errors": notification_errors or {},
+            "notification_enabled_choices": _enabled_choices(defaults),
+            "pending_notification": pending_batch(session, event.id),
+            "last_notification": last_delivered_batch(session, event.id),
         },
+        status_code,
     )
+
+
+@ROUTER.get("/{event_id:int}", response_class=HTMLResponse)
+def event_detail(request: Request, session: SessionDep, settings: SettingsDep, event_id: int) -> HTMLResponse:
+    return _detail_page(request, session, settings, _event_or_404(session, event_id))
+
+
+@ROUTER.post("/{event_id:int}/notifications", response_class=HTMLResponse)
+def update_notifications(
+    request: Request,
+    session: SessionDep,
+    clock: ClockDep,
+    settings: SettingsDep,
+    event_id: int,
+    data: FormDep,
+) -> Response:
+    event: Final = _event_or_404(session, event_id)
+    fields: Final = {name: _text(data, name) for name in _NOTIFICATION_FIELDS}
+    try:
+        update_event_notifications(session, clock, event_id, parse_notification_form(fields))
+    except InvalidNotificationSettings as error:
+        return _detail_page(
+            request,
+            session,
+            settings,
+            event,
+            fields,
+            error.errors,
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+        )
+    except EventNotFound:  # pragma: no cover - deleted after the check above
+        raise HTTPException(status.HTTP_404_NOT_FOUND) from None
+    return _redirect(request, settings, _("The notification settings were saved."), path=_event_path(event_id))
 
 
 def _edit_page(

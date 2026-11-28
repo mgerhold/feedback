@@ -233,3 +233,34 @@ class FeedbackNotAccepted(SubmissionError):
     def __init__(self, current_status: str) -> None:
         super().__init__(f"an event in status {current_status} does not accept feedback")
         self.current_status: Final = current_status
+
+
+class NotificationError(DomainError):
+    """A notification setting cannot be changed."""
+
+
+@final
+class InvalidNotificationSettings(NotificationError):
+    """Notification settings failed validation. `errors` maps field names to messages meant for the user."""
+
+    def __init__(self, errors: dict[str, str]) -> None:
+        super().__init__("the notification settings are not valid")
+        self.errors: Final = errors
+
+
+class EmailError(DomainError):
+    """An email cannot be sent."""
+
+
+@final
+class EmailNotConfigured(EmailError):
+    """Email is not configured (`SMTP_HOST` is empty), or there is no recipient."""
+
+
+@final
+class EmailDeliveryFailed(EmailError):
+    """The SMTP server could not be reached or refused the message.
+
+    The message is a short technical description without addresses or other
+    personal data, so that it can be stored and shown to administrators.
+    """

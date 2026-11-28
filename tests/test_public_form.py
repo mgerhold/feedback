@@ -3,6 +3,7 @@
 import re
 import threading
 from typing import Final
+from typing import Optional
 from urllib.parse import urlencode
 
 import pytest
@@ -12,6 +13,7 @@ from sqlalchemy import func
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import Settings
 from app.errors import EventNotFound
 from app.models import FeedbackSubmission
 from app.models import TrainingEvent
@@ -422,9 +424,10 @@ def test_a_close_between_the_check_and_the_insert_is_rejected(
         event_id: int,
         client_id: str,
         answers: Answers,
+        settings: Optional[Settings] = None,
     ) -> SubmissionResult:
         close_event(session, clock, event_id)
-        return submit_feedback(own_session, own_clock, event_id, client_id, answers)
+        return submit_feedback(own_session, own_clock, event_id, client_id, answers, settings)
 
     monkeypatch.setattr(public, "submit_feedback", close_first)
     response: Final = _submit(client, event, REQUIRED_FIELDS)

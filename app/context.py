@@ -16,6 +16,7 @@ from starlette.templating import Jinja2Templates
 
 from app.clock import Clock
 from app.config import Settings
+from app.services.email import EmailSender
 from app.services.rate_limiting import LoginRateLimiter
 
 
@@ -30,6 +31,7 @@ class AppContext:
     templates: Jinja2Templates
     clock: Clock
     login_rate_limiter: LoginRateLimiter
+    email_sender: EmailSender
 
 
 def app_context(app: Starlette) -> AppContext:

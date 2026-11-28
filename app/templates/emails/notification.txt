@@ -1,0 +1,19 @@
+{#
+  Plain-text email about new feedback. Variables: `app_name`, `batch` (a `ClaimedBatch`), `event_url`.
+  It must never show answers or comments.
+#}
+{{ ngettext("There is %(count)d new response for “%(title)s”.", "There are %(count)d new responses for “%(title)s”.", batch.new_submissions, count=batch.new_submissions, title=batch.event_title) }}
+
+{{ _("Received between %(start)s and %(end)s.", start=batch.window_start | datetime("short"), end=batch.deadline | datetime("short")) }}
+
+{{ _("Responses in total: %(count)s", count=batch.total_submissions | number) }}
+{% if batch.expected_participants %}
+{{ _("Expected participants: %(count)s", count=batch.expected_participants | number) }}
+{{ _("Response rate: %(rate)s", rate=batch.response_rate | percent) }}
+{% endif %}
+
+{{ _("See the results (sign-in required):") }}
+{{ event_url }}
+
+--
+{{ _("This message was sent automatically by %(app)s. It contains no answers.", app=app_name) }}

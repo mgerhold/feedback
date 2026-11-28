@@ -2,7 +2,9 @@
 {#
   The details page of a training event. Variables: `event`, `responses` (count), `rate` (or none),
   `question_count` (questions in the snapshot, or none for a draft), `public_url` (none for a draft),
-  `formatted_token`.
+  `formatted_token`, and for the notification card `notification_defaults`, `notification_policy`,
+  `notification_fields`, `notification_errors`, `notification_enabled_choices`, `pending_notification`
+  and `last_notification` (batches or none).
 
   Extension points for later features: each feature fills its own block below (in this file, or in a
   child template that the router renders instead) and links only to pages that exist:
@@ -13,7 +15,7 @@
     event_notifications  notification settings of the event
   The blocks are empty until then, so the page never shows links to missing features.
 #}
-{% from "components/ui.html" import page_header, button, link_button, card, alert, status_badge %}
+{% from "components/ui.html" import page_header, button, link_button, card, alert, status_badge, select_field, text_field, textarea_field %}
 {% block title %}{{ event.title }} · {{ app_name }}{% endblock %}
 {% block admin_head %}<script src="{{ url_for('static', path='js/copy.js').path }}" defer></script>{% endblock %}
 {% block content %}
@@ -103,7 +105,43 @@
   {% endblock %}
 {% endcall %}
 
-{% block event_notifications %}{% endblock %}
+{% block event_notifications %}
+{% call card(_("Email notifications")) %}
+  {% set policy = notification_policy %}
+  {% if not policy.email_configured %}
+    <p class="text-muted">{{ _("Email is not configured for this application, so no notifications are sent. These settings take effect once email is set up.") }}</p>
+  {% elif policy.active %}
+    <p>{{ ngettext("New feedback is reported in one email at most every %(count)d minute, to %(recipients)s.", "New feedback is reported in one email at most every %(count)d minutes, to %(recipients)s.", policy.interval_minutes, count=policy.interval_minutes, recipients=policy.recipients | join(", ")) }}</p>
+  {% elif not policy.enabled %}
+    <p>{{ _("Notifications are switched off for this event.") }}</p>
+  {% else %}
+    <p>{{ _("No recipients are set up, so no notifications are sent.") }}</p>
+  {% endif %}
+  {% if pending_notification %}
+    {% if pending_notification.status.value == "open" %}
+      <p>{{ ngettext("%(count)d new response will be reported at about %(time)s.", "%(count)d new responses will be reported at about %(time)s.", pending_notification.submission_count, count=pending_notification.submission_count, time=pending_notification.deadline | datetime("short")) }}</p>
+    {% elif pending_notification.last_error %}
+      {% call alert("warning") %}
+        {{ _("Sending the notification failed (%(error)s). Next attempt: %(time)s.", error=pending_notification.last_error, time=(pending_notification.next_attempt_at or pending_notification.deadline) | datetime("short")) }}
+      {% endcall %}
+    {% else %}
+      <p>{{ ngettext("A notification about %(count)d new response is being sent.", "A notification about %(count)d new responses is being sent.", pending_notification.submission_count, count=pending_notification.submission_count) }}</p>
+    {% endif %}
+  {% endif %}
+  {% if last_notification %}
+    <p class="field-help">{{ _("Last notification sent: %(time)s.", time=last_notification.delivered_at | datetime("short")) }}</p>
+  {% endif %}
+  <form method="post" action="/admin/events/{{ event.id }}/notifications" novalidate>
+    {{ csrf_input() }}
+    {{ select_field("notifications-enabled", "enabled", _("Notifications for this event"), notification_enabled_choices, value=notification_fields.enabled, error=notification_errors.get("enabled")) }}
+    {{ text_field("notifications-interval", "interval_minutes", _("Interval in minutes"), value=notification_fields.interval_minutes, inputmode="numeric", help=_("Leave empty for the default of %(minutes)d minutes. The first new response starts the interval; one email follows when it ends.", minutes=notification_defaults.interval_minutes), error=notification_errors.get("interval_minutes")) }}
+    {{ textarea_field("notifications-recipients", "recipients", _("Recipients"), value=notification_fields.recipients, rows=3, help=_("One address per line. Leave empty for the default recipients."), error=notification_errors.get("recipients")) }}
+    <div class="form-actions">
+      {{ button(_("Save notification settings"), "secondary") }}
+    </div>
+  </form>
+{% endcall %}
+{% endblock %}
 
 {% call card(_("Details")) %}
   <dl class="detail-list">

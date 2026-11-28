@@ -163,6 +163,7 @@ def submit_feedback_form(
     request: Request,
     session: SessionDep,
     clock: ClockDep,
+    settings: SettingsDep,
     data: FormDep,
     csrf_valid: CsrfValidDep,
     slug: str,
@@ -188,7 +189,7 @@ def submit_feedback_form(
     if client_id is None or not form.is_valid:
         return _form_page(request, event, snapshot, form)
     try:
-        result: Final = submit_feedback(session, clock, event.id, client_id, form.answers)
+        result: Final = submit_feedback(session, clock, event.id, client_id, form.answers, settings)
     except FeedbackNotAccepted:
         return _closed_page(request, event, status.HTTP_409_CONFLICT)
     except EventNotFound:

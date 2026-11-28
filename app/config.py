@@ -42,9 +42,14 @@ def _blank_to_none(value: object) -> object:
     return value
 
 
+def is_valid_email_address(address: str) -> bool:
+    """Whether the text looks like a single email address. Only obvious typos are caught."""
+    return _EMAIL_ADDRESS_PATTERN.fullmatch(address) is not None
+
+
 def _validate_email_address(value: str, variable: str) -> str:
     address: Final = value.strip()
-    if not _EMAIL_ADDRESS_PATTERN.fullmatch(address):
+    if not is_valid_email_address(address):
         message: Final = f"{variable} contains an invalid email address: {address!r}"
         raise ValueError(message)
     return address
@@ -92,6 +97,8 @@ class Settings(BaseSettings):
     smtp_from: Optional[str] = None
     notification_recipients: Annotated[tuple[str, ...], NoDecode] = ()
     notification_interval_minutes: int = Field(default=120, ge=1, le=7 * 24 * 60)
+    # How often the background task looks for notification batches that are due.
+    notification_poll_seconds: int = Field(default=30, ge=1, le=3600)
 
     @field_validator(
         "smtp_host",

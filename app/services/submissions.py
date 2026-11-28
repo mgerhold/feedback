@@ -30,6 +30,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.clock import Clock
+from app.config import Settings
 from app.database import write_transaction
 from app.errors import EventNotFound
 from app.errors import FeedbackNotAccepted
@@ -52,6 +53,7 @@ from app.schemas.questionnaire import RatingScaleQuestion
 from app.schemas.questionnaire import Scale
 from app.schemas.questionnaire import SingleChoiceQuestion
 from app.services.localization import gettext as _
+from app.services.notifications import record_submission
 from app.services.tokens import normalize_public_token
 
 CLIENT_SUBMISSION_ID_FIELD = "client_submission_id"
@@ -365,16 +367,23 @@ class SubmissionResult:
     already_accepted: bool
 
 
-def _record_submission(session: Session, submission: FeedbackSubmission) -> None:
+def _record_submission(
+    session: Session,
+    event: TrainingEvent,
+    submission: FeedbackSubmission,
+    settings: Optional[Settings],
+) -> None:
     """Store a new submission. Runs inside the write transaction of `submit_feedback()`.
 
     Everything that has to change together with a new submission belongs
-    here, in the same transaction: the notification batching adds its update
-    of the event’s pending notification state at this point (the event row
-    is already read and locked by the caller).
+    here, in the same transaction: the submission joins the open
+    notification batch of the event (the event row is already read and
+    locked by the caller).
     """
     session.add(submission)
     session.flush()
+    if settings is not None:
+        record_submission(session, settings, event, submission)
 
 
 def submit_feedback(
@@ -383,8 +392,12 @@ def submit_feedback(
     event_id: int,
     client_submission_id: str,
     answers: Answers,
+    settings: Optional[Settings] = None,
 ) -> SubmissionResult:
     """Store validated answers (from `parse_feedback_form()`) as a new submission of the event.
+
+    `settings` provide the notification defaults; without them (as in some
+    tests) the submission is not counted for an email notification.
 
     The status is checked inside the write transaction, so a concurrent close
     either waits for this submission or makes it fail; nothing is accepted
@@ -405,12 +418,14 @@ def submit_feedback(
             raise FeedbackNotAccepted(event.status.value)
         _record_submission(
             session,
+            event,
             FeedbackSubmission(
                 event_id=event_id,
                 client_submission_id=client_submission_id,
                 submitted_at=now,
                 answers=answers_to_json(answers),
             ),
+            settings,
         )
     return SubmissionResult(client_submission_id, already_accepted=False)
 

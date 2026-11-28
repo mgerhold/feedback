@@ -1,0 +1,24 @@
+{#
+  HTML alternative of `notification.txt`, with the same variables. Autoescaped; no styles, so it
+  looks like the reader’s other email. It must never show answers or comments.
+#}
+<!DOCTYPE html>
+<html lang="{{ batch.language }}">
+<head>
+<meta charset="utf-8">
+<title>{{ _("New feedback for “%(title)s”", title=batch.event_title) }}</title>
+</head>
+<body>
+<p>{{ ngettext("There is %(count)d new response for “%(title)s”.", "There are %(count)d new responses for “%(title)s”.", batch.new_submissions, count=batch.new_submissions, title=batch.event_title) }}</p>
+<p>{{ _("Received between %(start)s and %(end)s.", start=batch.window_start | datetime("short"), end=batch.deadline | datetime("short")) }}</p>
+<ul>
+  <li>{{ _("Responses in total: %(count)s", count=batch.total_submissions | number) }}</li>
+  {% if batch.expected_participants %}
+  <li>{{ _("Expected participants: %(count)s", count=batch.expected_participants | number) }}</li>
+  <li>{{ _("Response rate: %(rate)s", rate=batch.response_rate | percent) }}</li>
+  {% endif %}
+</ul>
+<p><a href="{{ event_url }}">{{ _("See the results (sign-in required)") }}</a></p>
+<p>{{ _("This message was sent automatically by %(app)s. It contains no answers.", app=app_name) }}</p>
+</body>
+</html>

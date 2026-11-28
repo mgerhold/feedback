@@ -48,9 +48,12 @@ from app.services.authentication import delete_session_cookie
 from app.services.authentication import login_url
 from app.services.authentication import session_token
 from app.services.builtin_content import ensure_builtin_content
+from app.services.email import EmailSender
+from app.services.email import SmtpSender
 from app.services.localization import LanguageMiddleware
 from app.services.localization import request_language
 from app.services.localization import use_language
+from app.services.notifications import NotificationScheduler
 from app.services.public_rate_limit import PublicRateLimiter
 from app.services.rate_limiting import LoginRateLimiter
 from app.templating import create_templates
@@ -69,17 +72,23 @@ def _seed_builtin_content(context: AppContext) -> None:
 
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
-    """Check the database before serving, and release it on shutdown.
+    """Check the database before serving, run the background tasks, and release everything on shutdown.
 
-    Background tasks such as the notification scheduler start here, too.
+    The notification scheduler runs only when email is configured. It is
+    stopped before the database engine is disposed of.
     """
     context: Final = app_context(app)
     await asyncio.to_thread(ensure_database_is_migrated, context.engine, context.settings.database_path)
     await asyncio.to_thread(_seed_builtin_content, context)
+    scheduler: Final = NotificationScheduler(context)
+    app.state.notification_scheduler = scheduler
+    if context.settings.email_enabled:
+        scheduler.start()
     _LOGGER.info("%s started", context.settings.app_name)
     try:
         yield
     finally:
+        await scheduler.stop()
         await asyncio.to_thread(context.engine.dispose)
 
 
@@ -121,8 +130,12 @@ async def _csrf_error_page(request: Request, exc: Exception) -> HTMLResponse:
     return render(request, "errors/csrf.html", status_code=status.HTTP_403_FORBIDDEN)
 
 
-def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = None) -> FastAPI:
-    """Create the application. Tests pass their own settings and clock."""
+def create_app(
+    settings: Optional[Settings] = None,
+    clock: Optional[Clock] = None,
+    email_sender: Optional[EmailSender] = None,
+) -> FastAPI:
+    """Create the application. Tests pass their own settings, clock, and email sender."""
     settings = settings or get_settings()
     configure_logging(settings.log_level)
 
@@ -136,6 +149,7 @@ def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = Non
         templates=create_templates(settings),
         clock=app_clock,
         login_rate_limiter=LoginRateLimiter(app_clock),
+        email_sender=email_sender or SmtpSender(settings),
     )
     # The last middleware added runs first: headers wrap everything, and the
     # rate limit and body limit pages are rendered in the request’s language.

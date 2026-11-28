@@ -70,7 +70,11 @@ is generated and must not be edited or committed.
   container for drafts and raises `ElementsLocked` once an event is no draft,
   which the builder routes answer with 409), `submissions.py` (public
   feedback: `find_public_event()`, `parse_feedback_form()` validates the form
-  against the snapshot, `submit_feedback()` stores it idempotently).
+  against the snapshot, `submit_feedback()` stores it idempotently),
+  `email.py` (`EmailSender` protocol, `SmtpSender` for none/starttls/tls,
+  `build_message()`), `notifications.py` (notification settings and
+  overrides, batching, delivery, `NotificationScheduler`,
+  `send_test_email()`).
 - `app/schemas/` — Pydantic schemas: `questionnaire.py` (questionnaire
   elements and their validation), `answers.py` (the stored answer JSON).
 - `app/security.py` — ASGI middleware: security headers (CSP, HSTS for an
@@ -218,12 +222,52 @@ is generated and must not be edited or committed.
   event status inside `write_transaction()` and answers a known
   `(event, client_submission_id)` with `already_accepted=True` instead of a
   second row. Work that must happen in the same transaction as a new
-  submission (notification batching) goes into `_record_submission()`.
+  submission goes into `_record_submission()`; it calls
+  `notifications.record_submission()` when `submit_feedback()` gets the
+  settings (the public route passes them; without them nothing is batched).
   `static/js/feedback-form.js` keeps a random submission id per event in
   local storage (key: a hash of the token, value: id and `submitted`), marks
   it submitted on the thank-you page only, shows a notice instead of the form
   afterwards, and disables the submit button while sending. Without it, the
   id that the server rendered into the form is used.
+- **Email notifications** (`app/services/notifications.py`,
+  `app/services/email.py`, `templates/emails/`). Optional: without
+  `SMTP_HOST` no batch is recorded and the scheduler does not start.
+  *Settings:* three levels, each `None` means “use the next one”: the event’s
+  `notifications_enabled`, `notification_interval_minutes`, and
+  `notification_recipients` (form on the event page, POST
+  `/admin/events/{id}/notifications`), then the single row of
+  `notification_settings` (id 1; edited by the settings page through
+  `update_notification_settings()`), then the environment (on,
+  `NOTIFICATION_INTERVAL_MINUTES`, `NOTIFICATION_RECIPIENTS`).
+  `notification_defaults()` and `event_policy()` resolve them; a policy is
+  `active` only with SMTP, enabled, and at least one recipient.
+  *Batching* (`notification_batches`): inside the submission’s write
+  transaction, a submission joins the event’s `open` batch if it arrived
+  before the batch’s `deadline`; otherwise it closes that batch and opens a
+  new one with `deadline = submitted_at + interval`. A partial unique index
+  allows one open batch per event. The deadline is fixed when the window
+  opens and never moves.
+  *Delivery:* `NotificationScheduler` (started in the lifespan, ticks every
+  `NOTIFICATION_POLL_SECONDS`, first tick at startup) calls
+  `process_notifications()`: `claim_next_batch()` closes expired windows
+  (status `queued`, merged into a batch of the same event that still waits
+  for a retry) and claims one due batch (`sending`, `attempts + 1`,
+  `lease_expires_at`) in one short write transaction, reading the counts and
+  the language (first administrator’s `preferred_language`, else
+  `DEFAULT_LANGUAGE`) there too. Rendering and `EmailSender.send()` run in
+  worker threads with no transaction open; `record_delivery()` or
+  `record_failure()` follow in their own short write transactions. Failures
+  are retried after 1, 5, 15, then every 60 minutes without end, with an
+  address-free `last_error`. An expired lease (the app stopped mid-delivery)
+  makes the batch due again. A batch whose event became inactive is
+  `skipped`. Shutdown waits 5 seconds for a running delivery, then cancels
+  it. SMTP has no exactly-once guarantee: a crash after the server accepted
+  the message sends it again; all attempts share the `Message-ID`
+  `<notification-batch-{id}@host>`. Emails contain counts, the response rate,
+  and the event’s admin URL, never answers or comments. Tests pass a fake
+  `email_sender` to `create_app()` and call `process_notifications()`
+  directly with the `ManualClock`.
 - **Question forms.** `admin/question_fields.html` (macro `question_fields(form,
   prefix)`) renders every question type from a `QuestionForm`
   (`app/services/question_forms.py`), which reads the submitted fields,
