@@ -17,6 +17,11 @@
    - Validation errors that the server rendered are removed from a question as soon as it is answered; the
      error summary follows. Without this script they stay until the form is sent again.
 
+   - Leaving guard: once the participant has changed an answer (or the server re-rendered the form with the
+     answers, data-initially-dirty), a beforeunload handler makes the browser ask before the page is left, so
+     entered answers are not lost by accident (the page is sent with no-store, so Back would show an empty
+     form). It is removed when the form is sent and by "Submit another response". Nothing is stored.
+
    This prevents accidental duplicates only. Another browser or device, or cleared storage, can submit again. */
 (function () {
   "use strict";
@@ -125,6 +130,7 @@
         }
       }
       form.reset();
+      setDirty(false);
       if (idInput && freshId) {
         idInput.value = freshId;
       }
@@ -221,6 +227,39 @@
   form.addEventListener("change", onAnswer);
   form.addEventListener("input", onAnswer);
 
+  var dirty = false;
+
+  function warnBeforeLeaving(event) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+
+  function setDirty(value) {
+    if (value === dirty) {
+      return;
+    }
+    dirty = value;
+    if (value) {
+      window.addEventListener("beforeunload", warnBeforeLeaving);
+    } else {
+      window.removeEventListener("beforeunload", warnBeforeLeaving);
+    }
+  }
+
+  function markDirty(event) {
+    // The submission id field is set by this script, not by the participant.
+    if (event.target && event.target.hasAttribute && event.target.hasAttribute("data-submission-id")) {
+      return;
+    }
+    setDirty(true);
+  }
+
+  form.addEventListener("input", markDirty);
+  form.addEventListener("change", markDirty);
+  if (form.hasAttribute("data-initially-dirty") && !form.hidden) {
+    setDirty(true);
+  }
+
   var buttons = form.querySelectorAll("[data-submit-button]");
   var submitting = false;
 
@@ -236,6 +275,7 @@
       return;
     }
     submitting = true;
+    setDirty(false);
     // Disabled after the browser has taken the submitter, so the request is still sent once.
     window.setTimeout(function () {
       setButtonsDisabled(true);
@@ -251,6 +291,10 @@
         showSubmittedNotice();
         return;
       }
+    }
+    // Restored from the cache after a submit: the answers are still in the form, so guard them again.
+    if (event.persisted && submitting) {
+      setDirty(true);
     }
     submitting = false;
     setButtonsDisabled(false);

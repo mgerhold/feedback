@@ -463,3 +463,29 @@ def test_the_form_offers_submitting_another_response(client: TestClient, event: 
     html: Final = client.get(_path(event)).text
     assert "data-submit-another" in html
     assert "Submit another response" in html
+
+
+def test_the_privacy_links_open_in_a_new_tab_and_a_summary_is_shown(client: TestClient, event: TrainingEvent) -> None:
+    html: Final = client.get(_path(event)).text
+    links: Final = re.findall(r'<a href="/privacy"([^>]*)>', html)
+    assert len(links) == 2
+    for attributes in links:
+        assert 'target="_blank"' in attributes
+        assert 'rel="noopener noreferrer"' in attributes
+    assert html.count("(opens in a new tab)") == 2
+    assert '<details class="feedback-privacy-summary">' in html
+    assert "<summary>How your feedback is handled</summary>" in html
+    assert "data-initially-dirty" not in html
+
+
+def test_the_summary_and_the_new_tab_hint_are_translated(client: TestClient, event: TrainingEvent) -> None:
+    html: Final = client.get(_path(event), headers={"Accept-Language": "de"}).text
+    assert "<summary>So wird mit Ihrem Feedback umgegangen</summary>" in html
+    assert "(öffnet in einem neuen Tab)" in html
+    assert "(opens in a new tab)" not in html
+
+
+def test_the_form_rendered_with_answers_is_dirty_from_load(client: TestClient, event: TrainingEvent) -> None:
+    response: Final = _submit(client, event, [("answer.pace", "fast"), ("answer.short", "x" * 21)])
+    assert response.status_code == 422
+    assert "data-initially-dirty" in response.text

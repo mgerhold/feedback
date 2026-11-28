@@ -8,6 +8,7 @@
 #}
 {% from "components/questionnaire.html" import questionnaire %}
 {% from "components/ui.html" import alert, button %}
+{% set privacy_new_tab = true %}
 {% block title %}{{ event.title }} · {{ app_name }}{% endblock %}
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', path='css/questionnaire.css').path }}">
@@ -47,7 +48,7 @@
   </div>
   {% endif %}
 
-  <form method="post" action="{{ action }}" class="feedback-form" novalidate data-feedback-form data-storage-key="{{ storage_key }}">
+  <form method="post" action="{{ action }}" class="feedback-form" novalidate data-feedback-form data-storage-key="{{ storage_key }}"{% if values %} data-initially-dirty{% endif %}>
     {{ csrf_input() }}
     <input type="hidden" name="{{ client_submission_id_field }}" value="{{ client_submission_id }}" data-submission-id>
     {% if has_required %}
@@ -56,7 +57,13 @@
     {{ questionnaire(elements, values, errors) }}
     <div class="feedback-handling">
       <p>{{ _("The form does not ask for your name or email address. Only the organizers of this training can see the feedback. If you do not want to be recognized, do not write personal details into the text fields.") }}</p>
-      <p><a href="/privacy">{{ _("How your feedback is handled") }}</a></p>
+      <details class="feedback-privacy-summary">
+        <summary>{{ _("How your feedback is handled") }}</summary>
+        <p>{{ _("You do not need an account, and the form does not ask who you are. Your IP address is not stored with your feedback.") }}</p>
+        <p>{{ _("Your browser keeps only a random identifier in its local storage, to prevent accidental duplicate submissions. Your answers are not stored there.") }}</p>
+        <p>{{ _("Free-text answers can identify you if you write personal details into them.") }}</p>
+        <p><a href="/privacy" target="_blank" rel="noopener noreferrer">{{ _("Read the full privacy information") }}<span class="visually-hidden"> {{ _("(opens in a new tab)") }}</span></a></p>
+      </details>
     </div>
     <div class="feedback-actions">
       {{ button(_("Submit feedback"), attrs={"data-submit-button": ""}) }}

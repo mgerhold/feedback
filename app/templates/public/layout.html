@@ -19,7 +19,7 @@
 <footer class="public-footer">
   {% block footer %}{% endblock %}
   <nav class="footer-links" aria-label="{{ _('Legal information') }}">
-    <a href="/privacy"{% if request.url.path == "/privacy" %} aria-current="page"{% endif %}>{{ _("Privacy information") }}</a>
+    <a href="/privacy"{% if request.url.path == "/privacy" %} aria-current="page"{% endif %}{% if privacy_new_tab is defined and privacy_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ _("Privacy information") }}{% if privacy_new_tab is defined and privacy_new_tab %}<span class="visually-hidden"> {{ _("(opens in a new tab)") }}</span>{% endif %}</a>
   </nav>
 </footer>
 {% endblock %}

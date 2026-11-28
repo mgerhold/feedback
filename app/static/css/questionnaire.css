@@ -114,5 +114,6 @@ legend.q-legend + * { clear: both; }
 .feedback-form[hidden], .feedback-notice[hidden] { display: none; }
 .feedback-error-summary ul { margin: 0; padding-left: 1.25rem; }
 .feedback-handling { font-size: 0.9rem; color: var(--text-muted, #566070); }
+.feedback-privacy-summary summary { cursor: pointer; font-weight: 600; margin-bottom: var(--space-2, 0.5rem); }
 .feedback-handling p { margin: 0 0 var(--space-2, 0.5rem); }
 .feedback-actions .button { width: 100%; min-height: var(--tap, 2.75rem); }

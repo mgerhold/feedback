@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Training Feedback\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 20:59+0100\n"
+"POT-Creation-Date: 2026-11-28 21:19+0100\n"
 "PO-Revision-Date: 2026-11-28 16:06+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -1589,6 +1589,28 @@ msgid ""
 msgstr ""
 
 msgid "How your feedback is handled"
+msgstr ""
+
+msgid ""
+"You do not need an account, and the form does not ask who you are. Your "
+"IP address is not stored with your feedback."
+msgstr ""
+
+msgid ""
+"Your browser keeps only a random identifier in its local storage, to "
+"prevent accidental duplicate submissions. Your answers are not stored "
+"there."
+msgstr ""
+
+msgid ""
+"Free-text answers can identify you if you write personal details into "
+"them."
+msgstr ""
+
+msgid "Read the full privacy information"
+msgstr ""
+
+msgid "(opens in a new tab)"
 msgstr ""
 
 msgid "Submit feedback"
