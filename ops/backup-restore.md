@@ -233,9 +233,12 @@ rm -rf /tmp/restore
   docker build -t ghcr.io/mgerhold/feedback:localtest .
   # A scratch deployment directory with compose.yaml, ops/nginx and a .env
   # with IMAGE_TAG=localtest, NGINX_PORT=18089, BACKUP_DIR=<scratch dir>.
-  export COMPOSE_PROJECT_NAME=feedback-backup-test
-  docker compose run --rm app alembic upgrade head && docker compose up -d --wait
-  ops/backup.sh --deploy-dir <dir> --label test
-  ops/restore.sh --deploy-dir <dir> --archive <archive> --yes-replace-the-database
-  docker compose down -v
+  # Name the scratch project on every line: without it, `down -v` would
+  # remove the volume of the project of the current directory.
+  docker compose -p feedback-backup-test run --rm app alembic upgrade head
+  docker compose -p feedback-backup-test up -d --wait
+  COMPOSE_PROJECT_NAME=feedback-backup-test ops/backup.sh --deploy-dir <dir> --label test
+  COMPOSE_PROJECT_NAME=feedback-backup-test ops/restore.sh --deploy-dir <dir> \
+    --archive <archive> --yes-replace-the-database
+  docker compose -p feedback-backup-test down -v
   ```

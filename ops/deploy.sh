@@ -18,7 +18,8 @@
 # The script fetches compose.yaml and ops/ of that commit into the deployment
 # directory, pulls the image built from it, backs up the database, runs the
 # database migrations, restarts the stack, and applies the Nginx
-# configuration of the commit. The database is never reset
+# configuration of the commit. The bundled nginx service is always part of
+# the deployment. The database is never reset
 # or seeded, and the volume is never removed.
 #
 # The scripts themselves (this one, backup.sh, restore.sh) are installed by
@@ -124,6 +125,15 @@ export IMAGE_TAG="$commit"
 
 docker compose pull --quiet
 
+# Check the Nginx configuration of this commit before anything changes, in a
+# one-off container that sees the new files (and the mounts of
+# compose.override.yaml). The upstream `app` is resolved at run time, so the
+# check does not need a running app. An invalid configuration stops the
+# deployment while the running stack keeps its old configuration.
+echo "Checking the Nginx configuration."
+docker compose run --rm --no-deps -T --entrypoint nginx nginx -t -q < /dev/null \
+    || die "The Nginx configuration of $commit is invalid; nothing was changed."
+
 # Before the migrations, so that a failed or unwanted migration can be undone
 # with this archive. Stops the deployment if the backup fails.
 "$SCRIPT_DIR/backup.sh" --deploy-dir "$DEPLOY_DIR" --label "pre-deploy-$commit" --skip-if-no-database
@@ -132,19 +142,13 @@ docker compose pull --quiet
 docker compose run --rm -T app alembic upgrade head < /dev/null
 docker compose up --detach --wait --remove-orphans
 
-# Apply the Nginx configuration of this commit. `up` does not recreate the
-# nginx container when only its mounted files changed, and nginx reads them
-# only at start and on reload. First check the new files in a one-off
-# container (it sees the files as they are now, and the app is running, so
-# its host name resolves); an invalid configuration stops the deployment
-# while the running nginx keeps its old configuration. The checkout replaces
+# Apply the Nginx configuration of this commit (checked above). `up` does
+# not recreate the nginx container when only its mounted files changed, and
+# nginx reads them only at start and on reload. The checkout replaces
 # changed files with new ones, and the single-file mount of nginx.conf keeps
 # showing the old file, so a changed nginx.conf needs a new container. The
 # directories conf.d/ and snippets/ show the new files, so a reload is
 # enough for them.
-echo "Checking the Nginx configuration."
-docker compose run --rm --no-deps -T --entrypoint nginx nginx -t -q < /dev/null \
-    || die "The Nginx configuration of $commit is invalid; nginx keeps its old configuration."
 if docker compose exec -T nginx cat /etc/nginx/nginx.conf < /dev/null \
     | cmp --silent - ops/nginx/nginx.conf; then
     echo "Reloading nginx."

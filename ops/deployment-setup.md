@@ -24,13 +24,13 @@ long-lived GitHub credential.
    and always runs `/usr/local/lib/training-feedback/deploy.sh`.
 7. The script validates the SHA, takes a lock, fetches `compose.yaml` and
    `ops/` of exactly that commit into `/opt/feedback`, logs in to GHCR with
-   the token, pulls the SHA-tagged image, backs up the database, runs the
-   migrations, and starts the stack. `docker compose up --wait` returns only
-   after the health checks pass. The script then checks the Nginx
-   configuration of the commit (`nginx -t` in a one-off container) and
-   applies it: it reloads nginx, or recreates the nginx container when
-   `nginx.conf` itself changed. An invalid configuration fails the
-   deployment, and the running nginx keeps its old configuration. Finally
+   the token, pulls the SHA-tagged image, and checks the Nginx
+   configuration of the commit (`nginx -t` in a one-off container). An
+   invalid configuration fails the deployment before anything changes.
+   Then it backs up the database, runs the migrations, and starts the
+   stack. `docker compose up --wait` returns only after the health checks
+   pass. The script then applies the Nginx configuration: it reloads nginx,
+   or recreates the nginx container when `nginx.conf` itself changed. Finally
    the script removes old images of this project and logs out of GHCR.
 
 Deployments run one at a time: a newer run waits for the running one and
@@ -110,7 +110,10 @@ The directory is outside of any web server document root. No initial clone
 is needed: the first deployment initializes a Git repository there and
 checks out `compose.yaml` and `ops/` of the deployed commit. Files that are
 not in the repository, such as `.env`, `compose.override.yaml` or
-`ops/nginx/conf.d/https.conf`, are never touched by a deployment.
+`ops/nginx/conf.d/https.conf`, are never touched by a deployment. Changes
+to *tracked* files, for example `ops/nginx/nginx.conf`, are reset by the
+next deployment: commit such changes, or use the override mechanisms in
+[nginx/README.md](nginx/README.md) (for example for the trusted proxies).
 
 ### 3. Create the `.env` file
 
@@ -470,6 +473,14 @@ starts; cancel it on its run page.
 
 Then go back quickly:
 
+**Pick a commit that was actually deployed.** Only commits that a
+successful Deploy run built have an image. Pushes that changed only
+documentation, skipped runs and pushes before the deploy secrets existed
+have none. Take the SHA from a successful run under **Actions → Deploy**, or
+from the name of a `pre-deploy-<sha>` archive in the backup directory (that
+SHA was being deployed when the archive was taken; check that its run
+succeeded).
+
 **Without a new migration** (the bad commit did not change the database
 schema), deploy an earlier commit again by running the deploy script by
 hand on the server. (Re-running the old Deploy workflow run would also
@@ -506,11 +517,14 @@ with the image of the earlier commit. Changes made after that deployment
 
    ```sh
    sudo -u deploy-feedback -s
+   # Keep the login in memory, not in ~/.docker/config.json.
+   export DOCKER_CONFIG="$(mktemp -d /dev/shm/rollback.XXXXXXXX)"
    read -rs token
    printf '%s\n' "$token" | docker login ghcr.io --username <github user> --password-stdin
    unset token
    docker pull ghcr.io/mgerhold/feedback:<earlier commit sha>
    docker logout ghcr.io
+   rm -rf "$DOCKER_CONFIG"
    exit
    ```
 
@@ -544,7 +558,10 @@ of `main`, which then finds the database at its schema.
 - **Nginx configuration:** a deployment applies the files in `ops/nginx/` of
   the deployed commit (check, then reload or recreate). After a manual
   change on the server, run `docker compose exec nginx nginx -t` and
-  `docker compose exec nginx nginx -s reload`.
+  `docker compose exec nginx nginx -s reload`. Nginx finds a recreated app
+  container by itself (it looks up `app` again every 10 seconds); if it
+  still answers 502 after a manual `docker compose up`, reload it the same
+  way.
 - **New deploy key:** repeat steps 5 and 7.
 - **New server host key:** repeat steps 6 and 7.
 - **Pause deploying:** disable the Deploy workflow (see “Rolling back”).

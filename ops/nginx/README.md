@@ -9,13 +9,14 @@ The `nginx` service in `compose.yaml` mounts these files:
   limits per route, and security headers.
 - `snippets/proxy.conf`: proxy headers, proxy timeouts, and security headers
   shared by all server blocks.
+- `snippets/real-ip.conf`: the trusted proxies for the client address.
 - `snippets/https.conf.example`: an optional HTTPS server block. It is not
   active, because only `conf.d/*.conf` is loaded.
 
 ## What the configuration does
 
 - **Client address.** `X-Forwarded-For` is trusted only from loopback and
-  private networks (`set_real_ip_from` in `nginx.conf`; the host proxy
+  private networks (`set_real_ip_from` in `snippets/real-ip.conf`; the host proxy
   reaches the container through the Docker gateway). Nginx passes the
   header on and appends its own peer, so set `TRUSTED_PROXY_COUNT` to the
   number of proxies in front of the app: 2 with a host proxy plus this Nginx
@@ -26,10 +27,28 @@ The `nginx` service in `compose.yaml` mounts these files:
   `NGINX_BIND_ADDRESS` publishes the port beyond the loopback interface.
   Such a peer can set the address that the Nginx rate limits count, and so
   evade them. With the default binding to `127.0.0.1`, the only such peer
-  is the host proxy. If untrusted peers can reach the port, replace the
-  `set_real_ip_from` lines with the address of the host proxy (the gateway
-  of the Docker network, see
+  is the host proxy. If untrusted peers can reach the port, trust only the
+  address of the host proxy (the gateway of the Docker network, see
   `docker network inspect training-feedback_default`).
+
+  Do not edit `snippets/real-ip.conf` on the server: each deployment checks
+  out the tracked files of the deployed commit and resets local changes.
+  Put your own copy outside the deployment directory, for example
+  `/etc/feedback/real-ip.conf` with `set_real_ip_from 172.18.0.1;`,
+  `real_ip_header X-Forwarded-For;` and `real_ip_recursive on;`, and mount
+  it over the default in `compose.override.yaml`:
+
+  ```yaml
+  services:
+    nginx:
+      volumes:
+        - /etc/feedback/real-ip.conf:/etc/nginx/snippets/real-ip.conf:ro
+  ```
+
+  Then run `docker compose up --detach --wait --force-recreate nginx`.
+  Deployments keep the mount. A single-file mount keeps showing the old
+  file when an editor replaces it, so recreate the container after each
+  change instead of only reloading.
 - **Access log.** Time, method, path, status, size, and duration only. No
   client address, user agent, referrer, or query string. Public tokens are
   replaced: `/e/my-training/<token>`. Uvicorn’s own access log is turned off.
@@ -52,9 +71,16 @@ The `nginx` service in `compose.yaml` mounts these files:
   compressed: they contain CSRF tokens next to reflected input, and
   compression over TLS would allow BREACH attacks. (Nginx compresses
   `text/html` whenever gzip is on, so gzip is on only in `/static/`.)
+- **Upstream address.** Nginx looks up the address of `app` through the
+  Docker DNS server at run time (`resolve` in `conf.d/feedback.conf`,
+  cached for 10 seconds), so a recreated app container with a new address
+  is found without a reload. If nginx still answers 502 after a manual
+  `docker compose up`, reload it (see below).
 - **Applying changes.** Nginx reads its configuration only at start and on
-  reload. The deploy script checks the configuration of each deployed
-  commit with `nginx -t` and then reloads nginx, or recreates the container
+  reload. `just nginx-check` runs `nginx -t` on these files in Docker; the
+  Deploy workflow runs it before building the image. The deploy script
+  checks the configuration of each deployed commit with `nginx -t` before
+  it changes anything, and after the restart reloads nginx, or recreates the container
   when `nginx.conf` changed (a single-file bind mount keeps showing the old
   file after the checkout replaced it). After a manual change, run
   `docker compose exec nginx nginx -t` and
@@ -134,9 +160,11 @@ Use this when nothing else runs on ports 80 and 443 of the server.
 No extra Compose service is needed: certbot runs on the host (its systemd
 timer renews the certificates).
 
-Note: `conf.d/https.conf` is not part of the repository. If the deploy script
-replaces `ops/nginx/` with the files of a commit, keep the file outside of it
-and mount it in `compose.override.yaml` instead, for example
+Note: `conf.d/https.conf` is not part of the repository. A deployment checks
+out only tracked files and leaves untracked files like this one alone, so it
+can stay in `ops/nginx/conf.d/`. Only `git clean` or a new deployment
+directory would remove it; to keep it elsewhere, mount it in
+`compose.override.yaml` instead, for example
 `- /etc/feedback/https.conf:/etc/nginx/conf.d/https.conf:ro`.
 
 ## Without the bundled Nginx
@@ -151,7 +179,12 @@ services:
     ports: ["127.0.0.1:8000:8080"]
 ```
 
-Then run `docker compose up --detach --wait app`. Set
+Then run `docker compose up --detach --wait app`.
+
+This works only for manual operation. The deploy script always runs the
+bundled `nginx` service: it starts the whole stack and checks and reloads
+nginx. With automatic deployments, keep the bundled Nginx and point your
+proxy at it (Option 1 above) instead. Set
 `TRUSTED_PROXY_COUNT=1` in `.env` (only your proxy appends to
 `X-Forwarded-For`). Your proxy should:
 

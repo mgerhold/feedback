@@ -61,7 +61,8 @@ jobs:
             echo "configured=false" >> "$GITHUB_OUTPUT"
           fi
 
-  # `just check` and `just test` in one job, so the setup is paid only once.
+  # `just check`, `just test` and `just nginx-check` in one job, so the setup
+  # is paid only once. The runner has Docker for the Nginx check.
   checks:
     needs: secrets
     if: github.ref == 'refs/heads/main' && needs.secrets.outputs.configured == 'true'
@@ -77,6 +78,8 @@ jobs:
       - run: just check
 
       - run: just test
+
+      - run: just nginx-check
 
   build:
     needs: checks

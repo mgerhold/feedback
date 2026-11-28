@@ -49,6 +49,14 @@ fix:
 test:
     uv run poe test
 
+# Checks the Nginx configuration in `ops/nginx/` with `nginx -t` in the image of `compose.yaml`. Needs Docker; not part of `just check`.
+nginx-check:
+    docker run --rm --add-host app:127.0.0.1 \
+        -v ./ops/nginx/nginx.conf:/etc/nginx/nginx.conf:ro \
+        -v ./ops/nginx/conf.d:/etc/nginx/conf.d:ro \
+        -v ./ops/nginx/snippets:/etc/nginx/snippets:ro \
+        --entrypoint nginx nginx:1.29-alpine -t -q
+
 # Applies all database migrations.
 migrate: env-file
     uv run alembic upgrade head
