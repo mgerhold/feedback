@@ -314,14 +314,11 @@ def ensure_builtin_content(session: Session, clock: Clock) -> int:
     with write_transaction(session):
         now: Final = clock.now()
         existing: Final = dict(
-            session
-            .execute(
+            session.execute(
                 select(QuestionTemplate.key, QuestionTemplate.is_builtin).where(
                     QuestionTemplate.version == QUESTION_VERSION,
                 ),
-            )
-            .tuples()
-            .all(),
+            ).all(),
         )
         for key in _QUESTIONS:
             if key in existing:
