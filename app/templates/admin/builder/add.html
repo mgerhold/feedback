@@ -1,38 +1,57 @@
 {% extends "admin/layout.html" %}
+{#
+  Add elements to a questionnaire. Variables: `target`, `rows` (library question, text, shown by the server-side
+  filter), `search`, `selected_type`, `type_choices`, `added_keys`, `nothing_shown`, `search_text`.
+  All library questions are rendered; the ones outside the server-side filter are `hidden`. static/js/library-picker.js
+  filters the list while typing; without it the filter form works with a page load.
+#}
 {% from "components/ui.html" import page_header, text_field, select_field, button, link_button, card, empty_state %}
 {% block title %}{{ _("Add element") }} · {{ app_name }}{% endblock %}
+{% block admin_head %}<script src="{{ url_for('static', path='js/library-picker.js').path }}" defer></script>{% endblock %}
 {% block content %}
 {% call page_header(_("Add element"), target.title) %}
-  {{ link_button(_("Back to the builder"), target.path, "ghost") }}
+  {{ link_button(_("Back to the builder"), target.path, "secondary") }}
 {% endcall %}
 {% call card(_("Add a question from the library")) %}
-  <form method="get" action="{{ target.path }}/add" class="filter-form" role="search">
-    {{ text_field("q", "q", _("Search"), search) }}
+  <form method="get" action="{{ target.path }}/add" class="filter-form" role="search" data-picker-filter>
+    {{ text_field("q", "q", _("Search"), search, autocomplete="off") }}
     {{ select_field("type", "type", _("Type"), type_choices, selected_type, placeholder=_("All types")) }}
-    <div class="filter-actions">{{ button(_("Filter"), "secondary") }}</div>
+    <div class="filter-actions" data-picker-filter-button>{{ button(_("Filter"), "secondary") }}</div>
   </form>
   {% if rows %}
-    <ul class="picker-list" aria-label="{{ _('Question library') }}">
-      {% for template, text in rows %}
-        <li class="picker-row">
-          <div>
+    <form method="post" action="{{ target.path }}/add/library" id="add-selected" class="picker-bulk">
+      {{ csrf_input() }}
+      <input type="hidden" name="q" value="{{ search }}">
+      <input type="hidden" name="type" value="{{ selected_type }}">
+      <p class="picker-hint">{{ _("Tick several questions to add them in one step, in the order of the list.") }}</p>
+      {{ button(_("Add selected (%(count)s)", count=0), "primary", attrs={"data-label-template": _("Add selected (%(count)s)", count="__COUNT__"), "data-bulk-submit": "true"}) }}
+    </form>
+    <ul class="picker-list" aria-label="{{ _('Question library') }}" data-picker-list>
+      {% for template, text, shown in rows %}
+        <li class="picker-row" data-picker-row data-type="{{ template.type.value }}" data-search="{{ search_text(template) }}"{% if not shown %} hidden{% endif %}>
+          <input type="checkbox" form="add-selected" name="key" value="{{ template.key }}" id="pick-{{ template.key }}" aria-label="{{ _('Select: %(text)s', text=text) }}">
+          <label for="pick-{{ template.key }}" class="picker-text">
             {{ text }}
             <span class="element-kind">{{ type_label(template.type) }} · {{ template.key }} v{{ template.version }}
               {%- if template.key in added_keys %} · <strong class="added-mark">{{ _("Already in this questionnaire") }}</strong>{% endif %}</span>
-          </div>
+          </label>
           <form method="post" action="{{ target.path }}/add/library">
             {{ csrf_input() }}
             <input type="hidden" name="key" value="{{ template.key }}">
+            <input type="hidden" name="q" value="{{ search }}">
+            <input type="hidden" name="type" value="{{ selected_type }}">
             {{ button(_("Add again") if template.key in added_keys else _("Add"), "secondary", size="sm", attrs={"aria-label": _("Add to the questionnaire: %(text)s", text=text)}) }}
           </form>
         </li>
       {% endfor %}
     </ul>
-  {% elif filtered %}
-    {{ empty_state(_("No matching questions"), _("Try another search or another type.")) }}
+    <div data-picker-empty{% if not nothing_shown %} hidden{% endif %}>
+      {{ empty_state(_("No matching questions"), _("Try another search or another type.")) }}
+    </div>
   {% else %}
     {{ empty_state(_("The library is empty"), _("Add a custom question below.")) }}
   {% endif %}
+  <p class="picker-footer">{{ link_button(_("Back to the builder"), target.path, "ghost") }}</p>
 {% endcall %}
 {% call card(_("Create a new element")) %}
   <p>{{ _("A new question belongs to this questionnaire only. It is not added to the library.") }}</p>

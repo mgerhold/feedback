@@ -198,11 +198,11 @@ def test_add_question_from_library_copies_config_and_reference(admin_client: Tes
     response: Final = _post(admin_client, f"{path}/add/library", {"key": "overall_satisfaction"}, f"{path}/add")
     assert response.status_code == 303
     [element] = _elements(session, template)
-    assert response.headers["location"] == f"{path}#element-{element['id']}"
+    assert response.headers["location"] == f"{path}/add"
     assert element["type"] == "rating_scale"
     assert element["template"] == {"key": "overall_satisfaction", "version": 1}
     assert element["is_overall_satisfaction"] is True
-    assert "The question was added." in admin_client.get(path).text
+    assert "1 question was added and saved." in admin_client.get(f"{path}/add").text
     assert "overall_satisfaction v1" in admin_client.get(path).text
     unknown: Final = _post(admin_client, f"{path}/add/library", {"key": "nope"}, f"{path}/add")
     assert unknown.status_code == 404
@@ -226,7 +226,9 @@ def test_library_picker_filters(admin_client: TestClient, session: Session) -> N
     template: Final = _create(admin_client, session)
     path: Final = f"/admin/templates/{template.id}/add"
     assert "No matching questions" in admin_client.get(f"{path}?q=zzzzzz").text
-    assert "overall_satisfaction" not in admin_client.get(f"{path}?type=free_text").text
+    free_text: Final = admin_client.get(f"{path}?type=free_text").text
+    # The whole library is rendered so that the script can filter it; the server hides what the filter excludes.
+    assert re.search(r'data-search="overall_satisfaction[^>]*\shidden>', free_text)
 
 
 def test_add_custom_question(admin_client: TestClient, session: Session) -> None:
@@ -395,7 +397,7 @@ def test_reorder(admin_client: TestClient, session: Session) -> None:
         headers={"X-CSRF-Token": token, "Accept": "application/json"},
     )
     assert response.status_code == 200
-    assert response.json() == {"ok": True}
+    assert response.json()["ok"] is True
     assert _ids(session, template) == [third, first, second]
     stale: Final = admin_client.post(
         f"{path}/reorder",
@@ -526,3 +528,103 @@ def test_preview_of_builtin_template(admin_client: TestClient, session: Session)
     page: Final = admin_client.get(f"/admin/templates/{builtin.id}/preview")
     assert page.status_code == 200
     assert 'name="answer.overall_satisfaction"' in page.text
+
+
+# ---------- Workflow: back links, bulk add, save status ----------
+
+
+def test_preview_back_link_depends_on_where_it_was_opened_from(admin_client: TestClient, session: Session) -> None:
+    template: Final = _create(admin_client, session)
+    path: Final = f"/admin/templates/{template.id}"
+    listing: Final = admin_client.get("/admin/templates").text
+    assert f'href="{path}/preview"' in listing
+    assert f'href="{path}/preview?from=builder"' in admin_client.get(path).text
+    from_list: Final = admin_client.get(f"{path}/preview").text
+    assert 'href="/admin/templates"' in from_list
+    assert "Back to templates" in from_list
+    assert "Back to the builder" not in from_list
+    from_builder: Final = admin_client.get(f"{path}/preview?from=builder").text
+    assert f'href="{path}"' in from_builder
+    assert "Back to the builder" in from_builder
+    assert "Back to templates" not in from_builder
+    other: Final = admin_client.get(f"{path}/preview?from=https://evil.example").text
+    assert "Back to templates" in other
+    assert 'href="https://evil.example' not in other
+
+
+def test_bulk_add_adds_several_questions_and_stays_on_the_add_page(admin_client: TestClient, session: Session) -> None:
+    template: Final = _create(admin_client, session)
+    path: Final = f"/admin/templates/{template.id}"
+    keys: Final = ["overall_satisfaction", "recommendation"]
+    page: Final = admin_client.get(f"{path}/add").text
+    for key in keys:
+        assert f'value="{key}"' in page
+    assert 'form="add-selected"' in page
+    assert "Add selected (0)" in page
+    response: Final = _post(admin_client, f"{path}/add/library", {"key": keys, "q": "", "type": ""}, f"{path}/add")
+    assert response.status_code == 303
+    assert response.headers["location"] == f"{path}/add"
+    elements: Final = _elements(session, template)
+    assert [element["template"] for element in elements] == [{"key": key, "version": 1} for key in keys]
+    after: Final = admin_client.get(f"{path}/add").text
+    assert "2 questions were added and saved." in after
+    assert after.count("Already in this questionnaire") == 2
+    assert f'href="{path}"' in after  # back to the builder
+
+
+def test_bulk_add_keeps_the_filter_and_rejects_bad_input(admin_client: TestClient, session: Session) -> None:
+    template: Final = _create(admin_client, session)
+    path: Final = f"/admin/templates/{template.id}"
+    filtered: Final = _post(
+        admin_client,
+        f"{path}/add/library",
+        {"key": "overall_satisfaction", "q": "overall", "type": "rating_scale"},
+        f"{path}/add",
+    )
+    assert filtered.headers["location"] == f"{path}/add?q=overall&type=rating_scale"
+    nothing: Final = _post(admin_client, f"{path}/add/library", {}, f"{path}/add")
+    assert nothing.status_code == 303
+    assert "Select at least one question." in admin_client.get(f"{path}/add").text
+    unknown: Final = _post(admin_client, f"{path}/add/library", {"key": ["recommendation", "nope"]}, f"{path}/add")
+    assert unknown.status_code == 404
+    assert len(_elements(session, template)) == 1
+
+
+def test_bulk_add_beyond_the_limit_saves_nothing(admin_client: TestClient, session: Session) -> None:
+    template: Final = _create(admin_client, session)
+    path: Final = f"/admin/templates/{template.id}"
+    _set_elements(session, template, [{"type": "information", "id": f"i{n}", "text": {"en": "x"}} for n in range(99)])
+    response: Final = _post(
+        admin_client, f"{path}/add/library", {"key": ["overall_satisfaction", "recommendation"]}, f"{path}/add"
+    )
+    assert response.status_code == 303
+    assert response.headers["location"] == f"{path}/add"
+    assert "At most 100 entries are allowed." in admin_client.get(f"{path}/add").text
+    assert len(_elements(session, template)) == 99
+
+
+def test_builder_shows_the_save_status_with_the_last_saved_time(admin_client: TestClient, session: Session) -> None:
+    template: Final = _create(admin_client, session)
+    path: Final = f"/admin/templates/{template.id}"
+    _add_info(admin_client, template, "hello")
+    page: Final = admin_client.get(path).text
+    assert "All changes are saved automatically." in page
+    assert "Last saved:" in page
+    assert 'data-text-saving="' in page
+    assert "The element was added and saved." in page
+
+
+def test_reorder_json_reports_when_it_was_saved(admin_client: TestClient, session: Session) -> None:
+    template: Final = _create(admin_client, session)
+    path: Final = f"/admin/templates/{template.id}"
+    for text in ("one", "two"):
+        _add_info(admin_client, template, text)
+    first, second = _ids(session, template)
+    token: Final = csrf_token_in(admin_client.get(path).text)
+    response: Final = admin_client.post(
+        f"{path}/reorder",
+        data={"order": [second, first]},
+        headers={"X-CSRF-Token": token, "Accept": "application/json"},
+    )
+    assert response.json()["ok"] is True
+    assert response.json()["saved_at"]

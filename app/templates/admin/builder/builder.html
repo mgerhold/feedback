@@ -9,13 +9,19 @@
 {% block admin_head %}<script src="{{ url_for('static', path='js/builder.js').path }}" defer></script>{% endblock %}
 {% block content %}
 {% call page_header(target.title, _("Questionnaire builder")) %}
-  {{ link_button(_("Preview"), target.path ~ "/preview", "secondary") }}
+  {{ link_button(_("Preview"), target.path ~ "/preview?from=builder", "secondary") }}
   {{ link_button(target.back_label, target.back_path, "ghost") }}
 {% endcall %}
+<p class="save-status" data-save-status role="status">
+  <span data-save-message>{{ _("All changes are saved automatically.") }}</span>
+  {% if target.updated_at %}<span class="save-time" data-save-time>{{ _("Last saved: %(time)s", time=target.updated_at | datetime) }}</span>{% endif %}
+</p>
 {% block container_settings %}{% endblock %}
 {% call card(_("Elements")) %}
   {% if elements %}
-    <ol class="element-list" data-reorder-url="{{ target.path }}/reorder" data-csrf-token="{{ csrf_token() }}">
+    <ol class="element-list" data-reorder-url="{{ target.path }}/reorder" data-csrf-token="{{ csrf_token() }}"
+        data-text-saving="{{ _('Saving…') }}" data-text-saved="{{ _('Saved.') }}" data-text-last-saved="{{ _('Last saved: %(time)s', time='__TIME__') }}"
+        data-text-error="{{ _('The order could not be saved. Reload the page and try again.') }}">
       {% for element in elements %}
         {% set summary = element_summary(element) %}
         {% set label = summary or element_type_label(element) %}

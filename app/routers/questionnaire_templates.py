@@ -100,6 +100,8 @@ def _resolve_builder(session: Session, template_id: int) -> Optional[BuilderTarg
         back_path=TEMPLATES_PATH,
         back_label=_("Questionnaire templates"),
         active_nav="templates",
+        updated_at=template.updated_at,
+        preview_back_label=_("Back to templates"),
         page_template="admin/templates/edit.html",
         context={"template": template, "title_en": template.title_en or "", "title_de": template.title_de or ""},
     )

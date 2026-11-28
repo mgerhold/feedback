@@ -18,14 +18,42 @@
     });
   }
 
+  var status = document.querySelector("[data-save-status]");
+  var message = status ? status.querySelector("[data-save-message]") : null;
+  var time = status ? status.querySelector("[data-save-time]") : null;
+  var original = message ? message.textContent : "";
+
+  function setStatus(text, failed) {
+    if (!status || !message) {
+      return;
+    }
+    message.textContent = text;
+    status.classList.toggle("is-error", !!failed);
+  }
+
+  function renumber() {
+    var all = items();
+    all.forEach(function (item, index) {
+      var position = item.querySelector(".element-position");
+      if (position) {
+        position.textContent = String(index + 1);
+      }
+      item.querySelectorAll("button[name=direction]").forEach(function (button) {
+        button.disabled = button.value === "up" ? index === 0 : index === all.length - 1;
+      });
+    });
+  }
+
   function save() {
     var body = new URLSearchParams();
     items().forEach(function (item) {
       body.append("order", item.getAttribute("data-element-id"));
     });
-    var reload = function () {
-      window.location.reload();
+    var failed = function () {
+      // The page may no longer match the stored order; a reload shows the stored one.
+      setStatus(list.getAttribute("data-text-error") || "Error", true);
     };
+    setStatus(list.getAttribute("data-text-saving") || "Saving…", false);
     fetch(list.getAttribute("data-reorder-url"), {
       method: "POST",
       headers: {
@@ -35,7 +63,22 @@
       },
       body: body,
       credentials: "same-origin"
-    }).then(reload, reload);
+    }).then(function (response) {
+      if (!response.ok) {
+        failed();
+        return null;
+      }
+      return response.json();
+    }).then(function (result) {
+      if (!result) {
+        return;
+      }
+      setStatus((list.getAttribute("data-text-saved") || "Saved.") + " " + original, false);
+      if (result.saved_at && time) {
+        time.textContent = (list.getAttribute("data-text-last-saved") || "").replace("__TIME__", result.saved_at);
+      }
+      renumber();
+    }).catch(failed);
   }
 
   items().forEach(function (item) {

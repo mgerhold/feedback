@@ -12,15 +12,18 @@ from collections.abc import Generator
 from collections.abc import Mapping
 from dataclasses import dataclass
 from dataclasses import field
+from datetime import datetime
 from typing import Annotated
 from typing import Final
 from typing import Optional
 from typing import final
+from urllib.parse import urlencode
 
 from fastapi import APIRouter
 from fastapi import Depends
 from fastapi import HTTPException
 from fastapi import Path
+from fastapi import Query
 from fastapi import Request
 from fastapi import status
 from fastapi.responses import HTMLResponse
@@ -38,6 +41,7 @@ from app.errors import ElementNotFound
 from app.errors import ElementsLocked
 from app.errors import InvalidReorder
 from app.errors import QuestionTemplateNotFound
+from app.models import QuestionTemplate
 from app.schemas.questionnaire import Element
 from app.schemas.questionnaire import InformationBlock
 from app.schemas.questionnaire import Section
@@ -47,19 +51,22 @@ from app.services.element_forms import InformationForm
 from app.services.element_forms import SectionForm
 from app.services.flash import FlashKind
 from app.services.flash import add_flash
+from app.services.localization import format_datetime
 from app.services.localization import gettext as _
+from app.services.localization import ngettext
 from app.services.question_forms import QuestionForm
 from app.services.question_forms import question_type_from
 from app.services.question_library import get_current_question
 from app.services.question_library import list_current_questions
 from app.services.question_library import question_type_choices
 from app.services.question_library import question_type_label
+from app.services.question_library import template_search_text
 from app.services.question_library import template_text
 from app.services.questionnaire_builder import Direction
 from app.services.questionnaire_builder import ElementContainer
 from app.services.questionnaire_builder import InvalidElements
 from app.services.questionnaire_builder import add_element
-from app.services.questionnaire_builder import add_question_from_template
+from app.services.questionnaire_builder import add_questions_from_templates
 from app.services.questionnaire_builder import element_summary
 from app.services.questionnaire_builder import element_type_label
 from app.services.questionnaire_builder import find_element
@@ -89,7 +96,8 @@ class BuilderTarget:
     container settings (block `container_settings`); `context` is passed to it.
     A `locked` target cannot be edited any more: every builder route then shows
     the page that explains why (409), with links to `back_path` and, when
-    given, the read-only `snapshot_path`.
+    given, the read-only `snapshot_path`. `updated_at` is when the container was last saved (shown as the
+    save status); `preview_back_label` names `back_path` on the preview page when it was not opened from the builder.
     """
 
     container: ElementContainer
@@ -101,6 +109,8 @@ class BuilderTarget:
     page_template: str = "admin/builder/builder.html"
     locked: bool = False
     snapshot_path: Optional[str] = None
+    updated_at: Optional[datetime] = None
+    preview_back_label: str = ""
     context: Mapping[str, object] = field(default_factory=dict[str, object])
 
 
@@ -134,8 +144,10 @@ def _redirect(
     message: str,
     kind: FlashKind = "success",
     element_id: Optional[str] = None,
+    path: Optional[str] = None,
 ) -> RedirectResponse:
-    location: Final = f"{target.path}#element-{element_id}" if element_id else target.path
+    base: Final = path or target.path
+    location: Final = f"{base}#element-{element_id}" if element_id else base
     response: Final = RedirectResponse(location, status_code=status.HTTP_303_SEE_OTHER)
     add_flash(response, request, settings, kind, message)
     return response
@@ -248,9 +260,13 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
         return _redirect(request, settings, target, _("That element does not exist any more."), "warning")
 
     def invalid(
-        request: Request, settings: SettingsDep, target: BuilderTarget, error: InvalidElements
+        request: Request,
+        settings: SettingsDep,
+        target: BuilderTarget,
+        error: InvalidElements,
+        path: Optional[str] = None,
     ) -> RedirectResponse:
-        return _redirect(request, settings, target, " ".join(error.messages), "error")
+        return _redirect(request, settings, target, " ".join(error.messages), "error", path=path)
 
     @router.get("", response_class=HTMLResponse)
     def builder_page(
@@ -268,8 +284,26 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
         )
 
     @router.get("/preview", response_class=HTMLResponse)
-    def preview(request: Request, session: SessionDep, target: Annotated[BuilderTarget, target_dep]) -> HTMLResponse:
-        return _page(request, "admin/builder/preview.html", target, {"elements": elements_of(session, target)})
+    def preview(
+        request: Request,
+        session: SessionDep,
+        target: Annotated[BuilderTarget, target_dep],
+        origin: Annotated[str, Query(alias="from")] = "",
+    ) -> HTMLResponse:
+        # Only `from=builder` is known; anything else goes back to where the container is listed.
+        from_builder: Final = origin == "builder"
+        return _page(
+            request,
+            "admin/builder/preview.html",
+            target,
+            {
+                "elements": elements_of(session, target),
+                "back_path": target.path if from_builder else target.back_path,
+                "back_label": _("Back to the builder")
+                if from_builder
+                else target.preview_back_label or target.back_label,
+            },
+        )
 
     @router.get("/add", response_class=HTMLResponse)
     def add_page(
@@ -281,20 +315,25 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
             for element in elements_of(session, target)
             if not isinstance(element, Section | InformationBlock) and element.template is not None
         }
+        shown: Final = {template.key for template in list_current_questions(session, q, selected)}
         return _page(
             request,
             "admin/builder/add.html",
             target,
             {
+                # All questions are rendered; the ones outside the server-side filter are hidden, so that the
+                # script can filter the whole library while the administrator types.
                 "rows": [
-                    (template, template_text(template)) for template in list_current_questions(session, q, selected)
+                    (template, template_text(template), template.key in shown)
+                    for template in list_current_questions(session)
                 ],
                 "search": q.strip(),
                 "selected_type": selected.value if selected else "",
                 "type_choices": question_type_choices(),
                 "added_keys": added_keys,
-                "filtered": bool(q.strip() or selected),
+                "nothing_shown": not shown,
                 "type_label": question_type_label,
+                "search_text": template_search_text,
             },
         )
 
@@ -307,24 +346,42 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
         target: Annotated[BuilderTarget, target_dep],
         data: FormDep,
     ) -> Response:
-        key: Final[object] = data.get("key")
-        if not isinstance(key, str):
-            raise HTTPException(status.HTTP_404_NOT_FOUND)
+        # One or more `key` values: the single "Add" buttons and "Add selected" share this route.
+        keys: Final[list[str]] = []
+        for value in data.getlist("key"):
+            if isinstance(value, str) and value not in keys:
+                keys.append(value)
+        # Stay on the add page, with the search the administrator had.
+        search: Final = data.get("q")
+        selected: Final = question_type_from(str(data.get("type") or ""))
+        params: Final = {
+            **({"q": search} if isinstance(search, str) and search.strip() else {}),
+            **({"type": selected.value} if selected else {}),
+        }
+        add_path: Final = f"{target.path}/add" + (f"?{urlencode(params)}" if params else "")
+        if not keys:
+            return _redirect(request, settings, target, _("Select at least one question."), "warning", path=add_path)
 
-        def add_current_version(elements: list[Element]) -> list[Element]:
+        def add_current_versions(elements: list[Element]) -> list[Element]:
             # Read inside the write transaction, so a concurrent delete cannot slip in between.
-            template: Final = get_current_question(session, key)
-            if template is None:
-                raise QuestionTemplateNotFound(key)
-            return add_question_from_template(elements, template)
+            templates: Final[list[QuestionTemplate]] = []
+            for key in keys:
+                template = get_current_question(session, key)
+                if template is None:
+                    raise QuestionTemplateNotFound(key)
+                templates.append(template)
+            return add_questions_from_templates(elements, templates)
 
         try:
-            saved: Final = update_elements(session, clock, target.container, add_current_version)
+            _saved = update_elements(session, clock, target.container, add_current_versions)
         except QuestionTemplateNotFound:
             raise HTTPException(status.HTTP_404_NOT_FOUND) from None
         except InvalidElements as error:
-            return invalid(request, settings, target, error)
-        return _redirect(request, settings, target, _("The question was added."), element_id=saved[-1].id)
+            return invalid(request, settings, target, error, add_path)
+        message: Final = ngettext(
+            "%(count)d question was added and saved.", "%(count)d questions were added and saved.", len(keys)
+        ) % {"count": len(keys)}
+        return _redirect(request, settings, target, message, path=add_path)
 
     @router.get("/new/{kind}", response_class=HTMLResponse)
     def new_element_form(request: Request, target: Annotated[BuilderTarget, target_dep], kind: str) -> HTMLResponse:
@@ -357,7 +414,7 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
         except InvalidElements as error:
             _report(form, error.messages)
             return form_page(request, target, kind, form, action, status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
-        return _redirect(request, settings, target, _("The element was added."), element_id=saved[-1].id)
+        return _redirect(request, settings, target, _("The element was added and saved."), element_id=saved[-1].id)
 
     @router.get("/elements/{element_id}/edit", response_class=HTMLResponse)
     def edit_element_form(
@@ -415,7 +472,7 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
         except InvalidElements as error:
             _report(form, error.messages)
             return form_page(request, target, kind, form, action, element_id, status.HTTP_422_UNPROCESSABLE_CONTENT)
-        return _redirect(request, settings, target, _("The element was saved."), element_id=element_id)
+        return _redirect(request, settings, target, _("The changes to the element were saved."), element_id=element_id)
 
     @router.get("/elements/{element_id}/delete", response_class=HTMLResponse)
     def confirm_delete_element(
@@ -455,7 +512,7 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
             )
         except ElementNotFound:
             return stale(request, settings, target)
-        return _redirect(request, settings, target, _("The element was deleted."))
+        return _redirect(request, settings, target, _("The element was deleted and the questionnaire was saved."))
 
     @router.post("/elements/{element_id}/move")
     def move(
@@ -513,7 +570,7 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
                 "warning",
             )
         if wants_json:
-            return JSONResponse({"ok": True})
-        return _redirect(request, settings, target, _("The order was saved."))
+            return JSONResponse({"ok": True, "saved_at": format_datetime(clock.now(), settings.timezone)})
+        return _redirect(request, settings, target, _("The new order was saved."))
 
     return router

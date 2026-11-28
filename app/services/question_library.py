@@ -66,6 +66,11 @@ def template_text(template: QuestionTemplate) -> str:
     return localized(_text_variants(template))
 
 
+def template_search_text(template: QuestionTemplate) -> str:
+    """The key and the texts in all languages, lower-cased, for searching in the browser."""
+    return " ".join([template.key, *(str(value) for value in _text_variants(template).values())]).casefold()
+
+
 def _current_versions(session: Session) -> list[QuestionTemplate]:
     newest: Final = (
         select(QuestionTemplate.key, func.max(QuestionTemplate.version).label("version"))

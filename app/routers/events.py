@@ -181,6 +181,8 @@ def _resolve_builder(session: Session, event_id: int) -> Optional[BuilderTarget]
         back_path=_event_path(event.id),
         back_label=_("Event details"),
         active_nav="events",
+        updated_at=event.updated_at,
+        preview_back_label=_("Back to the event"),
         page_template="admin/events/questionnaire.html",
         locked=event.status != EventStatus.DRAFT,
         snapshot_path=f"{_event_path(event.id)}/published-questionnaire",

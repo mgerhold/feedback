@@ -136,6 +136,11 @@ def add_question_from_template(elements: Sequence[Element], template: QuestionTe
     return add_element(elements, question_from_template(template))
 
 
+def add_questions_from_templates(elements: Sequence[Element], templates: Sequence[QuestionTemplate]) -> list[Element]:
+    """Return the elements with a copy of each question template at the end, in the order of `templates`."""
+    return [*elements, *(question_from_template(template) for template in templates)]
+
+
 def referenced_config(session: Session, element: Element) -> Optional[JsonObject]:
     """Return the normalized configuration of the question template version a question refers to.
 
