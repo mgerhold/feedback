@@ -298,6 +298,9 @@ def _publishable(draft: JsonObject) -> Questionnaire:
 
 
 def _template_ids(session: Session, questionnaire: Questionnaire) -> dict[tuple[str, int], int]:
+    # Looking up by key and version is safe: `key_from_text()` never hands
+    # out a key that a draft still refers to, so a template found here is the
+    # one the question was copied from, not a later one that reused its key.
     references: Final = {
         (question.template.key, question.template.version)
         for question in questionnaire.questions

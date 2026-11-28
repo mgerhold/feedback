@@ -18,10 +18,10 @@
         <td>{{ type_label(template.type) }}</td>
         <td><code>{{ template.key }}</code></td>
         <td class="numeric">{{ template.version }}</td>
-        <td>{{ _("Built-in") if template.is_builtin else _("Custom") }}</td>
+        <td>{{ _("Built-in") if template.key in builtin_keys else _("Custom") }}</td>
         <td class="row-actions">
           <a href="/admin/questions/{{ template.key }}/edit">{{ _("Edit") }}</a>
-          {% if not template.is_builtin %}<a href="/admin/questions/{{ template.key }}/delete">{{ _("Delete") }}</a>{% endif %}
+          {% if template.key not in builtin_keys %}<a href="/admin/questions/{{ template.key }}/delete">{{ _("Delete") }}</a>{% endif %}
         </td>
       </tr>
     {% endfor %}

@@ -306,7 +306,10 @@ is generated and must not be edited or committed.
   `scale_label_value/_en/_de`. Empty rows are ignored, an empty id gets a new
   one. `static/js/question-form.js` adds and removes rows; without it the
   forms show spare empty rows. A question template change creates a new
-  version (`version + 1`); built-ins cannot be deleted.
+  version (`version + 1`, with `is_builtin` false even for a built-in key, so
+  only shipped content is marked built-in); a key with a built-in version
+  cannot be deleted. `key_from_text()` never reuses a key that questionnaire
+  templates, event drafts, snapshots, or published questions still refer to.
 - **Translations.** Python code uses `gettext()`/`_()`, `ngettext()`,
   `pgettext()` from `app.services.localization`; templates use `_()` and
   `{% trans %}`. The language comes from a context variable that

@@ -186,6 +186,27 @@ def test_csv_export(admin_client: TestClient, session: Session, clock: ManualClo
     assert [other["optmatrix.j1"], other["optmatrix.j2"]] == ["", "0"]
 
 
+def test_unreadable_answers_are_exported_without_answers(
+    admin_client: TestClient,
+    session: Session,
+    clock: ManualClock,
+) -> None:
+    event: Final = published_event(session, clock)
+    ids: Final = _add(session, event, clock, {"rating": "not an answer"}, FULL)
+    data: Final = admin_client.get(f"/admin/events/{event.id}/export.json").json()
+    unreadable, readable = data["submissions"]
+    assert unreadable["id"] == ids[0]
+    assert unreadable["unreadable"] is True
+    assert set(unreadable["answers"]) == set(readable["answers"])
+    assert all(answer is None for answer in unreadable["answers"].values())
+    assert "unreadable" not in readable
+    assert readable["answers"]["rating"]["value"] == 4
+    header, first, second = _csv_rows(admin_client, event.id)
+    assert first[:2] == [str(ids[0]), unreadable["submitted_at"]]
+    assert first[2:] == [""] * (len(header) - 2)
+    assert second[2] == "4"
+
+
 def test_csv_header_follows_language(admin_client: TestClient, session: Session, clock: ManualClock) -> None:
     event: Final = published_event(session, clock)
     admin_client.cookies.set("language", "de")

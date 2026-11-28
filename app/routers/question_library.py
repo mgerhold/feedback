@@ -28,6 +28,7 @@ from app.services.flash import add_flash
 from app.services.localization import gettext as _
 from app.services.question_forms import QuestionForm
 from app.services.question_forms import question_type_from
+from app.services.question_library import builtin_keys
 from app.services.question_library import create_question
 from app.services.question_library import delete_question
 from app.services.question_library import get_current_question
@@ -106,6 +107,7 @@ def question_list(request: Request, session: SessionDep, q: str = "", type: str 
         "admin/questions/list.html",
         {
             "rows": [(template, template_text(template)) for template in templates],
+            "builtin_keys": builtin_keys(session),
             "search": q.strip(),
             "selected_type": selected.value if selected else "",
             "type_choices": question_type_choices(),
@@ -182,7 +184,7 @@ def update_question_template(
 @ROUTER.get("/{key}/delete", response_class=HTMLResponse)
 def delete_question_form(request: Request, session: SessionDep, key: KeyPath) -> HTMLResponse:
     template: Final = _current_or_404(session, key)
-    if template.is_builtin:
+    if key in builtin_keys(session):
         raise HTTPException(status.HTTP_403_FORBIDDEN)
     return _page(request, "admin/questions/delete.html", {"template": template, "text": template_text(template)})
 

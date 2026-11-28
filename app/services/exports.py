@@ -22,7 +22,10 @@ the snapshot in snapshot order: `null` means the participant skipped it
 (missing), `{"not_applicable": true}` is an explicit “Not applicable”, and
 otherwise the stored answer object (see `app/schemas/answers.py`). Matrix
 answers list every item likewise, with `null` for a skipped item.
-Submissions are ordered by submission time and id.
+Submissions are ordered by submission time and id. A submission whose stored
+answers cannot be read (analytics counts it as unreadable) is still listed,
+with `"unreadable": true` and `null` for every question; readable submissions
+have no `unreadable` key.
 
 CSV (`export_csv`): UTF-8 with a byte order mark (for Excel), CRLF line
 endings, one header row and one row per submission. A header cell is the
@@ -38,7 +41,8 @@ question type:
 - `<id>.comment` for questions that allow a comment
 
 `N/A` marks “Not applicable” (in every column of the question, or of the
-matrix item); an empty cell means missing. Scale values stay numbers. Every
+matrix item); an empty cell means missing. An unreadable submission has a row
+with its id and time and empty answer cells. Scale values stay numbers. Every
 text cell that a spreadsheet could read as a formula gets a leading `'`.
 """
 
@@ -51,6 +55,7 @@ from datetime import datetime
 from typing import Final
 from typing import Optional
 
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -92,6 +97,14 @@ def _submissions(session: Session, event_id: int) -> Sequence[FeedbackSubmission
         .where(FeedbackSubmission.event_id == event_id)
         .order_by(FeedbackSubmission.submitted_at, FeedbackSubmission.id),
     ).all()
+
+
+def _answers(submission: FeedbackSubmission) -> Optional[dict[str, Answer]]:
+    """The submission’s answers, or `None` when the stored JSON cannot be read."""
+    try:
+        return load_answers(submission.answers)
+    except ValidationError:
+        return None
 
 
 def _timestamp(value: Optional[datetime]) -> Optional[str]:
@@ -143,16 +156,18 @@ def export_json(
     """Return the JSON export of a published or closed event."""
     submissions: Final[list[JsonValue]] = []
     for submission in _submissions(session, event.id):
-        answers = load_answers(submission.answers)
-        submissions.append(
-            {
-                "id": submission.id,
-                "submitted_at": submission.submitted_at.isoformat(),
-                "answers": {
-                    question.id: _answer_json(question, answers.get(question.id)) for question in snapshot.questions
-                },
+        answers = _answers(submission)
+        entry: JsonObject = {
+            "id": submission.id,
+            "submitted_at": submission.submitted_at.isoformat(),
+            "answers": {
+                question.id: _answer_json(question, answers.get(question.id) if answers is not None else None)
+                for question in snapshot.questions
             },
-        )
+        }
+        if answers is None:
+            entry["unreadable"] = True
+        submissions.append(entry)
     return {
         "format": EXPORT_FORMAT,
         "format_version": EXPORT_FORMAT_VERSION,
@@ -231,7 +246,7 @@ def _rows(session: Session, event: TrainingEvent, snapshot: Questionnaire) -> It
         *(header for question in snapshot.questions for header in _question_headers(question)),
     ]
     for submission in _submissions(session, event.id):
-        answers = load_answers(submission.answers)
+        answers = _answers(submission) or {}
         yield [
             submission.id,
             submission.submitted_at.isoformat(),

@@ -86,6 +86,20 @@ def test_backup_database_function(tmp_path: Path) -> None:
     assert (tmp_path / "copy.db").is_file()
 
 
+def test_failed_backup_leaves_no_partial_target(tmp_path: Path) -> None:
+    source: Final = tmp_path / "live.db"
+    _ = source.write_bytes(b"not a database" * 100)
+    target: Final = tmp_path / "backup" / "copy.db"
+    target.parent.mkdir()
+    with pytest.raises(sqlite3.DatabaseError):
+        backup_database(source, target)
+    assert list(target.parent.iterdir()) == []
+    source.unlink()
+    _make_wal_database(source).close()
+    backup_database(source, target)  # the next run is not refused
+    assert list(target.parent.iterdir()) == [target]
+
+
 def test_a_command_is_required(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit):
         _ = main([])

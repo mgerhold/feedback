@@ -16,8 +16,12 @@ from app.schemas.questionnaire import QuestionnaireIssue
 from app.schemas.questionnaire import question_from_template
 from app.schemas.questionnaire import validate_elements
 from app.services.builtin_content import GENERAL_EVALUATION_KEY
+from app.services.builtin_content import QUESTION_VERSION
+from app.services.builtin_content import builtin_question_config
 from app.services.builtin_content import builtin_question_keys
 from app.services.builtin_content import ensure_builtin_content
+from app.services.question_library import builtin_keys
+from app.services.question_library import update_question
 from tests.helpers import ManualClock
 
 _QUESTION_COUNT = 18
@@ -74,11 +78,47 @@ def test_edits_are_not_overwritten(session: Session, clock: ManualClock) -> None
     assert template.config["required"] is True
 
 
-def test_deleted_builtin_is_recreated(session: Session, clock: ManualClock) -> None:
+def test_missing_builtin_is_created(session: Session, clock: ManualClock) -> None:
     _ = ensure_builtin_content(session, clock)
     with write_transaction(session):
         session.delete(session.scalars(select(QuestionTemplate).where(QuestionTemplate.key == "training_pace")).one())
     assert ensure_builtin_content(session, clock) == 1
+
+
+def test_edit_of_a_builtin_is_not_builtin_content(session: Session, clock: ManualClock) -> None:
+    _ = ensure_builtin_content(session, clock)
+    original: Final = session.scalars(select(QuestionTemplate).where(QuestionTemplate.key == "training_pace")).one()
+    question: Final = question_from_template(original)
+    edited: Final = update_question(session, clock, "training_pace", question.model_copy(update={"required": True}))
+    assert edited is not None
+    assert (edited.version, edited.is_builtin) == (QUESTION_VERSION + 1, False)
+    assert "training_pace" in builtin_keys(session)  # still built-in, so still not deletable
+    assert ensure_builtin_content(session, clock) == 0
+
+
+def test_custom_question_with_a_builtin_key_is_left_alone(
+    session: Session,
+    clock: ManualClock,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    question_type, config = builtin_question_config("training_pace")
+    with write_transaction(session):
+        session.add(
+            QuestionTemplate(
+                key="training_pace",
+                version=QUESTION_VERSION,
+                type=question_type,
+                config={**config, "required": True},
+                is_builtin=False,
+                created_at=clock.now(),
+                updated_at=clock.now(),
+            ),
+        )
+    assert ensure_builtin_content(session, clock) == _QUESTION_COUNT
+    assert "collides" in caplog.text
+    session.expire_all()
+    custom: Final = session.scalars(select(QuestionTemplate).where(QuestionTemplate.key == "training_pace")).one()
+    assert (custom.is_builtin, custom.config["required"]) == (False, True)
 
 
 def test_cli_seed_builtin(

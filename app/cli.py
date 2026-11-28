@@ -2,8 +2,10 @@
 
 import argparse
 import getpass
+import os
 import sqlite3
 import sys
+import tempfile
 from collections.abc import Callable
 from collections.abc import Generator
 from collections.abc import Sequence
@@ -45,20 +47,32 @@ def backup_database(source: Path, target: Path) -> None:
     """Copy a live database consistently with SQLite’s backup API, including changes still in the WAL file.
 
     The target must not exist yet, so an earlier backup is never
-    overwritten by mistake.
+    overwritten by mistake. The copy goes to a temporary file next to the
+    target, which is renamed only when the copy is complete, so a failed
+    backup leaves no partial target behind.
     """
     if not source.is_file():
         message: Final = f"database file not found: {source}"
         raise BackupSourceMissing(message)
+    target_message: Final = f"backup target exists already: {target}"
     if target.exists():
-        target_message: Final = f"backup target exists already: {target}"
         raise BackupTargetExists(target_message)
-    # `mode=rw` never creates a missing file, unlike a plain connect.
-    with (
-        closing(sqlite3.connect(f"{source.resolve().as_uri()}?mode=rw", uri=True)) as source_connection,
-        closing(sqlite3.connect(target)) as target_connection,
-    ):
-        source_connection.backup(target_connection)
+    descriptor, temporary_name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
+    os.close(descriptor)
+    temporary: Final = Path(temporary_name)
+    try:
+        # `mode=rw` never creates a missing file, unlike a plain connect.
+        with (
+            closing(sqlite3.connect(f"{source.resolve().as_uri()}?mode=rw", uri=True)) as source_connection,
+            closing(sqlite3.connect(temporary)) as target_connection,
+        ):
+            source_connection.backup(target_connection)
+        if target.exists():  # created while the copy ran
+            raise BackupTargetExists(target_message)
+        _ = temporary.rename(target)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
 
 
 def _run_backup(arguments: argparse.Namespace) -> int:

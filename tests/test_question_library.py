@@ -6,10 +6,23 @@ from httpx import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.database import write_transaction
+from app.models import QuestionnaireTemplate
 from app.models import QuestionTemplate
 from app.models import QuestionType
+from app.models import TrainingEvent
+from app.schemas.questionnaire import FreeTextQuestion
+from app.schemas.questionnaire import Text
+from app.schemas.questionnaire import elements_to_json
+from app.schemas.questionnaire import question_from_template
+from app.services.events import EventDetails
+from app.services.events import create_event
+from app.services.events import publish_event
 from app.services.question_forms import QuestionForm
+from app.services.question_library import create_question
+from app.services.question_library import delete_question
 from app.services.question_library import parse_template
+from app.services.questionnaire_templates import create_template
 from tests.helpers import ManualClock
 from tests.helpers import csrf_token_in
 from tests.helpers import log_in
@@ -192,12 +205,15 @@ def test_edit_creates_a_new_version(admin_client: TestClient, session: Session, 
     assert response.status_code == 303
     versions: Final = _versions(session, _BUILTIN_KEY)
     assert [version.version for version in versions] == [1, 2]
-    assert versions[1].is_builtin
+    assert [version.is_builtin for version in versions] == [True, False]
     assert versions[1].config["text"] == {"en": "Changed text", "de": "Neuer Text"}
     assert versions[0].config["text"] != versions[1].config["text"]
     listing: Final = admin_client.get("/admin/questions")
     assert "saved as version 2" in listing.text
     assert "Changed text" in listing.text
+    # The key stays built-in: no delete link, and deleting is forbidden.
+    assert f"/admin/questions/{_BUILTIN_KEY}/delete" not in listing.text
+    assert admin_client.get(f"/admin/questions/{_BUILTIN_KEY}/delete").status_code == 403
 
 
 def test_saving_unchanged_creates_no_version(admin_client: TestClient, session: Session) -> None:
@@ -264,6 +280,39 @@ def test_custom_question_can_be_deleted_with_all_versions(admin_client: TestClie
     assert _versions(session, key) == []
     assert "deleted from the library" in admin_client.get("/admin/questions").text
     assert _post(admin_client, f"/admin/questions/{key}/delete", {}, "/admin/questions").status_code == 404
+
+
+@pytest.mark.parametrize("reference", ["draft", "published", "questionnaire_template"])
+def test_delete_then_recreate_with_the_same_text_gets_a_new_key(
+    session: Session,
+    clock: ManualClock,
+    reference: str,
+) -> None:
+    question: Final = FreeTextQuestion(id="q1", text=Text(en="Anything else?"))
+    original: Final = create_question(session, clock, question)
+    elements: Final = elements_to_json([question_from_template(original)])
+    event: Final = create_event(session, clock, EventDetails(title="Rust"))
+    template: Final = create_template(session, clock, "Template", "")
+    with write_transaction(session):
+        if reference == "questionnaire_template":
+            stored_template = session.get(QuestionnaireTemplate, template.id)
+            assert stored_template is not None
+            stored_template.elements = elements
+        else:
+            stored_event = session.get(TrainingEvent, event.id)
+            assert stored_event is not None
+            stored_event.draft_questionnaire = {"elements": elements}
+    if reference == "published":
+        _ = publish_event(session, clock, event.id)
+        with write_transaction(session):
+            # Only the published snapshot and its question rows still know the key.
+            stored_event = session.get(TrainingEvent, event.id)
+            assert stored_event is not None
+            stored_event.draft_questionnaire = {"elements": []}
+    delete_question(session, original.key)
+    recreated: Final = create_question(session, clock, question)
+    assert recreated.key != original.key
+    assert recreated.key.startswith(original.key)
 
 
 def test_search_and_type_filter(admin_client: TestClient) -> None:

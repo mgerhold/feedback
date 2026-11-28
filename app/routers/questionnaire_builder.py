@@ -36,6 +36,7 @@ from app.context import SettingsDep
 from app.errors import ElementNotFound
 from app.errors import ElementsLocked
 from app.errors import InvalidReorder
+from app.errors import QuestionTemplateNotFound
 from app.schemas.questionnaire import Element
 from app.schemas.questionnaire import InformationBlock
 from app.schemas.questionnaire import Section
@@ -288,16 +289,20 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
         data: FormDep,
     ) -> Response:
         key: Final[object] = data.get("key")
-        template: Final = get_current_question(session, key) if isinstance(key, str) else None
-        if template is None:
+        if not isinstance(key, str):
             raise HTTPException(status.HTTP_404_NOT_FOUND)
+
+        def add_current_version(elements: list[Element]) -> list[Element]:
+            # Read inside the write transaction, so a concurrent delete cannot slip in between.
+            template: Final = get_current_question(session, key)
+            if template is None:
+                raise QuestionTemplateNotFound(key)
+            return add_question_from_template(elements, template)
+
         try:
-            _saved = update_elements(
-                session,
-                clock,
-                target.container,
-                lambda elements: add_question_from_template(elements, template),
-            )
+            _saved = update_elements(session, clock, target.container, add_current_version)
+        except QuestionTemplateNotFound:
+            raise HTTPException(status.HTTP_404_NOT_FOUND) from None
         except InvalidElements as error:
             return invalid(request, settings, target, error)
         return _redirect(request, settings, target, _("The question was added."))

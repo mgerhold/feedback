@@ -211,6 +211,27 @@ def test_rating_matrix_per_item(session: Session, clock: ManualClock) -> None:
     assert (result.answered, result.not_applicable, result.missing) == (3, 1, 1)
 
 
+def test_rating_matrix_with_every_item_not_applicable_counts_as_not_applicable(
+    session: Session,
+    clock: ManualClock,
+) -> None:
+    result: Final = _result(
+        _analytics(
+            session,
+            clock,
+            {"matrix": {"items": {"i1": {"not_applicable": True}, "i2": {"not_applicable": True}}}},
+            {"matrix": {"items": {"i1": {"not_applicable": True}}}},
+            {"matrix": {"items": {"i1": {"value": 2}}}},
+            {"matrix": {"items": {}}},
+            {},
+        ),
+        "matrix",
+        RatingMatrixResult,
+    )
+    assert (result.answered, result.not_applicable, result.missing, result.ignored) == (1, 2, 2, 0)
+    assert result.answered + result.not_applicable + result.missing + result.ignored == 5
+
+
 def test_free_text_in_submission_order_without_empties(session: Session, clock: ManualClock) -> None:
     result: Final = _result(
         _analytics(

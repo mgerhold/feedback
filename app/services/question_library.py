@@ -12,17 +12,20 @@ from typing import cast
 
 from sqlalchemy import func
 from sqlalchemy import select
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.clock import Clock
 from app.database import write_transaction
 from app.errors import BuiltinQuestionTemplate
 from app.errors import QuestionTemplateNotFound
+from app.models import PublishedQuestion
 from app.models import QuestionTemplate
 from app.models import QuestionType
 from app.schemas.questionnaire import Question
 from app.schemas.questionnaire import question_config_to_json
 from app.schemas.questionnaire import validate_question_config
+from app.services.builtin_content import builtin_question_keys
 from app.services.localization import gettext as _
 from app.services.localization import localized
 from app.services.tokens import slugify
@@ -100,6 +103,11 @@ def list_current_questions(
     return result
 
 
+def builtin_keys(session: Session) -> set[str]:
+    """The keys that have a built-in version; they cannot be deleted."""
+    return set(session.scalars(select(QuestionTemplate.key).where(QuestionTemplate.is_builtin.is_(True)).distinct()))
+
+
 def get_current_question(session: Session, key: str) -> Optional[QuestionTemplate]:
     """Return the highest version of the question template with the key."""
     return session.scalars(
@@ -113,10 +121,46 @@ def parse_template(template: QuestionTemplate) -> Optional[Question]:
     return None if isinstance(result, list) else result
 
 
+# Keys that questionnaires refer to: in questionnaire templates, event drafts, and published snapshots.
+_REFERENCED_KEYS = text(
+    """
+    SELECT json_extract(element.value, '$.template.key')
+    FROM questionnaire_templates, json_each(questionnaire_templates.elements) AS element
+    WHERE element.type = 'object'
+    UNION
+    SELECT json_extract(element.value, '$.template.key')
+    FROM training_events, json_each(training_events.draft_questionnaire, '$.elements') AS element
+    WHERE element.type = 'object'
+    UNION
+    SELECT json_extract(element.value, '$.template.key')
+    FROM training_events, json_each(training_events.published_questionnaire, '$.elements') AS element
+    WHERE element.type = 'object'
+    """,
+)
+
+
+def _taken_keys(session: Session, base: str) -> set[str]:
+    """Keys starting with `base` that are or were in use.
+
+    A deleted question template’s key stays taken while anything still
+    refers to it, so a new, unrelated question never gets the key of answers
+    or questionnaires that belong to the deleted one. Built-in keys are taken
+    even before they are seeded.
+    """
+    pattern: Final = f"{base}%"
+    library: Final = session.scalars(select(QuestionTemplate.key).where(QuestionTemplate.key.like(pattern)))
+    published: Final = session.scalars(
+        select(PublishedQuestion.question_key).where(PublishedQuestion.question_key.like(pattern)),
+    )
+    referenced: Final = session.scalars(_REFERENCED_KEYS)
+    candidates: Final = [*library, *published, *referenced, *builtin_question_keys()]
+    return {key for key in candidates if isinstance(key, str) and key.startswith(base)}
+
+
 def key_from_text(session: Session, text: str) -> str:
-    """Derive a unique key (`[a-z0-9_]`) from a question text."""
+    """Derive a key (`[a-z0-9_]`) from a question text that no template, questionnaire, or answer uses."""
     base: Final = slugify(text, _BASE_KEY_LENGTH).replace("-", "_")[:_BASE_KEY_LENGTH] or "question"
-    taken: Final = set(session.scalars(select(QuestionTemplate.key).where(QuestionTemplate.key.like(f"{base}%"))))
+    taken: Final = _taken_keys(session, base)
     key = base
     number = 1
     while key in taken:
@@ -146,7 +190,9 @@ def update_question(session: Session, clock: Clock, key: str, question: Question
     """Store the changed question as the next version of the key.
 
     Returns the new version, or `None` when nothing changed. Raises
-    `QuestionTemplateNotFound` for an unknown key.
+    `QuestionTemplateNotFound` for an unknown key. The new version is never
+    built-in, not even for a built-in key: `is_builtin` marks only the content
+    that the application ships, so seeding can tell it apart from edits.
     """
     now: Final = clock.now()
     with write_transaction(session):
@@ -162,7 +208,7 @@ def update_question(session: Session, clock: Clock, key: str, question: Question
             version=current.version + 1,
             type=current.type,
             config=config,
-            is_builtin=current.is_builtin,
+            is_builtin=False,
             created_at=now,
             updated_at=now,
         )
@@ -181,7 +227,7 @@ def delete_question(session: Session, key: str) -> None:
         versions: Final = list(session.scalars(select(QuestionTemplate).where(QuestionTemplate.key == key)))
         if not versions:
             raise QuestionTemplateNotFound(key)
-        if any(version.is_builtin for version in versions):
+        if any(version.is_builtin for version in versions):  # an edited built-in, too
             raise BuiltinQuestionTemplate(key)
         for version in versions:
             session.delete(version)

@@ -4,11 +4,12 @@ The texts are administrator-editable content in both languages, so they are
 written directly here and not translated with gettext.
 
 `ensure_builtin_content()` only inserts what is missing and never touches an
-existing row, so edits by administrators survive updates. Because the schema
-has no record of "was seeded once", a built-in that an administrator deleted
-is created again on the next start (a question template is identified by key
-and version, a questionnaire template by `builtin_key`). Administrators who do
-not want one should edit it rather than delete it.
+existing row, so edits by administrators survive updates. A built-in question
+template is identified by key, `QUESTION_VERSION`, and `is_builtin`; an
+administrator’s edit is a new version with `is_builtin` false, so it is never
+mistaken for shipped content. A questionnaire template is identified by
+`builtin_key`. Administrators cannot delete built-ins, so a missing one is
+one that an update added, and it is inserted on the next start.
 """
 
 import logging
@@ -312,11 +313,21 @@ def ensure_builtin_content(session: Session, clock: Clock) -> int:
     created = 0
     with write_transaction(session):
         now: Final = clock.now()
-        existing: Final = {
-            (key, version) for key, version in session.execute(select(QuestionTemplate.key, QuestionTemplate.version))
-        }
+        existing: Final = dict(
+            session
+            .execute(
+                select(QuestionTemplate.key, QuestionTemplate.is_builtin).where(
+                    QuestionTemplate.version == QUESTION_VERSION,
+                ),
+            )
+            .tuples()
+            .all(),
+        )
         for key in _QUESTIONS:
-            if (key, QUESTION_VERSION) in existing:
+            if key in existing:
+                if not existing[key]:
+                    # Another question holds the key and version; it stays as it is.
+                    _LOGGER.warning("Built-in question %s v%d collides with a custom question", key, QUESTION_VERSION)
                 continue
             question_type, config = builtin_question_config(key)
             session.add(

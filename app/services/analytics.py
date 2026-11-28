@@ -423,6 +423,10 @@ def _rating_matrix(
             continue
         if any(item.value is not None for item in items.values()):
             answered += 1
+        elif items:
+            not_applicable += 1  # every answered item is “Not applicable”
+        else:
+            missing += 1
         for item_id, item in items.items():
             if item.value is not None:
                 values[item_id].append(item.value)
