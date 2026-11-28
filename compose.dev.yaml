@@ -1,0 +1,11 @@
+# Local development override: builds the image from the working tree
+# instead of pulling it from GHCR. Used by `just up`:
+#   docker compose -f compose.yaml -f compose.dev.yaml up --build -d --wait
+services:
+  app:
+    image: training-feedback:dev
+    build: .
+    pull_policy: build
+    environment:
+      # No reverse proxy runs in front of nginx locally.
+      TRUSTED_PROXY_COUNT: ${TRUSTED_PROXY_COUNT:-1}

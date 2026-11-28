@@ -1,0 +1,57 @@
+# Production deployment: exactly two services. The SQLite database lives in
+# the named volume `data`. Run the migrations before starting a new image:
+#   docker compose run --rm app alembic upgrade head
+#   docker compose up --detach --wait --remove-orphans
+# For local development, see compose.dev.yaml.
+name: training-feedback
+
+services:
+  app:
+    image: ghcr.io/mgerhold/feedback:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      # Always the path on the volume, whatever `.env` says.
+      DATABASE_PATH: /data/feedback.db
+      # A request passes two proxies before it reaches the application: the
+      # reverse proxy of the host and the nginx container. Both append to
+      # X-Forwarded-For. Set TRUSTED_PROXY_COUNT in `.env` to change it, for
+      # example to 1 when nothing runs in front of the nginx container.
+      TRUSTED_PROXY_COUNT: ${TRUSTED_PROXY_COUNT:-2}
+    volumes:
+      - data:/data
+    # Not published: only nginx talks to the application.
+    expose: ["8080"]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=4).status == 200 else 1)"
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+  nginx:
+    image: nginx:1.29-alpine
+    restart: unless-stopped
+    # Only the reverse proxy of the host talks to this port, so it is bound
+    # to the loopback interface by default.
+    ports: ["${NGINX_BIND_ADDRESS:-127.0.0.1}:${NGINX_PORT:-8080}:80"]
+    volumes:
+      - ./ops/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ops/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./ops/nginx/snippets:/etc/nginx/snippets:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1/nginx-health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
+
+volumes:
+  data:

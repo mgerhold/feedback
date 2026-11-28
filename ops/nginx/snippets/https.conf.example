@@ -1,0 +1,65 @@
+# Optional HTTPS in the bundled nginx container. Not active by default.
+# See ../README.md ("HTTPS") for the steps. In short:
+#   1. Copy this file to ../conf.d/https.conf and replace feedback.example.com.
+#   2. Mount the certificate directory and publish ports 80 and 443 in a
+#      compose.override.yaml (example in the README).
+#   3. Set PUBLIC_BASE_URL=https://feedback.example.com and
+#      TRUSTED_PROXY_COUNT=1 in .env.
+#
+# Certificates are provisioned outside of this container, for example with
+# certbot on the host (webroot mode, see the ACME location below).
+
+server {
+  listen 443 ssl;
+  listen [::]:443 ssl;
+  http2 on;
+  server_name feedback.example.com;
+
+  ssl_certificate /etc/letsencrypt/live/feedback.example.com/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/feedback.example.com/privkey.pem;
+  ssl_protocols TLSv1.2 TLSv1.3;
+  ssl_prefer_server_ciphers off;
+  ssl_session_timeout 1d;
+  ssl_session_cache shared:TLS:10m;
+  ssl_session_tickets off;
+
+  include snippets/proxy.conf;
+  # add_header in this block replaces the inherited ones, so the shared
+  # headers are included again above, and HSTS is added here.
+  add_header Strict-Transport-Security "max-age=31536000" always;
+
+  location /e/ {
+    limit_req zone=public burst=100 nodelay;
+    proxy_pass http://app;
+  }
+
+  location = /admin/login {
+    limit_req zone=login burst=10 nodelay;
+    proxy_pass http://app;
+  }
+
+  location /static/ {
+    limit_req zone=general burst=200 nodelay;
+    proxy_pass http://app;
+  }
+
+  location / {
+    limit_req zone=general burst=50 nodelay;
+    proxy_pass http://app;
+  }
+}
+
+# Port 80 of this host name: ACME challenges for certbot, else a redirect.
+server {
+  listen 80;
+  listen [::]:80;
+  server_name feedback.example.com;
+
+  location /.well-known/acme-challenge/ {
+    root /var/www/certbot;
+  }
+
+  location / {
+    return 301 https://$host$request_uri;
+  }
+}

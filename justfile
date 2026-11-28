@@ -6,13 +6,15 @@
 default:
     @just --list
 
-# Starts the Docker Compose stack as demon process and waits for all services to be healthy.
-up:
-    docker compose up -d --wait
+# Builds the image locally, applies migrations, starts the Docker Compose stack in the background, and waits until it is healthy.
+up: env-file
+    docker compose -f compose.yaml -f compose.dev.yaml build
+    docker compose -f compose.yaml -f compose.dev.yaml run --rm app alembic upgrade head
+    docker compose -f compose.yaml -f compose.dev.yaml up -d --wait
 
-# Stops the Docker Compose stack.
+# Stops the Docker Compose stack. The database volume is kept.
 down:
-    docker compose down
+    docker compose -f compose.yaml -f compose.dev.yaml down
 
 # Initializes the development environment: installs dependencies, creates `.env`, and applies migrations.
 init-dev:

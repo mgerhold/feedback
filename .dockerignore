@@ -1,0 +1,23 @@
+# Only the files the image needs are copied (see Dockerfile). This keeps
+# secrets, local databases and caches out of the build context.
+.git/
+.github/
+.claude/
+.direnv/
+.venv/
+.env
+.env.*
+!.env.example
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+coverage_html/
+.coverage
+data/
+*.db
+*.db-*
+tests/
+typings/
+scripts/
+ops/
