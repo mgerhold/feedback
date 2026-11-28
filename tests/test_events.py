@@ -7,7 +7,7 @@ from typing import Final
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from httpx import Response
+from httpx2 import Response
 from sqlalchemy import delete
 from sqlalchemy import select
 from sqlalchemy import update

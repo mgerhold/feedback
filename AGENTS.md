@@ -341,8 +341,6 @@ is generated and must not be edited or committed.
   `https://testserver`, like `TEST_BASE_URL`, so `Secure` cookies are sent
   back. `tests/helpers.py` has `new_admin()`, `log_in(client)`, and
   `csrf_token_in(html)` for tests of admin pages and forms.
-- `typings/httpx2/` is a type stub that maps Starlette’s `httpx2` import to
-  `httpx`, which Starlette uses at runtime when `httpx2` is not installed.
 
 ## Code style
 
