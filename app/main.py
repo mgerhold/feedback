@@ -27,6 +27,7 @@ from app.database import ensure_database_is_migrated
 from app.routers import health
 from app.routers import home
 from app.routers import language
+from app.services.builtin_content import ensure_builtin_content
 from app.services.localization import LanguageMiddleware
 from app.services.localization import request_language
 from app.services.localization import use_language
@@ -38,6 +39,11 @@ _STATIC_DIR = Path(__file__).resolve().parent / "static"
 _LOGGER = logging.getLogger(__name__)
 
 
+def _seed_builtin_content(context: AppContext) -> None:
+    with context.session_factory() as session:
+        _ = ensure_builtin_content(session, context.clock)
+
+
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """Check the database before serving, and release it on shutdown.
@@ -46,6 +52,7 @@ async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """
     context: Final = app_context(app)
     await asyncio.to_thread(ensure_database_is_migrated, context.engine, context.settings.database_path)
+    await asyncio.to_thread(_seed_builtin_content, context)
     _LOGGER.info("%s started", context.settings.app_name)
     try:
         yield

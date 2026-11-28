@@ -10,10 +10,15 @@ from pathlib import Path
 from typing import Final
 from typing import Optional
 
+from app.clock import SystemClock
 from app.config import get_settings
+from app.database import create_database_engine
+from app.database import create_session_factory
+from app.database import ensure_database_is_migrated
 from app.errors import BackupSourceMissing
 from app.errors import BackupTargetExists
 from app.errors import DomainError
+from app.services.builtin_content import ensure_builtin_content
 
 type Command = Callable[[argparse.Namespace], int]
 
@@ -46,6 +51,20 @@ def _run_backup(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def _run_seed_builtin(arguments: argparse.Namespace) -> int:
+    del arguments
+    settings: Final = get_settings()
+    engine: Final = create_database_engine(settings.database_path)
+    try:
+        ensure_database_is_migrated(engine, settings.database_path)
+        with create_session_factory(engine)() as session:
+            created: Final = ensure_builtin_content(session, SystemClock())
+    finally:
+        engine.dispose()
+    print(f"Created {created} built-in templates")
+    return 0
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser: Final = argparse.ArgumentParser(prog="training-feedback", description=__doc__)
     commands: Final = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
@@ -59,6 +78,9 @@ def _build_parser() -> argparse.ArgumentParser:
         help="the database to back up (default: DATABASE_PATH from the configuration)",
     )
     backup.set_defaults(handler=_run_backup)
+
+    seed: Final = commands.add_parser("seed-builtin", help="create missing built-in templates")
+    seed.set_defaults(handler=_run_seed_builtin)
 
     return parser
 

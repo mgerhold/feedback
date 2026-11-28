@@ -1,0 +1,352 @@
+"""Built-in question templates and the general training evaluation questionnaire.
+
+The texts are administrator-editable content in both languages, so they are
+written directly here and not translated with gettext.
+
+`ensure_builtin_content()` only inserts what is missing and never touches an
+existing row, so edits by administrators survive updates. Because the schema
+has no record of "was seeded once", a built-in that an administrator deleted
+is created again on the next start (a question template is identified by key
+and version, a questionnaire template by `builtin_key`). Administrators who do
+not want one should edit it rather than delete it.
+"""
+
+import logging
+from typing import Final
+from typing import Optional
+from typing import cast
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.clock import Clock
+from app.database import write_transaction
+from app.models import JsonObject
+from app.models import QuestionnaireTemplate
+from app.models import QuestionTemplate
+from app.models import QuestionType
+from app.schemas.questionnaire import Element
+from app.schemas.questionnaire import InformationBlock
+from app.schemas.questionnaire import Section
+from app.schemas.questionnaire import TemplateReference
+from app.schemas.questionnaire import elements_to_json
+from app.schemas.questionnaire import question_config_to_json
+from app.schemas.questionnaire import validate_question_config
+
+_LOGGER = logging.getLogger(__name__)
+
+GENERAL_EVALUATION_KEY = "general_training_evaluation"
+GENERAL_EVALUATION_TITLE_EN = "General training evaluation"
+GENERAL_EVALUATION_TITLE_DE = "Allgemeine Schulungsbewertung"
+QUESTION_VERSION = 1
+
+type _Question = tuple[QuestionType, JsonObject]
+
+
+def _t(en: str, de: str) -> dict[str, str]:
+    return {"en": en, "de": de}
+
+
+def _rating(
+    text: dict[str, str],
+    low: dict[str, str],
+    high: dict[str, str],
+    *,
+    overall: bool = False,
+) -> _Question:
+    config: dict[str, object] = {
+        "text": text,
+        "required": overall,
+        "scale": {"min": 1, "max": 5, "min_label": low, "max_label": high},
+        "allow_not_applicable": not overall,
+        "allow_comment": True,
+    }
+    if overall:
+        config["is_overall_satisfaction"] = True
+    return QuestionType.RATING_SCALE, cast(JsonObject, config)
+
+
+def _bipolar(text: dict[str, str], labels: list[tuple[str, dict[str, str]]]) -> _Question:
+    config: dict[str, object] = {
+        "text": text,
+        "required": False,
+        "options": [{"id": option_id, "label": label} for option_id, label in labels],
+        "allow_comment": True,
+    }
+    return QuestionType.BIPOLAR_SCALE, cast(JsonObject, config)
+
+
+def _free_text(text: dict[str, str], description: Optional[dict[str, str]] = None) -> _Question:
+    config: dict[str, object] = {"text": text, "required": False, "multiline": True, "max_length": 2000}
+    if description:
+        config["description"] = description
+    return QuestionType.FREE_TEXT, cast(JsonObject, config)
+
+
+_POOR = _t("Poor", "Schlecht")
+_EXCELLENT = _t("Excellent", "Ausgezeichnet")
+
+_QUESTIONS: Final[dict[str, _Question]] = {
+    "overall_satisfaction": _rating(
+        _t("Overall, how satisfied are you with the training?", "Wie zufrieden sind Sie insgesamt mit der Schulung?"),
+        _t("Very dissatisfied", "Sehr unzufrieden"),
+        _t("Very satisfied", "Sehr zufrieden"),
+        overall=True,
+    ),
+    "training_content": _rating(
+        _t("How would you rate the content of the training?", "Wie bewerten Sie die Inhalte der Schulung?"),
+        _POOR,
+        _EXCELLENT,
+    ),
+    "trainer_competence": _rating(
+        _t(
+            "How would you rate the trainer’s subject-matter competence?",
+            "Wie bewerten Sie die fachliche Kompetenz der Trainerin bzw. des Trainers?",
+        ),
+        _POOR,
+        _EXCELLENT,
+    ),
+    "trainer_communication": _rating(
+        _t(
+            "How would you rate the trainer’s communication and presentation?",
+            "Wie bewerten Sie die Kommunikation und Vermittlung der Trainerin bzw. des Trainers?",
+        ),
+        _POOR,
+        _EXCELLENT,
+    ),
+    "explanation_clarity": _rating(
+        _t("How clear were the explanations?", "Wie verständlich waren die Erklärungen?"),
+        _t("Very unclear", "Sehr unverständlich"),
+        _t("Very clear", "Sehr verständlich"),
+    ),
+    "training_pace": _bipolar(
+        _t("How did you find the pace of the training?", "Wie empfanden Sie das Tempo der Schulung?"),
+        [
+            ("much_too_slow", _t("Much too slow", "Viel zu langsam")),
+            ("slightly_too_slow", _t("Slightly too slow", "Etwas zu langsam")),
+            ("just_right", _t("Just right", "Genau richtig")),
+            ("slightly_too_fast", _t("Slightly too fast", "Etwas zu schnell")),
+            ("much_too_fast", _t("Much too fast", "Viel zu schnell")),
+        ],
+    ),
+    "difficulty_level": _bipolar(
+        _t("How did you find the difficulty level?", "Wie empfanden Sie den Schwierigkeitsgrad?"),
+        [
+            ("much_too_easy", _t("Much too easy", "Viel zu leicht")),
+            ("slightly_too_easy", _t("Slightly too easy", "Etwas zu leicht")),
+            ("just_right", _t("Just right", "Genau richtig")),
+            ("slightly_too_difficult", _t("Slightly too difficult", "Etwas zu schwierig")),
+            ("much_too_difficult", _t("Much too difficult", "Viel zu schwierig")),
+        ],
+    ),
+    "theory_practice_balance": _bipolar(
+        _t(
+            "How did you find the balance between theory and practice?",
+            "Wie empfanden Sie das Verhältnis von Theorie und Praxis?",
+        ),
+        [
+            ("far_too_much_theory", _t("Far too much theory", "Viel zu viel Theorie")),
+            ("slightly_too_much_theory", _t("Slightly too much theory", "Etwas zu viel Theorie")),
+            ("balanced", _t("Well balanced", "Ausgewogen")),
+            ("slightly_too_much_practice", _t("Slightly too much practice", "Etwas zu viel Praxis")),
+            ("far_too_much_practice", _t("Far too much practice", "Viel zu viel Praxis")),
+        ],
+    ),
+    "materials_quality": _rating(
+        _t(
+            "How would you rate the quality of the training materials?",
+            "Wie bewerten Sie die Qualität der Schulungsunterlagen?",
+        ),
+        _POOR,
+        _EXCELLENT,
+    ),
+    "exercises_quality": _rating(
+        _t(
+            "How would you rate the quality of the practical exercises?",
+            "Wie bewerten Sie die Qualität der praktischen Übungen?",
+        ),
+        _POOR,
+        _EXCELLENT,
+    ),
+    "everyday_relevance": _rating(
+        _t(
+            "How relevant is the training to your everyday work?",
+            "Wie relevant ist die Schulung für Ihren Arbeitsalltag?",
+        ),
+        _t("Not relevant at all", "Überhaupt nicht relevant"),
+        _t("Highly relevant", "Sehr relevant"),
+    ),
+    "learning_objectives": _rating(
+        _t("To what extent were the learning objectives achieved?", "In welchem Maß wurden die Lernziele erreicht?"),
+        _t("Not at all", "Überhaupt nicht"),
+        _t("Completely", "Vollständig"),
+    ),
+    "application_confidence": _rating(
+        _t(
+            "How confident are you in applying the knowledge you acquired?",
+            "Wie sicher fühlen Sie sich, das erworbene Wissen anzuwenden?",
+        ),
+        _t("Not confident at all", "Überhaupt nicht sicher"),
+        _t("Very confident", "Sehr sicher"),
+    ),
+    "recommendation": (
+        QuestionType.RATING_SCALE,
+        cast(
+            JsonObject,
+            {
+                "text": _t(
+                    "How likely are you to recommend this training to colleagues?",
+                    "Wie wahrscheinlich ist es, dass Sie die Schulung Kolleginnen und Kollegen weiterempfehlen?",
+                ),
+                "required": False,
+                "scale": {
+                    "min": 0,
+                    "max": 10,
+                    "min_label": _t("Not likely at all", "Überhaupt nicht wahrscheinlich"),
+                    "max_label": _t("Extremely likely", "Äußerst wahrscheinlich"),
+                },
+                "allow_not_applicable": False,
+                "allow_comment": False,
+            },
+        ),
+    ),
+    "useful_topics": _free_text(
+        _t("Which topics were particularly useful to you?", "Welche Themen waren für Sie besonders nützlich?"),
+    ),
+    "topics_needing_more": _free_text(
+        _t(
+            "Which topics should have been explained in more detail?",
+            "Welche Themen hätten ausführlicher erklärt werden sollen?",
+        ),
+    ),
+    "improvement_suggestions": _free_text(
+        _t(
+            "What suggestions do you have for improving the training?",
+            "Welche Verbesserungsvorschläge haben Sie für die Schulung?",
+        ),
+    ),
+    "additional_comments": _free_text(
+        _t("Do you have any additional comments?", "Haben Sie weitere Anmerkungen?"),
+        _t("Anything else you would like to tell us.", "Alles, was Sie uns sonst noch mitteilen möchten."),
+    ),
+}
+
+_STRUCTURE: Final[list[tuple[dict[str, str], list[str]]]] = [
+    (_t("Overall impression", "Gesamteindruck"), ["overall_satisfaction", "recommendation"]),
+    (
+        _t("Trainer", "Trainerin bzw. Trainer"),
+        ["trainer_competence", "trainer_communication", "explanation_clarity"],
+    ),
+    (
+        _t("Content and format", "Inhalt und Ablauf"),
+        [
+            "training_content",
+            "training_pace",
+            "difficulty_level",
+            "theory_practice_balance",
+            "materials_quality",
+            "exercises_quality",
+        ],
+    ),
+    (
+        _t("Learning outcome", "Lernerfolg"),
+        ["learning_objectives", "everyday_relevance", "application_confidence"],
+    ),
+    (
+        _t("Your feedback in your own words", "Ihr Feedback in eigenen Worten"),
+        ["useful_topics", "topics_needing_more", "improvement_suggestions", "additional_comments"],
+    ),
+]
+
+
+_INTRO_EN = "Thank you for taking part. Your feedback is anonymous and helps us improve future trainings."
+_INTRO_DE = "Vielen Dank für Ihre Teilnahme. Ihr Feedback ist anonym und hilft uns, künftige Schulungen zu verbessern."
+
+
+def builtin_question_keys() -> list[str]:
+    """The keys of all built-in question templates."""
+    return list(_QUESTIONS)
+
+
+def builtin_question_config(key: str) -> tuple[QuestionType, JsonObject]:
+    """Return type and stored configuration (validated and normalized) of a built-in question template."""
+    question_type, config = _QUESTIONS[key]
+    result: Final = validate_question_config(question_type, config)
+    if isinstance(result, list):
+        message: Final = f"built-in question {key} is invalid: {result}"
+        raise ValueError(message)
+    return question_type, question_config_to_json(result)
+
+
+def builtin_questionnaire_elements() -> list[Element]:
+    """Build the elements of the general training evaluation with fixed ids (the question keys)."""
+    elements: Final[list[Element]] = [
+        InformationBlock.model_validate({
+            "id": "intro",
+            "text": _t(
+                _INTRO_EN,
+                _INTRO_DE,
+            ),
+        }),
+    ]
+    for index, (heading, keys) in enumerate(_STRUCTURE, start=1):
+        elements.append(Section.model_validate({"id": f"section_{index}", "heading": heading}))
+        for key in keys:
+            question_type, config = builtin_question_config(key)
+            validated = validate_question_config(question_type, config)
+            if isinstance(validated, list):
+                raise ValueError("built-in question " + key + " is invalid")
+            elements.append(
+                validated.model_copy(
+                    update={"id": key, "template": TemplateReference(key=key, version=QUESTION_VERSION)}
+                ),
+            )
+    return elements
+
+
+def ensure_builtin_content(session: Session, clock: Clock) -> int:
+    """Insert the built-in content that is missing and return how many rows were created.
+
+    Existing rows are never changed, whatever an administrator did to them.
+    """
+    created = 0
+    with write_transaction(session):
+        now: Final = clock.now()
+        existing: Final = {
+            (key, version) for key, version in session.execute(select(QuestionTemplate.key, QuestionTemplate.version))
+        }
+        for key in _QUESTIONS:
+            if (key, QUESTION_VERSION) in existing:
+                continue
+            question_type, config = builtin_question_config(key)
+            session.add(
+                QuestionTemplate(
+                    key=key,
+                    version=QUESTION_VERSION,
+                    type=question_type,
+                    config=config,
+                    is_builtin=True,
+                    created_at=now,
+                    updated_at=now,
+                ),
+            )
+            created += 1
+        questionnaire_exists: Final = session.scalar(
+            select(QuestionnaireTemplate.id).where(QuestionnaireTemplate.builtin_key == GENERAL_EVALUATION_KEY),
+        )
+        if questionnaire_exists is None:
+            session.add(
+                QuestionnaireTemplate(
+                    title_en=GENERAL_EVALUATION_TITLE_EN,
+                    title_de=GENERAL_EVALUATION_TITLE_DE,
+                    elements=elements_to_json(builtin_questionnaire_elements()),
+                    is_builtin=True,
+                    builtin_key=GENERAL_EVALUATION_KEY,
+                    created_at=now,
+                    updated_at=now,
+                ),
+            )
+            created += 1
+    if created:
+        _LOGGER.info("Created %d built-in templates", created)
+    return created
