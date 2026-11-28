@@ -287,7 +287,7 @@ def test_add_section_and_information(admin_client: TestClient, session: Session)
     assert bad_section.status_code == 422
 
 
-def test_edit_element_keeps_id_and_reference(admin_client: TestClient, session: Session) -> None:
+def test_edit_element_keeps_id_and_drops_the_reference_when_changed(admin_client: TestClient, session: Session) -> None:
     template: Final = _create(admin_client, session)
     path: Final = f"/admin/templates/{template.id}"
     _ = _post(admin_client, f"{path}/add/library", {"key": "overall_satisfaction"}, f"{path}/add")
@@ -305,7 +305,8 @@ def test_edit_element_keeps_id_and_reference(admin_client: TestClient, session: 
     assert response.status_code == 303
     [changed] = _elements(session, template)
     assert changed["id"] == original["id"]
-    assert changed["template"] == original["template"]
+    assert "template" not in changed
+    assert original["template"] == {"key": "overall_satisfaction", "version": 1}
     assert changed["text"] == {"en": "Changed"}
     assert changed["scale"] == {"min": 1, "max": 7, "labels": []}
     invalid: Final = _post(admin_client, edit, {"text_en": "", "scale_min": "1", "scale_max": "5"}, edit)

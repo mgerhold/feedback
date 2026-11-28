@@ -12,9 +12,11 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Final
 from typing import Literal
+from typing import Optional
 from typing import Protocol
 from typing import final
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.clock import Clock
@@ -22,6 +24,7 @@ from app.database import write_transaction
 from app.errors import ElementNotFound
 from app.errors import InvalidReorder
 from app.errors import QuestionnaireBuilderError
+from app.models import JsonObject
 from app.models import JsonValue
 from app.models import QuestionTemplate
 from app.models import QuestionType
@@ -32,8 +35,10 @@ from app.schemas.questionnaire import Question
 from app.schemas.questionnaire import QuestionnaireIssue
 from app.schemas.questionnaire import Section
 from app.schemas.questionnaire import elements_to_json
+from app.schemas.questionnaire import question_config_to_json
 from app.schemas.questionnaire import question_from_template
 from app.schemas.questionnaire import validate_elements
+from app.schemas.questionnaire import validate_question_config
 from app.services.localization import gettext as _
 from app.services.question_library import question_type_label
 
@@ -131,17 +136,44 @@ def add_question_from_template(elements: Sequence[Element], template: QuestionTe
     return add_element(elements, question_from_template(template))
 
 
-def replace_element(elements: Sequence[Element], element_id: str, element: Element) -> list[Element]:
+def referenced_config(session: Session, element: Element) -> Optional[JsonObject]:
+    """Return the normalized configuration of the question template version a question refers to.
+
+    `None` for other elements, questions without a reference, and references to a version that does not exist.
+    """
+    if not isinstance(element, Question) or element.template is None:
+        return None
+    template: Final = session.scalars(
+        select(QuestionTemplate).where(
+            QuestionTemplate.key == element.template.key,
+            QuestionTemplate.version == element.template.version,
+        ),
+    ).first()
+    if template is None:
+        return None
+    question: Final = validate_question_config(template.type, template.config)
+    return None if isinstance(question, list) else question_config_to_json(question)
+
+
+def replace_element(
+    elements: Sequence[Element],
+    element_id: str,
+    element: Element,
+    library_config: Optional[JsonObject] = None,
+) -> list[Element]:
     """Return the elements with the element replaced at the same position.
 
-    The replacement keeps the id of the old element and, for a question, its
-    template reference, so that answers and analytics stay connected.
+    The replacement keeps the id of the old element. A question keeps its
+    template reference only when its configuration equals `library_config`
+    (from `referenced_config()`); a changed question may mean something else,
+    so analytics must not treat it as the library question.
     """
     index: Final = _index_of(elements, element_id)
     old: Final = elements[index]
     update: Final[dict[str, object]] = {"id": element_id}
     if isinstance(old, Question) and isinstance(element, Question):
-        update["template"] = old.template
+        unchanged: Final = library_config is not None and question_config_to_json(element) == library_config
+        update["template"] = old.template if unchanged else None
     result: Final = list(elements)
     result[index] = element.model_copy(update=update)
     return result

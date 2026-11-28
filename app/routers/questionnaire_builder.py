@@ -61,6 +61,7 @@ from app.services.questionnaire_builder import element_type_label
 from app.services.questionnaire_builder import find_element
 from app.services.questionnaire_builder import move_element
 from app.services.questionnaire_builder import parse_elements
+from app.services.questionnaire_builder import referenced_config
 from app.services.questionnaire_builder import remove_element
 from app.services.questionnaire_builder import reorder_elements
 from app.services.questionnaire_builder import replace_element
@@ -355,9 +356,10 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
         data: FormDep,
     ) -> Response:
         try:
-            kind: Final = _kind_of(find_element(elements_of(session, target), element_id))
+            old: Final = find_element(elements_of(session, target), element_id)
         except ElementNotFound:
             return stale(request, settings, target)
+        kind: Final = _kind_of(old)
         form: Final = _form_from_data(kind, data)
         if form is None:  # pragma: no cover - stored elements have a known type
             raise HTTPException(status.HTTP_400_BAD_REQUEST)
@@ -365,12 +367,13 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
         element: Final = _validated(form)
         if element is None:
             return form_page(request, target, kind, form, action, element_id, status.HTTP_422_UNPROCESSABLE_CONTENT)
+        library_config: Final = referenced_config(session, old)
         try:
             _saved = update_elements(
                 session,
                 clock,
                 target.container,
-                lambda elements: replace_element(elements, element_id, element),
+                lambda elements: replace_element(elements, element_id, element, library_config),
             )
         except ElementNotFound:
             return stale(request, settings, target)

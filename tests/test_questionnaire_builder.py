@@ -16,6 +16,7 @@ from app.schemas.questionnaire import InvalidStoredQuestionnaire
 from app.schemas.questionnaire import LongText
 from app.schemas.questionnaire import RatingScaleQuestion
 from app.schemas.questionnaire import Section
+from app.schemas.questionnaire import TemplateReference
 from app.schemas.questionnaire import Text
 from app.services.question_library import get_current_question
 from app.services.questionnaire_builder import InvalidElements
@@ -27,6 +28,7 @@ from app.services.questionnaire_builder import element_type_label
 from app.services.questionnaire_builder import find_element
 from app.services.questionnaire_builder import move_element
 from app.services.questionnaire_builder import parse_elements
+from app.services.questionnaire_builder import referenced_config
 from app.services.questionnaire_builder import remove_element
 from app.services.questionnaire_builder import reorder_elements
 from app.services.questionnaire_builder import replace_element
@@ -70,7 +72,7 @@ def test_unknown_ids_and_bad_orders() -> None:
             _ = reorder_elements(original, order)
 
 
-def test_replace_keeps_position_id_and_template_reference(client: TestClient, session: Session) -> None:
+def test_replace_keeps_the_reference_only_for_an_unchanged_configuration(client: TestClient, session: Session) -> None:
     template: Final = get_current_question(session, "overall_satisfaction")
     assert template is not None
     added: Final = add_question_from_template([_info("a")], template)
@@ -78,15 +80,25 @@ def test_replace_keeps_position_id_and_template_reference(client: TestClient, se
     assert isinstance(question, RatingScaleQuestion)
     assert question.template is not None
     assert (question.template.key, question.template.version) == ("overall_satisfaction", template.version)
+    library: Final = referenced_config(session, question)
+    assert library is not None
+    same: Final = replace_element(added, question.id, question.model_copy(update={"id": "other"}), library)
+    assert _ids(same) == ["a", question.id]
+    assert same[1].model_copy(update={}) == question
     replacement: Final = question.model_copy(update={"id": "other", "template": None, "required": False})
-    result: Final = replace_element(added, question.id, replacement)
+    result: Final = replace_element(added, question.id, replacement, library)
     assert _ids(result) == ["a", question.id]
     changed: Final = result[1]
     assert isinstance(changed, RatingScaleQuestion)
     assert not changed.required
-    assert changed.template == question.template
+    assert changed.template is None
+    assert replace_element(added, question.id, replacement)[1] == changed  # no library config: no reference
     section: Final = replace_element([_info("s")], "s", Section(id="zzz", heading=Text(en="H")))
     assert _ids(section) == ["s"]
+    assert referenced_config(session, _info("s")) is None
+    assert referenced_config(session, question.model_copy(update={"template": None})) is None
+    missing: Final = TemplateReference(key="overall_satisfaction", version=999)
+    assert referenced_config(session, question.model_copy(update={"template": missing})) is None
 
 
 def test_adding_from_a_template_copies_the_configuration(client: TestClient, session: Session) -> None:
