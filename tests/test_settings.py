@@ -167,7 +167,7 @@ def test_the_preferred_language_is_saved(signed_in: TestClient, session: Session
 def test_the_test_email_goes_to_the_effective_recipients(signed_in: TestClient, sender: FakeSender) -> None:
     response: Final = _post(signed_in, f"{_PATH}/test-email")
     assert "The test email was sent." in response.text
-    assert sender.messages[0]["To"] == "trainer@example.com"
+    assert sender.messages[0]["Bcc"] == "trainer@example.com"
 
 
 def test_the_test_email_goes_to_an_entered_address_in_the_preferred_language(
@@ -175,7 +175,7 @@ def test_the_test_email_goes_to_an_entered_address_in_the_preferred_language(
 ) -> None:
     _ = _post(signed_in, f"{_PATH}/language", language="de")
     _ = _post(signed_in, f"{_PATH}/test-email", test_recipient="other@example.com")
-    assert sender.messages[0]["To"] == "other@example.com"
+    assert sender.messages[0]["Bcc"] == "other@example.com"
     assert "Testmail" in str(sender.messages[0]["Subject"]) or "Test" in str(sender.messages[0]["Subject"])
 
 
