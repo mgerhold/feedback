@@ -26,6 +26,7 @@ from app.database import create_session_factory
 from app.database import ensure_database_is_migrated
 from app.routers import health
 from app.routers import home
+from app.routers import language
 from app.services.localization import LanguageMiddleware
 from app.services.localization import request_language
 from app.services.localization import use_language
@@ -93,6 +94,7 @@ def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = Non
     app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
     app.include_router(health.ROUTER)
     app.include_router(home.ROUTER)
+    app.include_router(language.ROUTER)
     app.add_exception_handler(StarletteHTTPException, _http_error_page)
     app.add_exception_handler(Exception, _internal_error_page)
     return app

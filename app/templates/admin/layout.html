@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{#
+  Layout for administrators: responsive navigation, wide content area.
+  Blocks: title, head, content, admin_logout (the logout control, empty by default).
+  Optional variable: `active_nav` (one of dashboard, events, templates, questions, settings) overrides
+  the active navigation entry, which is otherwise derived from the request path.
+#}
+{% from "components/chrome.html" import language_switcher, theme_switcher with context %}
+{% block body_class %}layout-admin{% endblock %}
+{% block body %}
+{% set path = request.url.path %}
+{% set nav_items = [
+  ("dashboard", "/admin", _("Dashboard")),
+  ("events", "/admin/events", _("Training events")),
+  ("templates", "/admin/templates", _("Questionnaire templates")),
+  ("questions", "/admin/questions", _("Question library")),
+  ("settings", "/admin/settings", _("Settings")),
+] %}
+<header class="admin-header">
+  <a class="brand" href="/admin">{{ app_name }}</a>
+  <nav class="admin-nav" aria-label="{{ _('Main navigation') }}">
+    <ul>
+      {% for key, href, label in nav_items %}
+        {% if active_nav is defined %}
+          {% set active = active_nav == key %}
+        {% elif key == "dashboard" %}
+          {% set active = path == href or path == href ~ "/" %}
+        {% else %}
+          {% set active = path == href or path.startswith(href ~ "/") %}
+        {% endif %}
+        <li><a href="{{ href }}"{% if active %} aria-current="page"{% endif %}>{{ label }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  <div class="header-controls">
+    {{ language_switcher(request) }}
+    {{ theme_switcher() }}
+    {% block admin_logout %}{% endblock %}
+  </div>
+</header>
+<main id="main" class="admin-main">
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}

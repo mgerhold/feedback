@@ -1,6 +1,8 @@
-{% extends "base.html" %}
+{% extends "public/layout.html" %}
+{% from "components/ui.html" import empty_state, link_button %}
 {% block title %}{{ _("Error %(status_code)s", status_code=status_code) }} · {{ app_name }}{% endblock %}
 {% block content %}
-<h1>{{ _("Error %(status_code)s", status_code=status_code) }}</h1>
-<p>{{ _("The request could not be completed.") }}</p>
+{% call empty_state(_("Error %(status_code)s", status_code=status_code), _("The request could not be completed."), icon_name="alert", heading_level=1) %}
+  {{ link_button(_("Back to start page"), "/", kind="secondary") }}
+{% endcall %}
 {% endblock %}

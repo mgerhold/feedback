@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{#
+  Layout for participants: mobile-first, narrow, centered.
+  Blocks: title, head, content, footer (extra footer text).
+#}
+{% from "components/chrome.html" import language_switcher, theme_switcher with context %}
+{% block body_class %}layout-public{% endblock %}
+{% block body %}
+<header class="public-header">
+  <a class="brand" href="/">{{ app_name }}</a>
+  <div class="header-controls">
+    {{ language_switcher(request) }}
+    {{ theme_switcher() }}
+  </div>
+</header>
+<main id="main" class="public-main">
+  {% block content %}{% endblock %}
+</main>
+<footer class="public-footer">
+  {% block footer %}{% endblock %}
+</footer>
+{% endblock %}

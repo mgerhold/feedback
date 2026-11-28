@@ -1,6 +1,8 @@
-{% extends "base.html" %}
+{% extends "public/layout.html" %}
+{% from "components/ui.html" import empty_state, link_button %}
 {% block title %}{{ _("Page not found") }} · {{ app_name }}{% endblock %}
 {% block content %}
-<h1>{{ _("Page not found") }}</h1>
-<p>{{ _("The page you are looking for does not exist or is no longer available.") }}</p>
+{% call empty_state(_("Page not found"), _("The page you are looking for does not exist or is no longer available."), icon_name="search", heading_level=1) %}
+  {{ link_button(_("Back to start page"), "/", kind="secondary") }}
+{% endcall %}
 {% endblock %}
