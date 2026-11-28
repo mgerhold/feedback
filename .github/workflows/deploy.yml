@@ -79,6 +79,8 @@ jobs:
 
       - run: just test
 
+      - run: just i18n-check
+
       - run: just nginx-check
 
   build:

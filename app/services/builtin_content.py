@@ -15,7 +15,6 @@ one that an update added, and it is inserted on the next start.
 import logging
 from typing import Final
 from typing import Optional
-from typing import cast
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -44,18 +43,18 @@ QUESTION_VERSION = 1
 type _Question = tuple[QuestionType, JsonObject]
 
 
-def _t(en: str, de: str) -> dict[str, str]:
+def _t(en: str, de: str) -> JsonObject:
     return {"en": en, "de": de}
 
 
 def _rating(
-    text: dict[str, str],
-    low: dict[str, str],
-    high: dict[str, str],
+    text: JsonObject,
+    low: JsonObject,
+    high: JsonObject,
     *,
     overall: bool = False,
 ) -> _Question:
-    config: dict[str, object] = {
+    config: JsonObject = {
         "text": text,
         "required": overall,
         "scale": {"min": 1, "max": 5, "min_label": low, "max_label": high},
@@ -64,24 +63,24 @@ def _rating(
     }
     if overall:
         config["is_overall_satisfaction"] = True
-    return QuestionType.RATING_SCALE, cast(JsonObject, config)
+    return QuestionType.RATING_SCALE, config
 
 
-def _bipolar(text: dict[str, str], labels: list[tuple[str, dict[str, str]]]) -> _Question:
-    config: dict[str, object] = {
+def _bipolar(text: JsonObject, labels: list[tuple[str, JsonObject]]) -> _Question:
+    config: JsonObject = {
         "text": text,
         "required": False,
         "options": [{"id": option_id, "label": label} for option_id, label in labels],
         "allow_comment": True,
     }
-    return QuestionType.BIPOLAR_SCALE, cast(JsonObject, config)
+    return QuestionType.BIPOLAR_SCALE, config
 
 
-def _free_text(text: dict[str, str], description: Optional[dict[str, str]] = None) -> _Question:
-    config: dict[str, object] = {"text": text, "required": False, "multiline": True, "max_length": 2000}
+def _free_text(text: JsonObject, description: Optional[JsonObject] = None) -> _Question:
+    config: JsonObject = {"text": text, "required": False, "multiline": True, "max_length": 2000}
     if description:
         config["description"] = description
-    return QuestionType.FREE_TEXT, cast(JsonObject, config)
+    return QuestionType.FREE_TEXT, config
 
 
 _POOR = _t("Poor", "Schlecht")
@@ -192,24 +191,21 @@ _QUESTIONS: dict[str, _Question] = {
     ),
     "recommendation": (
         QuestionType.RATING_SCALE,
-        cast(
-            JsonObject,
-            {
-                "text": _t(
-                    "How likely are you to recommend this training to colleagues?",
-                    "Wie wahrscheinlich ist es, dass Sie die Schulung Kolleginnen und Kollegen weiterempfehlen?",
-                ),
-                "required": False,
-                "scale": {
-                    "min": 0,
-                    "max": 10,
-                    "min_label": _t("Not likely at all", "Überhaupt nicht wahrscheinlich"),
-                    "max_label": _t("Extremely likely", "Äußerst wahrscheinlich"),
-                },
-                "allow_not_applicable": False,
-                "allow_comment": False,
+        {
+            "text": _t(
+                "How likely are you to recommend this training to colleagues?",
+                "Wie wahrscheinlich ist es, dass Sie die Schulung Kolleginnen und Kollegen weiterempfehlen?",
+            ),
+            "required": False,
+            "scale": {
+                "min": 0,
+                "max": 10,
+                "min_label": _t("Not likely at all", "Überhaupt nicht wahrscheinlich"),
+                "max_label": _t("Extremely likely", "Äußerst wahrscheinlich"),
             },
-        ),
+            "allow_not_applicable": False,
+            "allow_comment": False,
+        },
     ),
     "useful_topics": _free_text(
         _t("Which topics were particularly useful to you?", "Welche Themen waren für Sie besonders nützlich?"),
@@ -232,7 +228,7 @@ _QUESTIONS: dict[str, _Question] = {
     ),
 }
 
-_STRUCTURE: list[tuple[dict[str, str], list[str]]] = [
+_STRUCTURE: list[tuple[JsonObject, list[str]]] = [
     (_t("Overall impression", "Gesamteindruck"), ["overall_satisfaction", "recommendation"]),
     (
         _t("Trainer", "Trainerin bzw. Trainer"),

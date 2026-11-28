@@ -15,7 +15,7 @@ from dataclasses import field
 from typing import Annotated
 from typing import Final
 from typing import Optional
-from typing import cast
+from typing import final
 
 from fastapi import APIRouter
 from fastapi import Depends
@@ -78,6 +78,7 @@ _SECTION = "section"
 _INFORMATION = "information"
 
 
+@final
 @dataclass(frozen=True)
 class BuilderTarget:
     """What the builder needs to know about one container.
@@ -423,15 +424,20 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
         element_id: ElementId,
         data: FormDep,
     ) -> Response:
-        direction: Final[object] = data.get("direction")
-        if direction not in {"up", "down"}:
+        raw_direction: Final[object] = data.get("direction")
+        direction: Direction
+        if raw_direction == "up":
+            direction = "up"
+        elif raw_direction == "down":
+            direction = "down"
+        else:
             raise HTTPException(status.HTTP_400_BAD_REQUEST)
         try:
             _saved = update_elements(
                 session,
                 clock,
                 target.container,
-                lambda elements: move_element(elements, element_id, cast(Direction, direction)),
+                lambda elements: move_element(elements, element_id, direction),
             )
         except ElementNotFound:
             return stale(request, settings, target)

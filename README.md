@@ -178,6 +178,7 @@ session secret. Every setting is documented in that file.
 | `just i18n-extract` | Extract texts into `app/locales/messages.pot` |
 | `just i18n-update` | Update the `de` and `en` catalogs |
 | `just i18n-check` | Fail if catalogs miss texts or German translations |
+| `just nginx-check` | Check the Nginx configuration with `nginx -t` (needs Docker) |
 | `just init-ci` | Install locked dependencies in CI |
 
 ## Dependencies
@@ -265,7 +266,8 @@ Both services have health checks (`/healthz`).
 Every push to `main` is checked, built into an image tagged with the commit
 SHA, pushed to GHCR, and deployed over SSH to exactly that commit. The
 server runs a fixed, restricted script that takes a backup, runs the
-migrations, and starts the stack. The database is never reset or seeded.
+migrations, and starts the stack. The database is never reset; at startup
+only missing built-in templates are added and nothing is overwritten.
 Markdown-only pushes do not deploy.
 
 A first job checks that the deploy secrets exist. Until the server is set up
@@ -385,7 +387,14 @@ deployment. It creates a verified, checksummed `.tar.zst` archive, removes
 archives older than `BACKUP_KEEP_DAYS` (14), and can copy them off-site with
 rclone. `ops/restore.sh` replaces the live database from an archive (it
 requires `--yes-replace-the-database`), makes a safety backup first, and
-migrates an older backup to the current schema. See
+migrates an older backup to the current schema:
+
+```sh
+ops/restore.sh --deploy-dir /opt/feedback --archive <file> \
+  --yes-replace-the-database
+```
+
+See
 [ops/backup-restore.md](ops/backup-restore.md) for installation, settings,
 and the restore procedure.
 
@@ -405,11 +414,14 @@ go back, see “Rolling back” in
 - Stored with a submission: the answers, the event, the submission time, and
   a random submission id from the browser. Not stored: IP address, user
   agent, or the public token.
-- Logs do not contain client addresses, user agents, or public tokens. The
-  client address is kept in memory only, for rate limiting.
+- Application logs do not contain client addresses, user agents, or public
+  tokens. The client address is kept in memory only, for rate limiting.
+  Short-lived technical Nginx error logs may contain the client address and
+  request line when the app is unavailable.
 - No analytics, trackers, third-party cookies, or external frontend
   services. Cookies: language, CSRF, flash messages, and for
-  administrators the session. Local storage: the submission id per event
+  administrators the session and `login_device` (180 days, login
+  protection). Local storage: the submission id per event
   and the color theme.
 - Public pages send `X-Robots-Tag` and `no-store`.
 - Anonymity is not guaranteed: participants can write identifying details

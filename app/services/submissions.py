@@ -169,6 +169,7 @@ def _clean_text(value: str) -> str:
     return "".join(character for character in normalized if _is_kept(character)).strip()
 
 
+@final
 class _Reader:
     """Reads the answers of one form, collecting values for refilling and the errors."""
 
