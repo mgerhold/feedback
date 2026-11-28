@@ -1,6 +1,66 @@
 {% extends "admin/layout.html" %}
+{% from "components/ui.html" import page_header, card, data_table, status_badge, empty_state, link_button %}
 {% block title %}{{ _("Administration") }} · {{ app_name }}{% endblock %}
 {% block content %}
-<h1>{{ _("Administration") }}</h1>
-<p>{{ _("Signed in as %(username)s.", username=admin.username) }}</p>
+{% call page_header(_("Dashboard"), _("Signed in as %(username)s.", username=admin.username)) %}
+  {{ link_button(_("New event"), "/admin/events/new") }}
+{% endcall %}
+{% if dashboard.total_events == 0 %}
+  {% call empty_state(_("Welcome"), _("Create your first training event to start collecting feedback. You can start from a question template.")) %}
+    {{ link_button(_("New event"), "/admin/events/new") }}
+  {% endcall %}
+{% else %}
+<div class="stat-grid">
+  <div class="stat-tile"><span class="stat-value">{{ dashboard.total_events | number }}</span><span class="stat-label">{{ _("Training events") }}</span></div>
+  <div class="stat-tile"><span class="stat-value">{{ dashboard.published_events | number }}</span><span class="stat-label">{{ _("Published events") }}</span></div>
+  <div class="stat-tile"><span class="stat-value">{{ dashboard.total_submissions | number }}</span><span class="stat-label">{{ _("Feedback submissions") }}</span></div>
+  <div class="stat-tile"><span class="stat-value">{{ dashboard.recent_submissions | number }}</span><span class="stat-label">{{ _("Submissions in the last 7 days") }}</span></div>
+</div>
+<div class="dashboard-columns">
+  {% call card(_("Recent feedback activity")) %}
+    {% if dashboard.activity %}
+      {% call data_table([_("Event"), _("Last 7 days"), _("Latest submission")], _("Recent feedback activity")) %}
+        {% for row in dashboard.activity %}
+          <tr>
+            <td><a href="/admin/events/{{ row.event.id }}">{{ row.event.title }}</a></td>
+            <td class="numeric">{{ row.recent_responses | number }}</td>
+            <td>{{ row.latest_submission_at | datetime }}</td>
+          </tr>
+        {% endfor %}
+      {% endcall %}
+    {% else %}
+      <p class="text-muted">{{ _("No feedback was submitted in the last 7 days.") }}</p>
+    {% endif %}
+  {% endcall %}
+  {% call card(_("Events awaiting feedback")) %}
+    {% if dashboard.awaiting %}
+      {% call data_table([_("Event"), _("Responses"), _("Expected"), _("Response rate")], _("Events awaiting feedback")) %}
+        {% for row in dashboard.awaiting %}
+          <tr>
+            <td><a href="/admin/events/{{ row.event.id }}">{{ row.event.title }}</a></td>
+            <td class="numeric">{{ row.responses | number }}</td>
+            <td class="numeric">{% if row.event.expected_participants %}{{ row.event.expected_participants | number }}{% else %}<span class="text-muted">–</span>{% endif %}</td>
+            <td class="numeric">{% if row.response_rate is not none %}{{ row.response_rate | percent }}{% else %}<span class="text-muted">–</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      {% endcall %}
+    {% else %}
+      <p class="text-muted">{{ _("No published event is waiting for feedback.") }}</p>
+    {% endif %}
+  {% endcall %}
+</div>
+{% call card(_("Recent events")) %}
+  {% call data_table([_("Title"), _("Status"), _("Responses"), _("Updated")], _("Recent events")) %}
+    {% for row in dashboard.recent_events %}
+      <tr>
+        <td><a href="/admin/events/{{ row.event.id }}">{{ row.event.title }}</a></td>
+        <td>{{ status_badge(row.event.status.value) }}</td>
+        <td class="numeric">{{ row.responses | number }}</td>
+        <td>{{ row.event.updated_at | datetime }}</td>
+      </tr>
+    {% endfor %}
+  {% endcall %}
+  <p><a href="/admin/events">{{ _("All events") }}</a></p>
+{% endcall %}
+{% endif %}
 {% endblock %}
