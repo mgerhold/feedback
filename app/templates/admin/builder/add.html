@@ -13,35 +13,44 @@
   {{ link_button(_("Back to the builder"), target.path, "secondary") }}
 {% endcall %}
 {% call card(_("Add a question from the library")) %}
+  <p class="save-status" data-save-status>
+    <span data-save-time>{% if target.updated_at %}{{ _("Last saved: %(time)s", time=target.updated_at | datetime) }}{% endif %}</span>
+  </p>
   <form method="get" action="{{ target.path }}/add" class="filter-form" role="search" data-picker-filter>
     {{ text_field("q", "q", _("Search"), search, autocomplete="off") }}
     {{ select_field("type", "type", _("Type"), type_choices, selected_type, placeholder=_("All types")) }}
     <div class="filter-actions" data-picker-filter-button>{{ button(_("Filter"), "secondary") }}</div>
   </form>
   {% if rows %}
-    <form method="post" action="{{ target.path }}/add/library" id="add-selected" class="picker-bulk">
+    <form method="post" action="{{ target.path }}/add/library" id="add-selected" class="picker-bulk" data-picker-add>
       {{ csrf_input() }}
       <input type="hidden" name="q" value="{{ search }}">
       <input type="hidden" name="type" value="{{ selected_type }}">
       <p class="picker-hint">{{ _("Tick several questions to add them in one step, in the order of the list.") }}</p>
       {{ button(_("Add selected (%(count)s)", count=0), "primary", attrs={"data-label-template": _("Add selected (%(count)s)", count="__COUNT__"), "data-bulk-submit": "true"}) }}
+      <p class="picker-row-status" data-row-status hidden></p>
     </form>
-    <ul class="picker-list" aria-label="{{ _('Question library') }}" data-picker-list>
+    <p class="visually-hidden" role="status" aria-live="polite" data-picker-live></p>
+    <ul class="picker-list" aria-label="{{ _('Question library') }}" data-picker-list
+        data-text-added="{{ _('Already in this questionnaire') }}" data-text-add-again="{{ _('Add again') }}"
+        data-text-saving="{{ _('Saving…') }}" data-text-last-saved="{{ _('Last saved: %(time)s', time='__TIME__') }}"
+        data-text-error="{{ _('The question could not be added. Reload the page and try again.') }}">
       {% for template, text, shown in rows %}
-        <li class="picker-row" data-picker-row data-type="{{ template.type.value }}" data-search="{{ search_text(template) }}"{% if not shown %} hidden{% endif %}>
+        <li class="picker-row" id="lib-{{ template.key }}" data-picker-row data-type="{{ template.type.value }}" data-search="{{ search_text(template) }}"{% if not shown %} hidden{% endif %}>
           <input type="checkbox" form="add-selected" name="key" value="{{ template.key }}" id="pick-{{ template.key }}" aria-label="{{ _('Select: %(text)s', text=text) }}">
           <label for="pick-{{ template.key }}" class="picker-text">
             {{ text }}
             <span class="element-kind">{{ type_label(template.type) }} · {{ template.key }} v{{ template.version }}
               {%- if template.key in added_keys %} · <strong class="added-mark">{{ _("Already in this questionnaire") }}</strong>{% endif %}</span>
           </label>
-          <form method="post" action="{{ target.path }}/add/library">
+          <form method="post" action="{{ target.path }}/add/library" data-picker-add>
             {{ csrf_input() }}
             <input type="hidden" name="key" value="{{ template.key }}">
             <input type="hidden" name="q" value="{{ search }}">
             <input type="hidden" name="type" value="{{ selected_type }}">
             {{ button(_("Add again") if template.key in added_keys else _("Add"), "secondary", size="sm", attrs={"aria-label": _("Add to the questionnaire: %(text)s", text=text)}) }}
           </form>
+          <p class="picker-row-status" data-row-status hidden></p>
         </li>
       {% endfor %}
     </ul>

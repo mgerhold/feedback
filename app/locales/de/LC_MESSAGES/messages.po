@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Training Feedback\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 21:50+0100\n"
+"POT-Creation-Date: 2026-11-28 22:17+0100\n"
 "PO-Revision-Date: 2026-11-28 16:06+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -145,6 +145,9 @@ msgstr "Zurück zum Editor"
 
 msgid "Select at least one question."
 msgstr "Wählen Sie mindestens eine Frage aus."
+
+msgid "That question does not exist any more."
+msgstr "Diese Frage gibt es nicht mehr."
 
 #, python-format
 msgid "%(count)d question was added and saved."
@@ -778,6 +781,10 @@ msgstr "Element hinzufügen"
 msgid "Add a question from the library"
 msgstr "Frage aus der Fragenbibliothek hinzufügen"
 
+#, python-format
+msgid "Last saved: %(time)s"
+msgstr "Zuletzt gespeichert: %(time)s"
+
 msgid "Search"
 msgstr "Suchen"
 
@@ -799,15 +806,23 @@ msgstr ""
 msgid "Add selected (%(count)s)"
 msgstr "Ausgewählte hinzufügen (%(count)s)"
 
-#, python-format
-msgid "Select: %(text)s"
-msgstr "Auswählen: %(text)s"
-
 msgid "Already in this questionnaire"
 msgstr "Bereits im Fragebogen enthalten"
 
 msgid "Add again"
 msgstr "Erneut hinzufügen"
+
+msgid "Saving…"
+msgstr "Speichern …"
+
+msgid "The question could not be added. Reload the page and try again."
+msgstr ""
+"Die Frage konnte nicht hinzugefügt werden. Laden Sie die Seite neu und "
+"versuchen Sie es erneut."
+
+#, python-format
+msgid "Select: %(text)s"
+msgstr "Auswählen: %(text)s"
 
 msgid "Add"
 msgstr "Hinzufügen"
@@ -847,15 +862,8 @@ msgstr "Vorschau"
 msgid "All changes are saved automatically."
 msgstr "Alle Änderungen werden automatisch gespeichert."
 
-#, python-format
-msgid "Last saved: %(time)s"
-msgstr "Zuletzt gespeichert: %(time)s"
-
 msgid "Elements"
 msgstr "Elemente"
-
-msgid "Saving…"
-msgstr "Speichern …"
 
 msgid "Saved."
 msgstr "Gespeichert."
