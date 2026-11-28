@@ -1,0 +1,92 @@
+"""The FastAPI application: its lifespan, middleware, routes, and error pages."""
+
+import logging
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Final
+from typing import Optional
+
+from fastapi import FastAPI
+from fastapi import Request
+from fastapi import status
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.clock import Clock
+from app.clock import SystemClock
+from app.config import Settings
+from app.config import get_settings
+from app.context import AppContext
+from app.context import app_context
+from app.database import create_database_engine
+from app.database import create_session_factory
+from app.database import ensure_database_is_migrated
+from app.routers import health
+from app.routers import home
+from app.services.localization import LanguageMiddleware
+from app.templating import create_templates
+from app.templating import render
+
+STATIC_DIR: Final = Path(__file__).resolve().parent / "static"
+
+_LOGGER: Final = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    """Check the database before serving, and release it on shutdown.
+
+    Background tasks such as the notification scheduler start here, too.
+    """
+    context: Final = app_context(app)
+    ensure_database_is_migrated(context.engine, context.settings.database_path)
+    _LOGGER.info("%s started", context.settings.app_name)
+    try:
+        yield
+    finally:
+        context.engine.dispose()
+
+
+async def _http_error_page(request: Request, exc: Exception) -> HTMLResponse:
+    """Show an error page for 404 and the other HTTP errors that routes raise."""
+    status_code: Final = exc.status_code if isinstance(exc, StarletteHTTPException) else 500
+    headers: Final = exc.headers if isinstance(exc, StarletteHTTPException) else None
+    template: Final = "errors/404.html" if status_code == status.HTTP_404_NOT_FOUND else "errors/error.html"
+    response: Final = render(request, template, {"status_code": status_code}, status_code=status_code)
+    if headers:
+        response.headers.update(headers)
+    return response
+
+
+async def _internal_error_page(request: Request, exc: Exception) -> HTMLResponse:
+    """Show a generic error page for unexpected errors. Starlette logs the exception itself."""
+    return render(request, "errors/500.html", status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = None) -> FastAPI:
+    """Create the application. Tests pass their own settings and clock."""
+    settings = settings or get_settings()
+    logging.basicConfig(format="%(levelname)s:  %(name)s: %(message)s")
+    logging.getLogger("app").setLevel(settings.log_level)
+
+    engine: Final = create_database_engine(settings.database_path)
+    app: Final = FastAPI(title=settings.app_name, lifespan=_lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.context = AppContext(
+        settings=settings,
+        engine=engine,
+        session_factory=create_session_factory(engine),
+        templates=create_templates(settings),
+        clock=clock or SystemClock(),
+    )
+    app.add_middleware(LanguageMiddleware, default_language=settings.default_language)
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    app.include_router(health.ROUTER)
+    app.include_router(home.ROUTER)
+    app.add_exception_handler(StarletteHTTPException, _http_error_page)
+    app.add_exception_handler(Exception, _internal_error_page)
+    return app
+
+
+APP: Final = create_app()

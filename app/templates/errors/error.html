@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Error %(status_code)s", status_code=status_code) }} · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>{{ _("Error %(status_code)s", status_code=status_code) }}</h1>
+<p>{{ _("The request could not be completed.") }}</p>
+{% endblock %}

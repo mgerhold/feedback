@@ -1,14 +1,20 @@
+import subprocess  # noqa: S404 (runs the Babel extractor)
+import sys
 from datetime import UTC
 from datetime import date
 from datetime import datetime
+from pathlib import Path
 from typing import Final
 from zoneinfo import ZoneInfo
 
 import pytest
+from babel.messages.pofile import read_po
 from jinja2 import Environment
 
+from app.config import SUPPORTED_LANGUAGES
 from app.config import Language
 from app.errors import NaiveDatetime
+from app.services.localization import LOCALES_DIR
 from app.services.localization import current_language
 from app.services.localization import format_date
 from app.services.localization import format_datetime
@@ -27,6 +33,7 @@ from app.services.localization import pick_localized
 from app.services.localization import resolve_language
 from app.services.localization import use_language
 
+_PROJECT_ROOT: Final = Path(__file__).resolve().parent.parent
 _BERLIN: Final = ZoneInfo("Europe/Berlin")
 _MOMENT: Final = datetime(2026, 11, 28, 23, 30, tzinfo=UTC)
 
@@ -96,6 +103,44 @@ def test_missing_translation_falls_back_to_english() -> None:
         assert ngettext("one answer", "%(num)d answers", 2) == "%(num)d answers"
         assert pgettext("button", "Save") == "Save"
         assert npgettext("results", "one answer", "%(num)d answers", 3) == "%(num)d answers"
+
+
+@pytest.mark.parametrize("language", SUPPORTED_LANGUAGES)
+def test_catalogs_cover_all_source_texts(language: Language, tmp_path: Path) -> None:
+    """Every extracted text is in each catalog, and the German one translates all of them."""
+    template: Final = tmp_path / "messages.pot"
+    _ = subprocess.run(  # noqa: S603 (fixed arguments)
+        [
+            sys.executable,
+            "-m",
+            "babel.messages.frontend",
+            "--quiet",
+            "extract",
+            f"--mapping-file={_PROJECT_ROOT / 'babel.cfg'}",
+            f"--output-file={template}",
+            str(_PROJECT_ROOT),
+        ],
+        check=True,
+        cwd=_PROJECT_ROOT,
+    )
+    with template.open("rb") as template_file:
+        source_ids: Final = {
+            message.id if isinstance(message.id, str) else message.id[0]
+            for message in read_po(template_file)
+            if message.id
+        }
+    with (LOCALES_DIR / language / "LC_MESSAGES" / "messages.po").open("rb") as po_file:
+        catalog: Final = read_po(po_file)
+    catalog_ids: Final = {
+        message.id if isinstance(message.id, str) else message.id[0] for message in catalog if message.id
+    }
+    assert source_ids
+    assert source_ids <= catalog_ids, "run `just i18n-update`"
+    if language == "de":
+        untranslated: Final = [
+            message.id for message in catalog if message.id and (not message.string or message.fuzzy)
+        ]
+        assert untranslated == []
 
 
 def test_pick_localized_falls_back_to_the_other_variant() -> None:
