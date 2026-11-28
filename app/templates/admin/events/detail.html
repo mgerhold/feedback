@@ -15,14 +15,13 @@
     event_notifications  notification settings of the event
   The blocks are empty until then, so the page never shows links to missing features.
 #}
-{% from "components/ui.html" import page_header, button, link_button, card, alert, status_badge, select_field, text_field, textarea_field %}
+{% from "components/ui.html" import page_header, icon, action_button, button, link_button, card, alert, status_badge, select_field, text_field, textarea_field %}
 {% block title %}{{ event.title }} · {{ app_name }}{% endblock %}
 {% block admin_head %}<script src="{{ url_for('static', path='js/copy.js').path }}" defer></script>{% endblock %}
 {% block content %}
 {% set path = "/admin/events/" ~ event.id %}
 {% call page_header(event.title, event.customer_name) %}
   {{ status_badge(event.status.value) }}
-  {{ link_button(_("Edit details"), path ~ "/edit", "secondary") }}
   <form class="inline-form" method="post" action="{{ path }}/duplicate">
     {{ csrf_input() }}
     {{ button(_("Duplicate"), "secondary") }}
@@ -30,28 +29,49 @@
   {{ link_button(_("Delete"), path ~ "/delete", "ghost") }}
 {% endcall %}
 
+<nav class="action-bar" aria-label="{{ _('Main actions') }}">
+  {% if event.status.value == "draft" %}
+    {{ action_button(_("Edit questionnaire"), path ~ "/questionnaire", "edit", "primary") }}
+    {{ action_button(_("Preview"), path ~ "/questionnaire/preview", "eye") }}
+    {{ action_button(_("Edit details"), path ~ "/edit", "file") }}
+    {{ action_button(_("Publish…"), path ~ "/publish", "rocket") }}
+  {% else %}
+    {{ action_button(_("View feedback (%(count)d)", count=responses), path ~ "/analytics", "chart", "primary") }}
+    {{ action_button(_("Responses"), path ~ "/submissions", "responses") }}
+    {{ action_button(_("Share / QR code"), "#sharing", "qr") }}
+    <details class="action-menu">
+      <summary class="action-button action-button-secondary">{{ icon("download") }}<span class="action-button-text"><span class="action-button-label">{{ _("Export") }}</span></span></summary>
+      <div class="action-menu-items">
+        <a class="button button-secondary" href="{{ url_for('export_event_csv', event_id=event.id).path }}" download>{{ _("Export CSV") }}</a>
+        <a class="button button-secondary" href="{{ url_for('export_event_json', event_id=event.id).path }}" download>{{ _("Export JSON") }}</a>
+      </div>
+    </details>
+    {{ action_button(_("Edit details"), path ~ "/edit", "file") }}
+    {% if event.status.value == "published" %}
+      <form method="post" action="{{ path }}/close" class="action-form">
+        {{ csrf_input() }}
+        <button type="submit" class="action-button action-button-secondary">{{ icon("lock") }}<span class="action-button-text"><span class="action-button-label">{{ _("Close feedback") }}</span></span></button>
+      </form>
+    {% else %}
+      <form method="post" action="{{ path }}/reopen" class="action-form">
+        {{ csrf_input() }}
+        <button type="submit" class="action-button action-button-secondary">{{ icon("unlock") }}<span class="action-button-text"><span class="action-button-label">{{ _("Reopen") }}</span></span></button>
+      </form>
+    {% endif %}
+  {% endif %}
+</nav>
+
 {% call card(_("Status")) %}
   {% if event.status.value == "draft" %}
     <p>{{ _("This event is a draft. Participants cannot give feedback yet. Edit the questionnaire, preview it, and publish the event when it is ready.") }}</p>
-    <div class="form-actions">
-      {{ link_button(_("Publish…"), path ~ "/publish") }}
-    </div>
   {% elif event.status.value == "published" %}
     <p>{{ _("Published on %(date)s. Participants can give feedback.", date=event.published_at | datetime) }}</p>
-    <form method="post" action="{{ path }}/close" class="form-actions">
-      {{ csrf_input() }}
-      {{ button(_("Close feedback"), "secondary") }}
-    </form>
   {% else %}
     <p>{{ _("Closed on %(date)s. New feedback is not accepted; collected feedback stays available.", date=event.closed_at | datetime) }}</p>
-    <form method="post" action="{{ path }}/reopen" class="form-actions">
-      {{ csrf_input() }}
-      {{ button(_("Reopen"), "secondary") }}
-    </form>
   {% endif %}
 {% endcall %}
 
-{% call card(_("Public link")) %}
+{% call card(_("Public link"), id="sharing") %}
   {% if public_url %}
     <div class="copy-row">
       <input class="input" id="public-url" type="text" value="{{ public_url }}" readonly aria-label="{{ _('Public link') }}">
@@ -78,10 +98,6 @@
 {% call card(_("Questionnaire")) %}
   {% if event.status.value == "draft" %}
     <p>{{ ngettext("The draft has %(count)d element.", "The draft has %(count)d elements.", event.draft_questionnaire.get("elements", []) | length, count=event.draft_questionnaire.get("elements", []) | length) }}</p>
-    <div class="form-actions">
-      {{ link_button(_("Edit questionnaire"), path ~ "/questionnaire") }}
-      {{ link_button(_("Preview"), path ~ "/questionnaire/preview", "secondary") }}
-    </div>
   {% else %}
     <p>{{ ngettext("The published questionnaire has %(count)d question. It cannot be changed.", "The published questionnaire has %(count)d questions. It cannot be changed.", question_count, count=question_count) }}</p>
     <div class="form-actions">
@@ -93,31 +109,20 @@
 {% call card(_("Responses")) %}
   <p>{{ ngettext("%(count)d response", "%(count)d responses", responses, count=responses) }}
     {%- if rate is not none %} · {{ _("Response rate: %(rate)s", rate=rate | percent) }}{% endif %}</p>
+  {% if event.expected_participants %}
+    <p class="field-help">{{ _("Expected participants: %(count)s.", count=event.expected_participants | number) }} <a href="{{ path }}/edit">{{ _("Change the expected participants in Edit details") }}</a></p>
+  {% else %}
+    <p class="field-help">{{ _("Enter the expected participants in Edit details to see the response rate.") }} <a href="{{ path }}/edit">{{ _("Edit details") }}</a></p>
+  {% endif %}
   {% block event_analytics %}
     {% if event.status.value != "draft" %}
-    <p class="field-help">{{ _("Charts and statistics for every question, with a print view that you can save as a PDF.") }}</p>
     <div class="button-row">
-      <a class="button button-primary" href="/admin/events/{{ event.id }}/analytics">{{ _("Analytics") }}</a>
       <a class="button button-secondary" href="/admin/events/{{ event.id }}/analytics/print">{{ _("Print view") }}</a>
     </div>
     {% endif %}
   {% endblock %}
-  {% block event_submissions %}
-    {% if event.status.value != "draft" %}
-    <p class="field-help">{{ _("Read every anonymous response in full, one by one.") }}</p>
-    <div class="button-row">
-      <a class="button button-secondary" href="/admin/events/{{ event.id }}/submissions">{{ _("Individual submissions") }}</a>
-    </div>
-    {% endif %}
-  {% endblock %}
-  {% block event_exports %}
-    {% if event.status.value != "draft" %}
-    <div class="button-row">
-      <a class="button button-secondary" href="{{ url_for('export_event_csv', event_id=event.id).path }}" download>{{ _("Export CSV") }}</a>
-      <a class="button button-secondary" href="{{ url_for('export_event_json', event_id=event.id).path }}" download>{{ _("Export JSON") }}</a>
-    </div>
-    {% endif %}
-  {% endblock %}
+  {% block event_submissions %}{% endblock %}
+  {% block event_exports %}{% endblock %}
 {% endcall %}
 
 {% block event_notifications %}

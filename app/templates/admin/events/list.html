@@ -1,5 +1,5 @@
 {% extends "admin/layout.html" %}
-{% from "components/ui.html" import page_header, data_table, text_field, select_field, button, link_button, empty_state, status_badge %}
+{% from "components/ui.html" import page_header, icon, data_table, text_field, select_field, button, link_button, empty_state, status_badge %}
 {% block title %}{{ _("Training events") }} · {{ app_name }}{% endblock %}
 {% block content %}
 {% call page_header(_("Training events"), _("Each event collects feedback with its own questionnaire and public link.")) %}
@@ -11,7 +11,7 @@
   <div class="filter-actions">{{ button(_("Filter"), "secondary") }}</div>
 </form>
 {% if rows %}
-  {% call data_table([_("Title"), _("Date"), _("Status"), _("Responses"), _("Expected"), _("Response rate")], _("Training events"), numeric=[3, 4, 5]) %}
+  {% call data_table([_("Title"), _("Date"), _("Status"), _("Responses"), _("Expected"), _("Response rate"), _("Results")], _("Training events"), numeric=[3, 4, 5]) %}
     {% for row in rows %}
       {% set event = row.event %}
       <tr>
@@ -25,6 +25,7 @@
         <td class="numeric">{{ row.responses | number }}</td>
         <td class="numeric">{% if event.expected_participants %}{{ event.expected_participants | number }}{% else %}<span class="text-muted">–</span>{% endif %}</td>
         <td class="numeric">{% if row.response_rate is not none %}{{ row.response_rate | percent }}{% else %}<span class="text-muted">–</span>{% endif %}</td>
+        <td>{% if row.responses and event.status.value != "draft" %}<a class="button button-primary button-sm" href="/admin/events/{{ event.id }}/analytics">{{ icon("chart", "sm") }}{{ _("Results") }}<span class="visually-hidden"> {{ event.title }}</span></a>{% else %}<span class="text-muted">–</span>{% endif %}</td>
       </tr>
     {% endfor %}
   {% endcall %}

@@ -1,6 +1,7 @@
 {% extends "admin/layout.html" %}
-{% from "components/ui.html" import page_header, card, data_table, status_badge, empty_state, link_button %}
+{% from "components/ui.html" import page_header, icon, card, data_table, status_badge, empty_state, link_button %}
 {% block title %}{{ _("Administration") }} · {{ app_name }}{% endblock %}
+{% macro results_link(event) %}<a class="button button-secondary button-sm" href="/admin/events/{{ event.id }}/analytics">{{ icon("chart", "sm") }}{{ _("Results") }}<span class="visually-hidden"> {{ event.title }}</span></a>{% endmacro %}
 {% block content %}
 {% call page_header(_("Dashboard"), _("Signed in as %(username)s.", username=admin.username)) %}
   {{ link_button(_("New event"), "/admin/events/new") }}
@@ -22,7 +23,7 @@
       {% call data_table([_("Event"), _("Last 7 days"), _("Latest submission")], _("Recent feedback activity"), numeric=[1]) %}
         {% for row in dashboard.activity %}
           <tr>
-            <td><a href="/admin/events/{{ row.event.id }}">{{ row.event.title }}</a></td>
+            <td><a href="/admin/events/{{ row.event.id }}">{{ row.event.title }}</a><br>{{ results_link(row.event) }}</td>
             <td class="numeric">{{ row.recent_responses | number }}</td>
             <td>{{ row.latest_submission_at | datetime }}</td>
           </tr>
@@ -53,7 +54,7 @@
   {% call data_table([_("Title"), _("Status"), _("Responses"), _("Updated")], _("Recent events"), numeric=[2]) %}
     {% for row in dashboard.recent_events %}
       <tr>
-        <td><a href="/admin/events/{{ row.event.id }}">{{ row.event.title }}</a></td>
+        <td><a href="/admin/events/{{ row.event.id }}">{{ row.event.title }}</a>{% if row.responses and row.event.status.value != "draft" %}<br>{{ results_link(row.event) }}{% endif %}</td>
         <td>{{ status_badge(row.event.status.value) }}</td>
         <td class="numeric">{{ row.responses | number }}</td>
         <td>{{ row.event.updated_at | datetime }}</td>

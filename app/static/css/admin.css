@@ -99,3 +99,33 @@
   gap: var(--space-4);
   margin-bottom: var(--space-4);
 }
+
+/* Main actions at the top of the event page: large buttons with an icon and text. */
+.action-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--space-3, 0.75rem); margin-bottom: var(--space-5, 1.5rem); }
+.action-form { display: contents; }
+.action-button {
+  display: flex; align-items: center; gap: var(--space-3, 0.75rem);
+  min-height: 3.5rem; padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
+  border: 1px solid var(--border-strong); border-radius: var(--radius);
+  background: var(--surface); color: var(--text);
+  font: inherit; font-weight: 600; line-height: 1.25; text-align: left; text-decoration: none; cursor: pointer;
+  list-style: none;
+}
+.action-button::-webkit-details-marker { display: none; }
+.action-button:hover { background: var(--surface-muted); color: var(--text); }
+.action-button .icon { width: 1.5rem; height: 1.5rem; }
+.action-button-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
+.action-button-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--accent-contrast); }
+.action-button-text { display: flex; flex-direction: column; }
+.action-button-detail { font-size: 0.8125rem; font-weight: 400; opacity: 0.85; }
+.action-form .action-button { width: 100%; }
+.action-menu { position: relative; }
+.action-menu > summary { height: 100%; }
+.action-menu-items { display: flex; flex-direction: column; gap: var(--space-2, 0.5rem); margin-top: var(--space-2, 0.5rem); }
+@media (min-width: 64rem) {
+  .action-bar { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+  .action-menu-items { position: absolute; z-index: 5; left: 0; right: 0; padding: var(--space-2, 0.5rem); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow, 0 4px 12px rgb(0 0 0 / 0.15)); }
+}
+@media (min-width: 40rem) {
+  .action-bar > .action-button-primary { grid-column: span 2; }
+}

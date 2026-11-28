@@ -5,30 +5,9 @@
   Field ids: the help text gets the id "<id>-help", the error message "<id>-error".
 #}
 
-{# Inline SVG icons (24x24, stroke follows the text color). #}
-{% macro icon(name, size="") %}
-<svg class="icon{% if size %} icon-{{ size }}{% endif %}" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-  {% if name == "sun" %}
-    <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
-  {% elif name == "moon" %}
-    <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
-  {% elif name == "contrast" %}
-    <circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/>
-  {% elif name == "search" %}
-    <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>
-  {% elif name == "alert" %}
-    <path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>
-  {% elif name == "info" %}
-    <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
-  {% elif name == "check" %}
-    <circle cx="12" cy="12" r="10"/><path d="M8 12.5l3 3 5-6"/>
-  {% elif name == "inbox" %}
-    <path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.2a2 2 0 0 0-1.7 1.1z"/>
-  {% elif name == "plus" %}
-    <path d="M12 5v14M5 12h14"/>
-  {% endif %}
-</svg>
-{% endmacro %}
+{% from "components/icons.html" import lucide %}
+{# Inline SVG icons (Lucide, see components/icons.html; 24x24, stroke follows the text color). #}
+{% macro icon(name, size="") %}{{ lucide(name, size) }}{% endmacro %}
 
 {# ---------- Buttons ---------- #}
 
@@ -41,6 +20,14 @@
 
 {% macro link_button(label, href, kind="primary", size="") %}
 <a href="{{ href }}" class="button button-{{ kind }}{% if size %} button-{{ size }}{% endif %}">{{ label }}</a>
+{% endmacro %}
+
+{# A large action button with an icon above or beside the text, for the main actions at the top of a page.
+   `detail` is an optional second line (for example a count). #}
+{% macro action_button(label, href, icon_name, kind="secondary", detail=none, download=false) %}
+<a href="{{ href }}" class="action-button action-button-{{ kind }}"{% if download %} download{% endif %}>
+  {{ icon(icon_name) }}<span class="action-button-text"><span class="action-button-label">{{ label }}</span>{% if detail %}<span class="action-button-detail">{{ detail }}</span>{% endif %}</span>
+</a>
 {% endmacro %}
 
 {# ---------- Forms ---------- #}
@@ -117,8 +104,8 @@
 {% endmacro %}
 
 {# Content is the caller. `title` adds a heading of the given level; `padded=false` removes the inner padding. #}
-{% macro card(title=none, heading_level=2, padded=true) %}
-<section class="card{% if not padded %} card-flush{% endif %}">
+{% macro card(title=none, heading_level=2, padded=true, id=none) %}
+<section class="card{% if not padded %} card-flush{% endif %}"{% if id %} id="{{ id }}"{% endif %}>
   {% if title %}<h{{ heading_level }} class="card-title">{{ title }}</h{{ heading_level }}>{% endif %}
   {{ caller() }}
 </section>
