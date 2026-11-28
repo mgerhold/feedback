@@ -122,25 +122,50 @@ is generated and must not be edited or committed.
   Submissions store `answers` as JSON keyed by the snapshot’s element ids,
   and are validated and evaluated only against the snapshot. Database
   triggers make `published_questionnaire` and `public_token` immutable once
-  set (they live in the initial migration). Publishing also writes one
+  set (see Migrations below for all triggers). Publishing also writes one
   `published_questions` row per question (element id, question key and
-  version, library template id, type, position); a trigger makes those rows
-  immutable except that deleting the library question clears
-  `question_template_id`. Metadata stays editable in every status; the slug
+  version, library template id, type, position); triggers make those rows
+  immutable (except that deleting the library question clears
+  `question_template_id`), deletable only with their event, and allow new
+  rows only when they match the snapshot. Metadata stays editable in every status; the slug
   follows the title only while the event is a draft.
 - **Migrations** run in one `BEGIN IMMEDIATE` transaction with foreign keys
   switched off (otherwise a batch-mode table rebuild would cascade-delete
-  rows), and `PRAGMA foreign_key_check` must pass before the commit. A
-  migration that recreates `training_events` (batch mode with a table copy)
-  drops its triggers and must create them again with the same SQL;
-  `test_immutability_triggers_exist` fails otherwise. The trigger
-  `trg_feedback_submissions_event_published` (BEFORE INSERT: only for
-  published events) must likewise be created again by a migration that
-  recreates `feedback_submissions`. Migrations run with
-  `PRAGMA legacy_alter_table = ON`, because renaming the batch copy of
-  `training_events` would otherwise fail on that trigger, which refers to
-  `training_events`. Never add tables with
-  `create_all()`. JSON columns are not change-tracked
+  rows), and `PRAGMA foreign_key_check` must pass before the commit.
+  `legacy_alter_table` stays off, so `op.rename_table` rewrites references
+  in other tables’ foreign keys, triggers, and views. Migrations never
+  import app code. The triggers are not in the model metadata; their
+  current SQL is in `migrations/triggers.py` (each migration that created
+  one keeps its own copy; `test_trigger_sql_matches_the_migrated_schema`
+  checks that both agree, so a migration that changes a trigger updates
+  that module, too). The triggers:
+  - `trg_training_events_published_questionnaire_immutable`,
+    `trg_training_events_public_token_immutable` — snapshot and token
+    cannot change once set;
+  - `trg_published_questions_immutable` (BEFORE UPDATE) — rows cannot
+    change, except that deleting the library question clears
+    `question_template_id`;
+  - `trg_published_questions_not_deletable` (BEFORE DELETE) — rows go only
+    with their event (the cascade runs after the event row is gone);
+  - `trg_published_questions_match_snapshot` (BEFORE INSERT) — a row must
+    match an element (index, id, type) of the event’s published snapshot,
+    so `publish_event()` sets the snapshot before it adds the rows;
+  - `trg_feedback_submissions_event_published` (BEFORE INSERT) — feedback
+    only for published events.
+
+  A batch-mode rebuild of a table (copy, drop, rename) loses the table’s
+  triggers, and the rename fails while a trigger of another table refers to
+  the dropped table. So wrap a rebuild of `training_events` in
+  `with rebuilding_training_events(op):` and one of `published_questions`
+  in `with rebuilding_published_questions(op):` (both from
+  `migrations.triggers`); they drop the affected triggers first and create
+  them again afterwards. A migration that rebuilds `feedback_submissions`
+  must create its trigger again, too. A real table rename keeps the
+  triggers, but a migration that drops or recreates a table some trigger
+  or view refers to must recreate those by hand.
+  `test_immutability_triggers_exist` (the names in
+  `tests/helpers.py:IMMUTABILITY_TRIGGERS`) fails when one is missing.
+  Never add tables with `create_all()`. JSON columns are not change-tracked
   in place: assign a new value instead of mutating it.
 - **Public tokens** are stored in canonical form (20 lower-case Crockford
   Base32 characters, no hyphens). URLs show them in groups of four

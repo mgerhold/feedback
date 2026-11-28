@@ -27,7 +27,9 @@ from app.models import FeedbackSubmission
 from app.models import PublishedQuestion
 from app.models import QuestionnaireTemplate
 from app.models import QuestionTemplate
+from app.models import QuestionType
 from app.models import TrainingEvent
+from app.routers import events as events_router
 from app.schemas.questionnaire import InformationBlock
 from app.schemas.questionnaire import LongText
 from app.schemas.questionnaire import RatingScaleQuestion
@@ -271,6 +273,12 @@ def test_database_rejects_snapshot_and_published_question_changes(session: Sessi
         )
     with pytest.raises(IntegrityError, match="published questions"), write_transaction(session):
         _ = session.execute(update(PublishedQuestion).values(position=99))
+    with pytest.raises(IntegrityError, match="only with their event"), write_transaction(session):
+        _ = session.execute(delete(PublishedQuestion).where(PublishedQuestion.event_id == event.id))
+    with pytest.raises(IntegrityError, match="must match the published questionnaire"), write_transaction(session):
+        session.add(
+            PublishedQuestion(event_id=event.id, element_id="extra", question_type=QuestionType.FREE_TEXT, position=0),
+        )
 
 
 def test_deleting_a_library_question_clears_the_reference(session: Session, clock: ManualClock) -> None:
@@ -624,6 +632,39 @@ def test_draft_builder_and_its_lock_after_publish(
     assert rejected.status_code == 409
     assert len(_event(session, event.id).draft_questionnaire["elements"]) == 1  # pyright: ignore[reportArgumentType]
     assert admin_client.get("/admin/events/99999/questionnaire").status_code == 404
+
+
+def test_builder_edit_racing_a_publish_is_rejected(
+    app: FastAPI, admin_client: TestClient, session: Session, clock: ManualClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The resolver still sees a draft, but the event is published before the write: 409, and nothing changes."""
+    event: Final = create_event(session, clock, EventDetails(title="Rust"))
+    builder: Final = f"/admin/events/{event.id}/questionnaire"
+    token: Final = csrf_token_in(admin_client.get(f"{builder}/new/information").text)
+    original_get_event: Final = events_router.get_event
+
+    def get_event_then_publish(request_session: Session, event_id: int) -> TrainingEvent | None:
+        found: Final = original_get_event(request_session, event_id)
+        with app_context(app).session_factory() as other, write_transaction(other):
+            _ = other.execute(
+                update(TrainingEvent)
+                .where(TrainingEvent.id == event_id)
+                .values(
+                    status=EventStatus.PUBLISHED,
+                    published_questionnaire={"schema_version": 1, "elements": []},
+                    published_at=clock.now(),
+                ),
+            )
+        return found
+
+    monkeypatch.setattr(events_router, "get_event", get_event_then_publish)
+    rejected: Final = admin_client.post(
+        f"{builder}/new/information", data={"text_en": "Late", "csrf_token": token}, follow_redirects=False
+    )
+    assert rejected.status_code == 409
+    stored: Final = _event(session, event.id)
+    assert stored.status == EventStatus.PUBLISHED
+    assert stored.draft_questionnaire["elements"] == []
 
 
 def test_edit_metadata_after_publish(admin_client: TestClient, session: Session, clock: ManualClock) -> None:

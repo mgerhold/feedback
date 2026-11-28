@@ -49,22 +49,24 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
-def _set_migration_mode(connection: Connection, enabled: bool) -> None:
-    """Switch foreign key enforcement off (and the legacy rename on) directly on the driver connection.
+def _set_foreign_keys(connection: Connection, *, enforced: bool) -> None:
+    """Switch foreign key enforcement on or off directly on the driver connection.
 
     SQLite ignores the foreign key pragma inside a transaction, and any
     statement sent through SQLAlchemy would start one first.
-
-    `legacy_alter_table` makes `ALTER TABLE ... RENAME` leave triggers of
-    other tables alone. Without it, renaming the copy of `training_events`
-    in batch mode fails while a trigger of `feedback_submissions` refers to
-    `training_events`, which does not exist at that moment.
     """
     driver_connection: Final = connection.connection.driver_connection
     if not isinstance(driver_connection, sqlite3.Connection):
         raise TypeError("migrations need an sqlite3 connection")
-    _ = driver_connection.execute(f"PRAGMA foreign_keys = {'OFF' if enabled else 'ON'}")
-    _ = driver_connection.execute(f"PRAGMA legacy_alter_table = {'ON' if enabled else 'OFF'}")
+    _ = driver_connection.execute(f"PRAGMA foreign_keys = {'ON' if enforced else 'OFF'}")
+
+
+def _disable_foreign_keys(connection: Connection) -> None:
+    _set_foreign_keys(connection, enforced=False)
+
+
+def _enable_foreign_keys(connection: Connection) -> None:
+    _set_foreign_keys(connection, enforced=True)
 
 
 def _ensure_no_foreign_key_violations(connection: Connection) -> None:
@@ -82,11 +84,16 @@ def run_migrations_online() -> None:
     `training_events` would delete all submissions through `ON DELETE
     CASCADE`. So enforcement is off while the migrations run, and
     `PRAGMA foreign_key_check` verifies all references before the commit.
+
+    `legacy_alter_table` stays off, so `op.rename_table` updates references
+    in other tables' foreign keys, triggers, and views. A batch rebuild of a
+    table that triggers of other tables refer to needs the helpers in
+    `migrations/triggers.py` (see there).
     """
     engine: Final = create_database_engine(_database_path())
     try:
         with engine.connect() as plain_connection:
-            _set_migration_mode(plain_connection, enabled=True)
+            _disable_foreign_keys(plain_connection)
             connection: Final = plain_connection.execution_options(**{BEGIN_MODE_OPTION: "IMMEDIATE"})
             context.configure(
                 connection=connection,
@@ -102,7 +109,7 @@ def run_migrations_online() -> None:
                     context.run_migrations()
                     _ensure_no_foreign_key_violations(connection)
             finally:
-                _set_migration_mode(plain_connection, enabled=False)
+                _enable_foreign_keys(plain_connection)
     finally:
         engine.dispose()
 

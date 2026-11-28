@@ -56,11 +56,15 @@ class ManualClock:
         self.current = moment.astimezone(UTC)
 
 
-# Triggers that the migrations create on `training_events`. A migration that
-# recreates the table must create them again.
+# All triggers that the migrations create. A migration that recreates a table
+# must create its triggers again (see `migrations/triggers.py`).
 IMMUTABILITY_TRIGGERS = frozenset({
     "trg_training_events_published_questionnaire_immutable",
     "trg_training_events_public_token_immutable",
+    "trg_published_questions_immutable",
+    "trg_published_questions_not_deletable",
+    "trg_published_questions_match_snapshot",
+    "trg_feedback_submissions_event_published",
 })
 
 
