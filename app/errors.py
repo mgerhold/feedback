@@ -26,6 +26,16 @@ class DatabaseNotMigrated(DatabaseError):
 
 
 @final
+class InvalidBeginMode(DatabaseError):
+    """A connection was given a transaction begin mode that SQLite does not know."""
+
+
+@final
+class ForeignKeyViolation(DatabaseError):
+    """A migration left rows that reference missing rows."""
+
+
+@final
 class WriteOutsideTransaction(DatabaseError):
     """Changes were flushed outside of `write_transaction()`."""
 

@@ -70,6 +70,8 @@ def test_normalize_maps_confusable_characters() -> None:
         "7km4-9w3d-x8nf-2j6r-p5t!",
         "7km4/9w3d/x8nf/2j6r/p5tc",
         "a" * 1000,
+        "7\u212am4-9w3d-x8nf-2j6r-p5tc",
+        "７km4-9w3d-x8nf-2j6r-p5tc",
     ],
 )
 def test_normalize_rejects_invalid_tokens(raw: str) -> None:

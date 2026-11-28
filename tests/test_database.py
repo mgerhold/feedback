@@ -11,15 +11,18 @@ from sqlalchemy import select
 from sqlalchemy import text
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.database import BEGIN_MODE_OPTION
 from app.database import BUSY_TIMEOUT_MILLISECONDS
 from app.database import create_database_engine
 from app.database import create_session_factory
 from app.database import ensure_database_is_migrated
 from app.database import write_transaction
 from app.errors import DatabaseNotMigrated
+from app.errors import InvalidBeginMode
 from app.errors import NaiveDatetime
 from app.errors import NestedWriteTransaction
 from app.errors import PendingChangesBeforeWrite
@@ -86,6 +89,38 @@ def test_writes_outside_a_write_transaction_are_rejected(session: Session, clock
     session.add(new_event(clock.now()))
     with pytest.raises(WriteOutsideTransaction):
         session.flush()
+
+
+def test_core_writes_outside_a_write_transaction_are_rejected(session: Session, clock: ManualClock) -> None:
+    event: Final = _store_event(session, clock)
+    with pytest.raises(OperationalError, match="readonly"):
+        _ = session.execute(update(TrainingEvent).where(TrainingEvent.id == event.id).values(title="Sneaky"))
+    session.rollback()
+    with write_transaction(session):
+        _ = session.execute(update(TrainingEvent).where(TrainingEvent.id == event.id).values(title="Allowed"))
+    assert session.scalars(select(TrainingEvent.title)).one() == "Allowed"
+
+
+def test_unknown_begin_mode_is_rejected(database_path: Path) -> None:
+    engine: Final = create_database_engine(database_path)
+    try:
+        with (
+            engine.connect().execution_options(**{BEGIN_MODE_OPTION: "EXCLUSIVE; DROP TABLE x"}) as connection,
+            pytest.raises(InvalidBeginMode),
+        ):
+            _ = connection.execute(text("SELECT 1"))
+    finally:
+        engine.dispose()
+
+
+def test_pool_allows_one_connection_per_worker_thread(database_path: Path) -> None:
+    engine: Final = create_database_engine(database_path)
+    try:
+        connections: Final = [engine.connect() for _ in range(40)]
+        for connection in connections:
+            connection.close()
+    finally:
+        engine.dispose()
 
 
 def test_write_transaction_commits(session: Session, clock: ManualClock, settings: Settings) -> None:

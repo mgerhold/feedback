@@ -9,18 +9,18 @@ from app.errors import InvalidPublicToken
 
 # Crockford Base32 without the letters I, L, O, and U. Each character carries
 # 5 bits, so 20 characters carry 100 bits of entropy.
-TOKEN_ALPHABET: Final = "0123456789abcdefghjkmnpqrstvwxyz"  # noqa: S105 (an alphabet, not a password)
-TOKEN_LENGTH: Final = 20
-_GROUP_SIZE: Final = 4
-_SEPARATOR: Final = "-"
+TOKEN_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"  # noqa: S105 (an alphabet, not a password)
+TOKEN_LENGTH = 20
+_GROUP_SIZE = 4
+_SEPARATOR = "-"
 # Longer input is rejected before any processing.
-_MAX_RAW_TOKEN_LENGTH: Final = 64
+_MAX_RAW_TOKEN_LENGTH = 64
 # Characters that Crockford decoding reads as another symbol.
-_CONFUSABLE_CHARACTERS: Final = str.maketrans({"i": "1", "l": "1", "o": "0"})
+_CONFUSABLE_CHARACTERS = str.maketrans({"i": "1", "l": "1", "o": "0"})
 
-_SLUG_MAX_LENGTH: Final = 60
-_FALLBACK_SLUG: Final = "event"
-_TRANSLITERATIONS: Final = str.maketrans({
+_SLUG_MAX_LENGTH = 60
+_FALLBACK_SLUG = "event"
+_TRANSLITERATIONS = str.maketrans({
     "ä": "ae",
     "ö": "oe",
     "ü": "ue",
@@ -30,7 +30,7 @@ _TRANSLITERATIONS: Final = str.maketrans({
     "ß": "ss",
     "ẞ": "SS",
 })
-_NON_SLUG_CHARACTERS: Final = re.compile(r"[^a-z0-9]+")
+_NON_SLUG_CHARACTERS = re.compile(r"[^a-z0-9]+")
 
 
 def generate_public_token() -> str:
@@ -53,6 +53,9 @@ def normalize_public_token(raw: str) -> str:
     """
     if len(raw) > _MAX_RAW_TOKEN_LENGTH:
         raise InvalidPublicToken("token is too long")
+    # Unicode case mapping would turn, for example, the Kelvin sign into `k`.
+    if not raw.isascii():
+        raise InvalidPublicToken("token contains non-ASCII characters")
     candidate: Final = raw.strip().lower().replace(_SEPARATOR, "").translate(_CONFUSABLE_CHARACTERS)
     if len(candidate) != TOKEN_LENGTH or any(character not in TOKEN_ALPHABET for character in candidate):
         raise InvalidPublicToken("token does not have the expected format")

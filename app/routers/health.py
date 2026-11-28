@@ -1,7 +1,5 @@
 """The health check for the container runtime."""
 
-from typing import Final
-
 from fastapi import APIRouter
 from fastapi import status
 from fastapi.responses import JSONResponse
@@ -10,7 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.context import SessionDep
 
-ROUTER: Final = APIRouter()
+ROUTER = APIRouter()
 
 
 @ROUTER.get("/healthz", include_in_schema=False)

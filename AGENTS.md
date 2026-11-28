@@ -69,7 +69,10 @@ is generated and must not be edited or committed.
   a check followed by a write (for example “event is published” then “insert
   submission”) is atomic against concurrent writers such as closing the
   event. Read the data you check *inside* the block. Flushing changes outside
-  it raises `WriteOutsideTransaction`. Keep the block short, never do network
+  it raises `WriteOutsideTransaction`, and all other transactions run with
+  `PRAGMA query_only = 1`, so SQLite also rejects Core `insert()`/`update()`
+  statements outside it. The pool allows 40 connections, one per AnyIO
+  worker thread. Keep the block short, never do network
   I/O (SMTP) inside it. Plain reads use the session’s normal deferred
   transaction.
 - **UTC everywhere.** `UtcDateTime` columns reject naive datetimes and return
@@ -85,8 +88,14 @@ is generated and must not be edited or committed.
   Submissions store `answers` as JSON keyed by the snapshot’s element ids,
   and are validated and evaluated only against the snapshot. Database
   triggers make `published_questionnaire` and `public_token` immutable once
-  set (they live in the initial migration; a migration that recreates
-  `training_events` must recreate them). JSON columns are not change-tracked
+  set (they live in the initial migration).
+- **Migrations** run in one `BEGIN IMMEDIATE` transaction with foreign keys
+  switched off (otherwise a batch-mode table rebuild would cascade-delete
+  rows), and `PRAGMA foreign_key_check` must pass before the commit. A
+  migration that recreates `training_events` (batch mode with a table copy)
+  drops its triggers and must create them again with the same SQL;
+  `test_immutability_triggers_exist` fails otherwise. Never add tables with
+  `create_all()`. JSON columns are not change-tracked
   in place: assign a new value instead of mutating it.
 - **Public tokens** are stored in canonical form (20 lower-case Crockford
   Base32 characters, no hyphens). URLs show them in groups of four

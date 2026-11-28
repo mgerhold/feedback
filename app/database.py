@@ -19,21 +19,29 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import ConnectionPoolEntry
 
 from app.errors import DatabaseNotMigrated
+from app.errors import InvalidBeginMode
 from app.errors import NestedWriteTransaction
 from app.errors import PendingChangesBeforeWrite
 from app.errors import WriteOutsideTransaction
 
 type BeginMode = Literal["DEFERRED", "IMMEDIATE"]
 
-PROJECT_ROOT: Final = Path(__file__).resolve().parent.parent
-ALEMBIC_INI: Final = PROJECT_ROOT / "alembic.ini"
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+_ALEMBIC_INI = _PROJECT_ROOT / "alembic.ini"
 
 # How long a connection waits for a lock held by another connection before
 # it gives up with "database is locked".
-BUSY_TIMEOUT_MILLISECONDS: Final = 5000
+BUSY_TIMEOUT_MILLISECONDS = 5000
 
-_BEGIN_MODE_OPTION: Final = "sqlite_begin_mode"
-_IN_WRITE_TRANSACTION: Final = "in_write_transaction"
+# AnyIO runs sync route handlers in up to 40 threads by default. Each may
+# hold one connection, so the pool allows as many, and no request waits for
+# a free connection while a thread is available.
+_MAX_CONNECTIONS = 40
+_POOL_SIZE = 10
+
+BEGIN_MODE_OPTION = "sqlite_begin_mode"
+_BEGIN_MODES: tuple[BeginMode, ...] = ("DEFERRED", "IMMEDIATE")
+_IN_WRITE_TRANSACTION = "in_write_transaction"
 
 
 def _configure_connection(dbapi_connection: sqlite3.Connection, _connection_record: ConnectionPoolEntry) -> None:
@@ -49,12 +57,27 @@ def _configure_connection(dbapi_connection: sqlite3.Connection, _connection_reco
         _ = cursor.execute("PRAGMA foreign_keys = ON")
         _ = cursor.execute(f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MILLISECONDS}")
         _ = cursor.execute("PRAGMA synchronous = NORMAL")
+        # Reads only until `_begin()` starts a write transaction.
+        _ = cursor.execute("PRAGMA query_only = 1")
     finally:
         cursor.close()
 
 
 def _begin(connection: Connection) -> None:
-    mode: Final[BeginMode] = connection.get_execution_options().get(_BEGIN_MODE_OPTION, "DEFERRED")
+    """Start a transaction: `IMMEDIATE` ones may write, all others are read-only.
+
+    A write in a deferred transaction would only take the lock at its first
+    write and could then fail at once with `SQLITE_BUSY_SNAPSHOT`, ignoring
+    the busy timeout. `query_only` makes SQLite reject such writes, so every
+    write has to go through `write_transaction()` (or another connection with
+    the `IMMEDIATE` begin mode, such as the migrations).
+    """
+    requested: Final[object] = connection.get_execution_options().get(BEGIN_MODE_OPTION, "DEFERRED")
+    mode: Final = next((mode for mode in _BEGIN_MODES if mode == requested), None)
+    if mode is None:
+        message: Final = f"unknown SQLite begin mode: {requested!r}"
+        raise InvalidBeginMode(message)
+    _ = connection.exec_driver_sql(f"PRAGMA query_only = {int(mode == 'DEFERRED')}")
     _ = connection.exec_driver_sql(f"BEGIN {mode}")
 
 
@@ -64,6 +87,8 @@ def create_database_engine(database_path: Path) -> Engine:
     engine: Final = create_engine(
         f"sqlite:///{database_path}",
         connect_args={"check_same_thread": False, "timeout": BUSY_TIMEOUT_MILLISECONDS / 1000},
+        pool_size=_POOL_SIZE,
+        max_overflow=_MAX_CONNECTIONS - _POOL_SIZE,
     )
     event.listen(engine, "connect", _configure_connection)
     event.listen(engine, "begin", _begin)
@@ -106,7 +131,7 @@ def write_transaction(session: Session) -> Generator[None]:
     session.info[_IN_WRITE_TRANSACTION] = True
     try:
         with session.begin():
-            _ = session.connection(execution_options={_BEGIN_MODE_OPTION: "IMMEDIATE"})
+            _ = session.connection(execution_options={BEGIN_MODE_OPTION: "IMMEDIATE"})
             yield
     finally:
         session.info[_IN_WRITE_TRANSACTION] = False
@@ -114,7 +139,7 @@ def write_transaction(session: Session) -> Generator[None]:
 
 def alembic_config(database_path: Path) -> Config:
     """Return the Alembic configuration for migrating the given database file."""
-    config: Final = Config(ALEMBIC_INI)
+    config: Final = Config(_ALEMBIC_INI)
     config.attributes["database_path"] = database_path
     return config
 

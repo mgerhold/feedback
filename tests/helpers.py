@@ -1,5 +1,7 @@
 """Helpers shared by the tests."""
 
+import sqlite3
+from contextlib import closing
 from datetime import UTC
 from datetime import datetime
 from datetime import timedelta
@@ -18,9 +20,9 @@ from app.models import TrainingEvent
 from app.services.tokens import generate_public_token
 from app.services.tokens import slugify
 
-TEST_SESSION_SECRET: Final = "test-session-secret-that-is-long-enough-0123456789"
-TEST_BASE_URL: Final = "https://feedback.example.com"
-TEST_START_TIME: Final = datetime(2026, 3, 2, 9, 0, tzinfo=UTC)
+_TEST_SESSION_SECRET = "test-session-secret-that-is-long-enough-0123456789"
+_TEST_BASE_URL = "https://feedback.example.com"
+TEST_START_TIME = datetime(2026, 3, 2, 9, 0, tzinfo=UTC)
 
 
 @final
@@ -43,6 +45,23 @@ class ManualClock:
         self.current = moment.astimezone(UTC)
 
 
+# Triggers that the migrations create on `training_events`. A migration that
+# recreates the table must create them again.
+IMMUTABILITY_TRIGGERS = frozenset({
+    "trg_training_events_published_questionnaire_immutable",
+    "trg_training_events_public_token_immutable",
+})
+
+
+def immutability_triggers(database_path: Path) -> set[str]:
+    """Return the names of the immutability triggers that exist in the database."""
+    with closing(sqlite3.connect(database_path)) as connection:
+        names: Final = {
+            str(row[0]) for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'")
+        }
+    return names & IMMUTABILITY_TRIGGERS
+
+
 def migrate(database_path: Path) -> None:
     """Apply all migrations to the database file, as `alembic upgrade head` does."""
     config: Final = alembic_config(database_path)
@@ -53,8 +72,8 @@ def migrate(database_path: Path) -> None:
 def make_settings(database_path: Path, **overrides: object) -> Settings:
     """Build settings for a test without reading the developer’s `.env` file."""
     values: Final[dict[str, object]] = {
-        "public_base_url": TEST_BASE_URL,
-        "session_secret": TEST_SESSION_SECRET,
+        "public_base_url": _TEST_BASE_URL,
+        "session_secret": _TEST_SESSION_SECRET,
         "database_path": database_path,
         **overrides,
     }

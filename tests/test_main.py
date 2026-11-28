@@ -78,6 +78,18 @@ def test_unexpected_errors_get_the_500_page(app: FastAPI) -> None:
     assert "RuntimeError" not in response.text
 
 
+def test_500_page_uses_the_request_language(app: FastAPI) -> None:
+    @app.get("/boom")
+    def boom() -> None:
+        raise RuntimeError
+
+    with TestClient(app, raise_server_exceptions=False) as client:
+        response: Final = client.get("/boom", headers={"Accept-Language": "de-DE"})
+    assert response.status_code == 500
+    assert '<html lang="de">' in response.text
+    assert "Etwas ist schiefgelaufen" in response.text
+
+
 def test_static_files_are_served(client: TestClient) -> None:
     response: Final = client.get("/static/css/base.css")
     assert response.status_code == 200

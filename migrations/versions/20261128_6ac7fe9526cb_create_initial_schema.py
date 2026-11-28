@@ -7,6 +7,7 @@ Create Date: 2026-11-28 16:03:31.440753
 """
 
 from collections.abc import Sequence
+from typing import Optional
 
 import sqlalchemy as sa
 from alembic import op
@@ -36,9 +37,9 @@ _IMMUTABILITY_TRIGGERS = (
 
 # revision identifiers, used by Alembic.
 revision: str = "6ac7fe9526cb"
-down_revision: str | Sequence[str] | None = None
-branch_labels: str | Sequence[str] | None = None
-depends_on: str | Sequence[str] | None = None
+down_revision: Optional[str | Sequence[str]] = None
+branch_labels: Optional[str | Sequence[str]] = None
+depends_on: Optional[str | Sequence[str]] = None
 
 
 def upgrade() -> None:

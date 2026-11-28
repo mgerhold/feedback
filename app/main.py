@@ -1,5 +1,6 @@
 """The FastAPI application: its lifespan, middleware, routes, and error pages."""
 
+import asyncio
 import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -26,12 +27,14 @@ from app.database import ensure_database_is_migrated
 from app.routers import health
 from app.routers import home
 from app.services.localization import LanguageMiddleware
+from app.services.localization import request_language
+from app.services.localization import use_language
 from app.templating import create_templates
 from app.templating import render
 
-STATIC_DIR: Final = Path(__file__).resolve().parent / "static"
+_STATIC_DIR = Path(__file__).resolve().parent / "static"
 
-_LOGGER: Final = logging.getLogger(__name__)
+_LOGGER = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -41,12 +44,12 @@ async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
     Background tasks such as the notification scheduler start here, too.
     """
     context: Final = app_context(app)
-    ensure_database_is_migrated(context.engine, context.settings.database_path)
+    await asyncio.to_thread(ensure_database_is_migrated, context.engine, context.settings.database_path)
     _LOGGER.info("%s started", context.settings.app_name)
     try:
         yield
     finally:
-        context.engine.dispose()
+        await asyncio.to_thread(context.engine.dispose)
 
 
 async def _http_error_page(request: Request, exc: Exception) -> HTMLResponse:
@@ -61,8 +64,14 @@ async def _http_error_page(request: Request, exc: Exception) -> HTMLResponse:
 
 
 async def _internal_error_page(request: Request, exc: Exception) -> HTMLResponse:
-    """Show a generic error page for unexpected errors. Starlette logs the exception itself."""
-    return render(request, "errors/500.html", status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    """Show a generic error page for unexpected errors. Starlette logs the exception itself.
+
+    Starlette calls this handler outside of all middleware, so the language
+    of the request is determined here once more.
+    """
+    language: Final = request_language(request, app_context(request.app).settings.default_language)
+    with use_language(language):
+        return render(request, "errors/500.html", status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = None) -> FastAPI:
@@ -81,7 +90,7 @@ def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = Non
         clock=clock or SystemClock(),
     )
     app.add_middleware(LanguageMiddleware, default_language=settings.default_language)
-    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
     app.include_router(health.ROUTER)
     app.include_router(home.ROUTER)
     app.add_exception_handler(StarletteHTTPException, _http_error_page)
@@ -89,4 +98,4 @@ def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = Non
     return app
 
 
-APP: Final = create_app()
+APP = create_app()

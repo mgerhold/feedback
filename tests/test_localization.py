@@ -33,9 +33,9 @@ from app.services.localization import pick_localized
 from app.services.localization import resolve_language
 from app.services.localization import use_language
 
-_PROJECT_ROOT: Final = Path(__file__).resolve().parent.parent
-_BERLIN: Final = ZoneInfo("Europe/Berlin")
-_MOMENT: Final = datetime(2026, 11, 28, 23, 30, tzinfo=UTC)
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+_BERLIN = ZoneInfo("Europe/Berlin")
+_MOMENT = datetime(2026, 11, 28, 23, 30, tzinfo=UTC)
 
 
 def test_parse_accept_language_orders_by_weight() -> None:

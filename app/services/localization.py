@@ -49,16 +49,16 @@ from app.errors import NaiveDatetime
 
 type DateTimeFormat = Literal["short", "medium", "long", "full"]
 
-LOCALES_DIR: Final = Path(__file__).resolve().parent.parent / "locales"
-LANGUAGE_COOKIE: Final = "language"
-_DOMAIN: Final = "messages"
-_FALLBACK_LANGUAGE: Final[Language] = "en"
+LOCALES_DIR = Path(__file__).resolve().parent.parent / "locales"
+LANGUAGE_COOKIE = "language"
+_DOMAIN = "messages"
+_FALLBACK_LANGUAGE: Language = "en"
 # A browser sends a handful of entries; anything far beyond that is ignored.
-_MAX_ACCEPT_LANGUAGE_ENTRIES: Final = 32
-_LANGUAGE_RANGE_PATTERN: Final = re.compile(r"^(?:\*|[A-Za-z]{1,8}(?:[-_][A-Za-z0-9]{1,8})*)$")
-_QUALITY_PATTERN: Final = re.compile(r"^q=(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$", re.IGNORECASE)
+_MAX_ACCEPT_LANGUAGE_ENTRIES = 32
+_LANGUAGE_RANGE_PATTERN = re.compile(r"^(?:\*|[A-Za-z]{1,8}(?:[-_][A-Za-z0-9]{1,8})*)$")
+_QUALITY_PATTERN = re.compile(r"^q=(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$", re.IGNORECASE)
 
-_CURRENT_LANGUAGE: Final[ContextVar[Language]] = ContextVar("current_language", default=_FALLBACK_LANGUAGE)
+_CURRENT_LANGUAGE: ContextVar[Language] = ContextVar("current_language", default=_FALLBACK_LANGUAGE)
 
 
 def _load_catalog(language: Language) -> Translations:
@@ -163,6 +163,15 @@ def resolve_language(cookie_value: Optional[str], accept_language: Optional[str]
     return negotiate_language(accept_language, default)
 
 
+def request_language(connection: HTTPConnection, default: Language) -> Language:
+    """Return the interface language of a request from its language cookie and `Accept-Language` header."""
+    return resolve_language(
+        connection.cookies.get(LANGUAGE_COOKIE),
+        connection.headers.get("accept-language"),
+        default,
+    )
+
+
 @final
 class LanguageMiddleware:
     """Sets the language of each HTTP request and keeps it in `request.state.language`."""
@@ -176,11 +185,7 @@ class LanguageMiddleware:
             await self.app(scope, receive, send)
             return
         connection: Final = HTTPConnection(scope)
-        language: Final = resolve_language(
-            connection.cookies.get(LANGUAGE_COOKIE),
-            connection.headers.get("accept-language"),
-            self.default_language,
-        )
+        language: Final = request_language(connection, self.default_language)
         connection.state.language = language
         with use_language(language):
             await self.app(scope, receive, send)

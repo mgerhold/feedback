@@ -27,12 +27,12 @@ type Language = Literal["en", "de"]
 type LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 type SmtpEncryption = Literal["none", "starttls", "tls"]
 
-SUPPORTED_LANGUAGES: Final[tuple[Language, ...]] = ("en", "de")
+SUPPORTED_LANGUAGES: tuple[Language, ...] = ("en", "de")
 
 # Deliberately loose: it only catches obvious typos such as a missing `@`.
-_EMAIL_ADDRESS_PATTERN: Final = re.compile(r"^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$")
-_MIN_SESSION_SECRET_LENGTH: Final = 32
-_DEFAULT_SMTP_PORTS: Final[dict[SmtpEncryption, int]] = {"none": 25, "starttls": 587, "tls": 465}
+_EMAIL_ADDRESS_PATTERN = re.compile(r"^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$")
+_MIN_SESSION_SECRET_LENGTH = 32
+_DEFAULT_SMTP_PORTS: dict[SmtpEncryption, int] = {"none": 25, "starttls": 587, "tls": 465}
 
 
 def _blank_to_none(value: object) -> object:
@@ -54,7 +54,13 @@ def _validate_email_address(value: str, variable: str) -> str:
 class Settings(BaseSettings):
     """All deployment-specific settings. Each field is read from the upper-case environment variable of its name."""
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    # An empty variable counts as unset, so the default applies.
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        env_ignore_empty=True,
+    )
 
     app_name: str = "Training Feedback"
     public_base_url: str
@@ -178,16 +184,27 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _validate_email_settings(self) -> Self:
         if self.smtp_host is None:
+            only_with_email: Final = {
+                "SMTP_USERNAME": self.smtp_username,
+                "SMTP_PASSWORD": self.smtp_password,
+                "SMTP_FROM": self.smtp_from,
+                "NOTIFICATION_RECIPIENTS": self.notification_recipients or None,
+            }
+            names: Final = [name for name, value in only_with_email.items() if value is not None]
+            if names:
+                message: Final = (
+                    f"{', '.join(names)} only take effect with email, but SMTP_HOST is empty; "
+                    + "set SMTP_HOST or remove them"
+                )
+                raise ValueError(message)
             return self
         if self.smtp_from is None:
             raise ValueError("SMTP_FROM is required when SMTP_HOST is set")
         if (self.smtp_username is None) != (self.smtp_password is None):
             raise ValueError("SMTP_USERNAME and SMTP_PASSWORD must be set together")
+        if self.smtp_username is not None and self.smtp_encryption == "none":
+            raise ValueError("SMTP_ENCRYPTION=none would send SMTP_PASSWORD unencrypted; use starttls or tls")
         return self
-
-    @property
-    def database_url(self) -> str:
-        return f"sqlite:///{self.database_path}"
 
     @property
     def secure_cookies(self) -> bool:

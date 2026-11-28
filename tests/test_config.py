@@ -7,7 +7,7 @@ from app.config import Settings
 from app.config import load_settings
 from app.errors import ConfigurationError
 
-_SESSION_SECRET: Final = "config-test-secret-that-is-long-enough-0123456789"
+_SESSION_SECRET = "config-test-secret-that-is-long-enough-0123456789"
 
 
 @pytest.fixture(autouse=True)
@@ -47,7 +47,6 @@ def test_defaults() -> None:
     assert settings.default_language == "en"
     assert settings.display_timezone == "UTC"
     assert settings.database_path == Path("data/feedback.db")
-    assert settings.database_url == "sqlite:///data/feedback.db"
     assert settings.notification_interval_minutes == 120
     assert settings.trusted_proxy_count == 0
     assert settings.secure_cookies
@@ -102,6 +101,21 @@ def test_normalizes_choices_and_blank_values(monkeypatch: pytest.MonkeyPatch) ->
         ),
         ({"SMTP_FROM": "not-an-address"}, "SMTP_FROM contains an invalid email address"),
         ({"NOTIFICATION_RECIPIENTS": "a@example.com, nope"}, "NOTIFICATION_RECIPIENTS contains an invalid email"),
+        (
+            {"NOTIFICATION_RECIPIENTS": "a@example.com", "SMTP_FROM": "f@example.com"},
+            "SMTP_FROM, NOTIFICATION_RECIPIENTS only take effect with email, but SMTP_HOST is empty",
+        ),
+        ({"SMTP_USERNAME": "user", "SMTP_PASSWORD": "pw"}, "SMTP_USERNAME, SMTP_PASSWORD only take effect"),
+        (
+            {
+                "SMTP_HOST": "smtp.example.com",
+                "SMTP_FROM": "feedback@example.com",
+                "SMTP_USERNAME": "user",
+                "SMTP_PASSWORD": "pw",
+                "SMTP_ENCRYPTION": "none",
+            },
+            "SMTP_ENCRYPTION=none would send SMTP_PASSWORD unencrypted",
+        ),
         ({"PRIVACY_TEXT_FILE_EN": "/does/not/exist.txt"}, "privacy text file does not exist"),
     ],
 )
@@ -113,6 +127,21 @@ def test_invalid_values_are_reported_clearly(
     message: Final = _error_message(monkeypatch, **variables)
     assert message.startswith("Invalid configuration")
     assert expected in message
+
+
+@pytest.mark.usefixtures("required")
+def test_blank_values_use_the_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("SMTP_ENCRYPTION", "DEFAULT_LANGUAGE", "LOG_LEVEL", "NOTIFICATION_INTERVAL_MINUTES", "APP_NAME"):
+        monkeypatch.setenv(name, "")
+    settings: Final = load_settings(env_file=None)
+    assert settings.smtp_encryption == "starttls"
+    assert settings.default_language == "en"
+    assert settings.notification_interval_minutes == 120
+
+
+def test_blank_required_setting_counts_as_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    message: Final = _error_message(monkeypatch, PUBLIC_BASE_URL="https://example.com", SESSION_SECRET="")
+    assert "SESSION_SECRET: this required setting is missing" in message
 
 
 @pytest.mark.usefixtures("required")

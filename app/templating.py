@@ -2,7 +2,6 @@
 
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
 from typing import Final
 from typing import Optional
 
@@ -19,13 +18,13 @@ from app.context import get_app_context
 from app.services.localization import current_language
 from app.services.localization import install_i18n
 
-TEMPLATES_DIR: Final = Path(__file__).resolve().parent / "templates"
+_TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 
 
 def create_templates(settings: Settings) -> Jinja2Templates:
     """Create the template renderer. HTML and XML templates are always autoescaped."""
     environment: Final = Environment(
-        loader=FileSystemLoader(TEMPLATES_DIR),
+        loader=FileSystemLoader(_TEMPLATES_DIR),
         autoescape=select_autoescape(enabled_extensions=("html", "htm", "xml"), default_for_string=True),
         undefined=StrictUndefined,
         extensions=["jinja2.ext.i18n"],
@@ -34,7 +33,7 @@ def create_templates(settings: Settings) -> Jinja2Templates:
     )
     install_i18n(environment, settings.timezone)
 
-    def common_context(_request: Request) -> dict[str, Any]:
+    def common_context(_request: Request) -> dict[str, object]:
         return {"app_name": settings.app_name, "current_language": current_language}
 
     return Jinja2Templates(env=environment, context_processors=[common_context])

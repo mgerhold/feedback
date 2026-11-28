@@ -3,7 +3,6 @@
 from datetime import UTC
 from datetime import datetime
 from enum import StrEnum
-from typing import Final
 from typing import Optional
 from typing import final
 from typing import override
@@ -22,7 +21,7 @@ type JsonObject = dict[str, JsonValue]
 
 # Fixed constraint names, so that later migrations can refer to them. SQLite
 # needs this when a migration recreates a table to change a constraint.
-_NAMING_CONVENTION: Final = {
+_NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
     "uq": "uq_%(table_name)s_%(column_0_N_name)s",
     "ck": "ck_%(table_name)s_%(constraint_name)s",
