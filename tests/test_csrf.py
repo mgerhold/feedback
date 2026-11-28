@@ -93,7 +93,7 @@ def test_missing_token_is_rejected(client: TestClient) -> None:
 
 def test_wrong_token_is_rejected(client: TestClient) -> None:
     token: Final = csrf_token_in(client.get("/form").text)
-    assert client.post("/form", data={"csrf_token": token[:-1] + "0"}).status_code == 403
+    assert client.post("/form", data={"csrf_token": token[:-1] + ("1" if token[-1] == "0" else "0")}).status_code == 403
 
 
 def test_json_body_without_header_is_rejected(client: TestClient) -> None:
