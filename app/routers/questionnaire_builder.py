@@ -361,15 +361,11 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
         add_path: Final = f"{target.path}/add" + (f"?{urlencode(params)}" if params else "")
         # Without script the redirect returns to the row that was added (the first one for "Add selected").
         row_path: Final = f"{add_path}#lib-{keys[0]}" if keys else add_path
-        wants_json: Final = "application/json" in request.headers.get("accept", "")
-
-        def failure(message: str, code: int) -> Response:
-            if wants_json:
-                return JSONResponse({"ok": False, "message": message}, status_code=code)
-            return _redirect(request, settings, target, message, "warning" if code < 500 else "error", path=add_path)
+        # "Add selected" sends `next=builder` and returns to the builder; a single "Add" returns to its row.
+        to_builder: Final = data.get("next") == "builder"
 
         if not keys:
-            return failure(_("Select at least one question."), status.HTTP_422_UNPROCESSABLE_CONTENT)
+            return _redirect(request, settings, target, _("Select at least one question."), "warning", path=add_path)
 
         def add_current_versions(elements: list[Element]) -> list[Element]:
             # Read inside the write transaction, so a concurrent delete cannot slip in between.
@@ -384,34 +380,15 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
         try:
             saved = update_elements(session, clock, target.container, add_current_versions)
         except QuestionTemplateNotFound:
-            if wants_json:
-                return JSONResponse(
-                    {"ok": False, "message": _("That question does not exist any more.")},
-                    status_code=status.HTTP_404_NOT_FOUND,
-                )
             raise HTTPException(status.HTTP_404_NOT_FOUND) from None
         except InvalidElements as error:
-            if wants_json:
-                return JSONResponse(
-                    {"ok": False, "message": " ".join(error.messages)},
-                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                )
             return invalid(request, settings, target, error, row_path)
         message: Final = ngettext(
             "%(count)d question was added and saved.", "%(count)d questions were added and saved.", len(keys)
         ) % {"count": len(keys)}
-        if wants_json:
-            return JSONResponse({
-                "ok": True,
-                "added": len(keys),
-                "keys": sorted({
-                    element.template.key
-                    for element in saved
-                    if not isinstance(element, Section | InformationBlock) and element.template is not None
-                }),
-                "saved_at": format_datetime(clock.now(), settings.timezone),
-                "message": message,
-            })
+        if to_builder:
+            first_added: Final = saved[len(saved) - len(keys)]
+            return _redirect(request, settings, target, message, element_id=first_added.id)
         return _redirect(request, settings, target, message, path=row_path)
 
     @router.get("/new/{kind}", response_class=HTMLResponse)

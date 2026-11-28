@@ -22,41 +22,46 @@
     <div class="filter-actions" data-picker-filter-button>{{ button(_("Filter"), "secondary") }}</div>
   </form>
   {% if rows %}
-    <form method="post" action="{{ target.path }}/add/library" id="add-selected" class="picker-bulk" data-picker-add>
-      {{ csrf_input() }}
-      <input type="hidden" name="q" value="{{ search }}">
-      <input type="hidden" name="type" value="{{ selected_type }}">
-      <p class="picker-hint">{{ _("Tick several questions to add them in one step, in the order of the list.") }}</p>
-      {{ button(_("Add selected (%(count)s)", count=0), "primary", attrs={"data-label-template": _("Add selected (%(count)s)", count="__COUNT__"), "data-bulk-submit": "true"}) }}
-      <p class="picker-row-status" data-row-status hidden></p>
-    </form>
+    <p class="picker-hint">{{ _("Choose the questions you want, then add them all in one step, in the order of the list.") }}</p>
     <p class="visually-hidden" role="status" aria-live="polite" data-picker-live></p>
     <ul class="picker-list" aria-label="{{ _('Question library') }}" data-picker-list
-        data-text-added="{{ _('Already in this questionnaire') }}" data-text-add-again="{{ _('Add again') }}"
-        data-text-saving="{{ _('Saving…') }}" data-text-last-saved="{{ _('Last saved: %(time)s', time='__TIME__') }}"
-        data-text-error="{{ _('The question could not be added. Reload the page and try again.') }}">
+        data-text-count-one="{{ ngettext('%(count)s question selected', '%(count)s questions selected', 1, count='1') }}"
+        data-text-count-many="{{ ngettext('%(count)s question selected', '%(count)s questions selected', 2, count='__COUNT__') }}">
       {% for template, text, shown in rows %}
-        <li class="picker-row" id="lib-{{ template.key }}" data-picker-row data-type="{{ template.type.value }}" data-search="{{ search_text(template) }}"{% if not shown %} hidden{% endif %}>
-          <input type="checkbox" form="add-selected" name="key" value="{{ template.key }}" id="pick-{{ template.key }}" aria-label="{{ _('Select: %(text)s', text=text) }}">
-          <label for="pick-{{ template.key }}" class="picker-text">
+        <li class="picker-row" id="lib-{{ template.key }}" data-picker-row data-key="{{ template.key }}" data-type="{{ template.type.value }}" data-search="{{ search_text(template) }}"{% if not shown %} hidden{% endif %}>
+          <div class="picker-text">
             {{ text }}
             <span class="element-kind">{{ type_label(template.type) }} · {{ template.key }} v{{ template.version }}
               {%- if template.key in added_keys %} · <strong class="added-mark">{{ _("Already in this questionnaire") }}</strong>{% endif %}</span>
-          </label>
-          <form method="post" action="{{ target.path }}/add/library" data-picker-add>
+          </div>
+          <form method="post" action="{{ target.path }}/add/library">
             {{ csrf_input() }}
             <input type="hidden" name="key" value="{{ template.key }}">
             <input type="hidden" name="q" value="{{ search }}">
             <input type="hidden" name="type" value="{{ selected_type }}">
-            {{ button(_("Add again") if template.key in added_keys else _("Add"), "secondary", size="sm", attrs={"aria-label": _("Add to the questionnaire: %(text)s", text=text)}) }}
+            {{ button(_("Add again") if template.key in added_keys else _("Add"), "secondary", size="sm", attrs={
+              "data-pick": "true",
+              "data-label-add": _("Add again") if template.key in added_keys else _("Add"),
+              "data-label-remove": _("Remove"),
+              "data-aria-add": _("Add to the questionnaire: %(text)s", text=text),
+              "data-aria-remove": _("Remove from the selection: %(text)s", text=text),
+              "aria-label": _("Add to the questionnaire: %(text)s", text=text)}) }}
           </form>
-          <p class="picker-row-status" data-row-status hidden></p>
         </li>
       {% endfor %}
     </ul>
     <div data-picker-empty{% if not nothing_shown %} hidden{% endif %}>
       {{ empty_state(_("No matching questions"), _("Try another search or another type.")) }}
     </div>
+    <form method="post" action="{{ target.path }}/add/library" class="picker-bar" data-picker-bar hidden>
+      {{ csrf_input() }}
+      <input type="hidden" name="next" value="builder">
+      <input type="hidden" name="q" value="{{ search }}">
+      <input type="hidden" name="type" value="{{ selected_type }}">
+      <span data-picker-keys></span>
+      {{ button(_("Add selected (%(count)s)", count=0), "primary", attrs={"data-label-template": _("Add selected (%(count)s)", count="__COUNT__"), "data-bulk-submit": "true", "disabled": "disabled"}) }}
+      <button type="button" class="button button-ghost" data-picker-clear hidden>{{ _("Clear selection") }}</button>
+    </form>
   {% else %}
     {{ empty_state(_("The library is empty"), _("Add a custom question below.")) }}
   {% endif %}

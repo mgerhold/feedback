@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Training Feedback\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 22:17+0100\n"
+"POT-Creation-Date: 2026-11-28 22:36+0100\n"
 "PO-Revision-Date: 2026-11-28 16:06+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -130,9 +130,6 @@ msgid "Back to the builder"
 msgstr ""
 
 msgid "Select at least one question."
-msgstr ""
-
-msgid "That question does not exist any more."
 msgstr ""
 
 #, python-format
@@ -760,27 +757,21 @@ msgstr ""
 msgid "Filter"
 msgstr ""
 
-msgid "Tick several questions to add them in one step, in the order of the list."
+msgid ""
+"Choose the questions you want, then add them all in one step, in the "
+"order of the list."
 msgstr ""
 
 #, python-format
-msgid "Add selected (%(count)s)"
-msgstr ""
+msgid "%(count)s question selected"
+msgid_plural "%(count)s questions selected"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "Already in this questionnaire"
 msgstr ""
 
 msgid "Add again"
-msgstr ""
-
-msgid "Saving…"
-msgstr ""
-
-msgid "The question could not be added. Reload the page and try again."
-msgstr ""
-
-#, python-format
-msgid "Select: %(text)s"
 msgstr ""
 
 msgid "Add"
@@ -790,10 +781,21 @@ msgstr ""
 msgid "Add to the questionnaire: %(text)s"
 msgstr ""
 
+#, python-format
+msgid "Remove from the selection: %(text)s"
+msgstr ""
+
 msgid "No matching questions"
 msgstr ""
 
 msgid "Try another search or another type."
+msgstr ""
+
+#, python-format
+msgid "Add selected (%(count)s)"
+msgstr ""
+
+msgid "Clear selection"
 msgstr ""
 
 msgid "The library is empty"
@@ -820,6 +822,9 @@ msgid "All changes are saved automatically."
 msgstr ""
 
 msgid "Elements"
+msgstr ""
+
+msgid "Saving…"
 msgstr ""
 
 msgid "Saved."

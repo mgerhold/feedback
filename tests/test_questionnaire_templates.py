@@ -552,24 +552,22 @@ def test_preview_back_link_depends_on_where_it_was_opened_from(admin_client: Tes
     assert 'href="https://evil.example' not in other
 
 
-def test_bulk_add_adds_several_questions_and_stays_on_the_add_page(admin_client: TestClient, session: Session) -> None:
+def test_bulk_add_adds_several_questions_and_returns_to_the_builder(admin_client: TestClient, session: Session) -> None:
     template: Final = _create(admin_client, session)
     path: Final = f"/admin/templates/{template.id}"
     keys: Final = ["overall_satisfaction", "recommendation"]
     page: Final = admin_client.get(f"{path}/add").text
-    for key in keys:
-        assert f'value="{key}"' in page
-    assert 'form="add-selected"' in page
+    assert 'type="checkbox"' not in page
+    assert "data-picker-bar" in page and 'name="next" value="builder"' in page
     assert "Add selected (0)" in page
-    response: Final = _post(admin_client, f"{path}/add/library", {"key": keys, "q": "", "type": ""}, f"{path}/add")
+    response: Final = _post(
+        admin_client, f"{path}/add/library", {"key": keys, "q": "", "type": "", "next": "builder"}, f"{path}/add"
+    )
     assert response.status_code == 303
-    assert response.headers["location"] == f"{path}/add#lib-overall_satisfaction"
     elements: Final = _elements(session, template)
     assert [element["template"] for element in elements] == [{"key": key, "version": 1} for key in keys]
-    after: Final = admin_client.get(f"{path}/add").text
-    assert "2 questions were added and saved." in after
-    assert after.count('class="added-mark"') == 2
-    assert f'href="{path}"' in after  # back to the builder
+    assert response.headers["location"] == f"{path}#element-{elements[0]['id']}"
+    assert "2 questions were added and saved." in admin_client.get(path).text
 
 
 def test_bulk_add_keeps_the_filter_and_rejects_bad_input(admin_client: TestClient, session: Session) -> None:
@@ -638,61 +636,15 @@ def test_add_page_rows_have_the_picker_structure_and_versioned_styles(
     row: Final = re.search(r'<li class="picker-row".*?</li>', page, re.DOTALL)
     assert row is not None
     html: Final = row.group(0)
-    # checkbox, label with the text and meta line, and the add form are the three cells of the grid row
-    assert html.index('type="checkbox"') < html.index('class="picker-text"') < html.index("<form")
-    assert 'for="pick-' in html and 'class="element-kind"' in html
+    # text with the meta line, then the form with the row button (a plain submit without script)
+    assert 'type="checkbox"' not in html
+    assert html.index('class="picker-text"') < html.index("<form")
+    assert 'class="element-kind"' in html and "data-pick" in html and 'type="submit"' in html
     # the stylesheet URL changes with its content, so browsers never mix old CSS with new markup
     assert re.search(r'href="/static/css/admin\.css\?v=[0-9a-f]{10}"', page)
-
-
-def _post_json(client: TestClient, path: str, data: Mapping[str, object], page: str) -> Response:
-    token: Final = csrf_token_in(client.get(page).text)
-    return client.post(
-        path, data={**data, "csrf_token": token}, headers={"Accept": "application/json"}, follow_redirects=False
-    )
 
 
 def test_library_rows_have_ids_for_the_return_fragment(admin_client: TestClient, session: Session) -> None:
     template: Final = _create(admin_client, session)
     page: Final = admin_client.get(f"/admin/templates/{template.id}/add").text
     assert 'id="lib-overall_satisfaction"' in page
-    assert "data-picker-add" in page
-
-
-def test_add_from_library_answers_json_for_scripts(admin_client: TestClient, session: Session) -> None:
-    template: Final = _create(admin_client, session)
-    path: Final = f"/admin/templates/{template.id}"
-    single: Final = _post_json(admin_client, f"{path}/add/library", {"key": "overall_satisfaction"}, f"{path}/add")
-    assert single.status_code == 200
-    body: Final = single.json()
-    assert body["ok"] is True
-    assert body["added"] == 1
-    assert body["keys"] == ["overall_satisfaction"]
-    assert body["saved_at"]
-    assert body["message"] == "1 question was added and saved."
-    bulk: Final = _post_json(
-        admin_client, f"{path}/add/library", {"key": ["recommendation", "additional_comments"]}, f"{path}/add"
-    )
-    assert bulk.json()["added"] == 2
-    assert bulk.json()["keys"] == ["additional_comments", "overall_satisfaction", "recommendation"]
-    assert len(_elements(session, template)) == 3
-    # No flash message is left behind for the next page.
-    assert "question was added" not in admin_client.get(f"{path}/add").text
-
-
-def test_add_from_library_json_errors(admin_client: TestClient, session: Session) -> None:
-    template: Final = _create(admin_client, session)
-    path: Final = f"/admin/templates/{template.id}"
-    unknown: Final = _post_json(admin_client, f"{path}/add/library", {"key": "nope"}, f"{path}/add")
-    assert unknown.status_code == 404
-    assert unknown.json()["ok"] is False
-    nothing: Final = _post_json(admin_client, f"{path}/add/library", {}, f"{path}/add")
-    assert nothing.status_code == 422
-    assert nothing.json()["message"] == "Select at least one question."
-    _set_elements(session, template, [{"type": "information", "id": f"i{n}", "text": {"en": "x"}} for n in range(99)])
-    full: Final = _post_json(
-        admin_client, f"{path}/add/library", {"key": ["overall_satisfaction", "recommendation"]}, f"{path}/add"
-    )
-    assert full.status_code == 422
-    assert full.json()["ok"] is False
-    assert full.json()["message"]

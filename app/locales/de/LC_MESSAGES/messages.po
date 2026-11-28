@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Training Feedback\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 22:17+0100\n"
+"POT-Creation-Date: 2026-11-28 22:36+0100\n"
 "PO-Revision-Date: 2026-11-28 16:06+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -145,9 +145,6 @@ msgstr "Zurück zum Editor"
 
 msgid "Select at least one question."
 msgstr "Wählen Sie mindestens eine Frage aus."
-
-msgid "That question does not exist any more."
-msgstr "Diese Frage gibt es nicht mehr."
 
 #, python-format
 msgid "%(count)d question was added and saved."
@@ -797,32 +794,24 @@ msgstr "Alle Typen"
 msgid "Filter"
 msgstr "Filtern"
 
-msgid "Tick several questions to add them in one step, in the order of the list."
+msgid ""
+"Choose the questions you want, then add them all in one step, in the "
+"order of the list."
 msgstr ""
-"Haken Sie mehrere Fragen an, um sie in einem Schritt in der Reihenfolge "
-"der Liste hinzuzufügen."
+"Wähle die gewünschten Fragen aus und füge sie dann in einem Schritt hinzu, "
+"in der Reihenfolge der Liste."
 
 #, python-format
-msgid "Add selected (%(count)s)"
-msgstr "Ausgewählte hinzufügen (%(count)s)"
+msgid "%(count)s question selected"
+msgid_plural "%(count)s questions selected"
+msgstr[0] "%(count)s Frage ausgewählt"
+msgstr[1] "%(count)s Fragen ausgewählt"
 
 msgid "Already in this questionnaire"
 msgstr "Bereits im Fragebogen enthalten"
 
 msgid "Add again"
 msgstr "Erneut hinzufügen"
-
-msgid "Saving…"
-msgstr "Speichern …"
-
-msgid "The question could not be added. Reload the page and try again."
-msgstr ""
-"Die Frage konnte nicht hinzugefügt werden. Laden Sie die Seite neu und "
-"versuchen Sie es erneut."
-
-#, python-format
-msgid "Select: %(text)s"
-msgstr "Auswählen: %(text)s"
 
 msgid "Add"
 msgstr "Hinzufügen"
@@ -831,11 +820,22 @@ msgstr "Hinzufügen"
 msgid "Add to the questionnaire: %(text)s"
 msgstr "Zum Fragebogen hinzufügen: %(text)s"
 
+#, python-format
+msgid "Remove from the selection: %(text)s"
+msgstr "Aus der Auswahl entfernen: %(text)s"
+
 msgid "No matching questions"
 msgstr "Keine passenden Fragen"
 
 msgid "Try another search or another type."
 msgstr "Versuchen Sie eine andere Suche oder einen anderen Typ."
+
+#, python-format
+msgid "Add selected (%(count)s)"
+msgstr "Ausgewählte hinzufügen (%(count)s)"
+
+msgid "Clear selection"
+msgstr "Auswahl aufheben"
 
 msgid "The library is empty"
 msgstr "Die Fragenbibliothek ist leer"
@@ -864,6 +864,9 @@ msgstr "Alle Änderungen werden automatisch gespeichert."
 
 msgid "Elements"
 msgstr "Elemente"
+
+msgid "Saving…"
+msgstr "Speichern …"
 
 msgid "Saved."
 msgstr "Gespeichert."
