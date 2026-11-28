@@ -254,7 +254,11 @@ kbd {
   font-weight: 600;
 }
 
-.language-switcher a,
+.language-switcher form {
+  display: contents;
+}
+
+.language-switcher button,
 .language-switcher .language-current {
   display: inline-flex;
   align-items: center;
@@ -266,11 +270,15 @@ kbd {
   text-decoration: none;
 }
 
-.language-switcher a {
+.language-switcher button {
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
   color: var(--text-muted);
 }
 
-.language-switcher a:hover {
+.language-switcher button:hover {
   color: var(--text);
 }
 

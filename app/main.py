@@ -3,14 +3,17 @@
 import asyncio
 import logging
 from collections.abc import AsyncGenerator
+from collections.abc import Sequence
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Final
 from typing import Optional
+from typing import cast
 
 from fastapi import FastAPI
 from fastapi import Request
 from fastapi import status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -101,6 +104,19 @@ async def _http_error_page(request: Request, exc: Exception) -> HTMLResponse:
     return render_error_page(request, status_code, headers)
 
 
+def _is_path_error(error: object) -> bool:
+    """Whether a FastAPI validation error, `{"loc": ("path", name), ...}`, concerns a path parameter."""
+    location: Final = cast(dict[str, object], error).get("loc") if isinstance(error, dict) else None
+    return isinstance(location, tuple | list) and cast(Sequence[object], location)[:1] in (("path",), ["path"])
+
+
+async def _validation_error_page(request: Request, exc: Exception) -> HTMLResponse:
+    """Show the 404 page for an invalid path parameter and the 400 page for other invalid input."""
+    errors: Final[Sequence[object]] = exc.errors() if isinstance(exc, RequestValidationError) else ()
+    in_path: Final = any(_is_path_error(error) for error in errors)
+    return render_error_page(request, status.HTTP_404_NOT_FOUND if in_path else status.HTTP_400_BAD_REQUEST)
+
+
 async def _internal_error_page(request: Request, exc: Exception) -> HTMLResponse:
     """Show a generic error page for unexpected errors. Starlette logs the exception itself.
 
@@ -182,6 +198,7 @@ def create_app(
     app.add_exception_handler(AuthenticationRequired, _login_required)
     app.add_exception_handler(CsrfTokenInvalid, _csrf_error_page)
     app.add_exception_handler(StarletteHTTPException, _http_error_page)
+    app.add_exception_handler(RequestValidationError, _validation_error_page)
     app.add_exception_handler(Exception, _internal_error_page)
     return app
 

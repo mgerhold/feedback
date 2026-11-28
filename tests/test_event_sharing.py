@@ -85,6 +85,17 @@ def test_draft_and_unknown_events_are_not_found(
     assert "qr.png" not in admin_client.get(f"/admin/events/{draft.id}").text
 
 
+def test_invalid_parameters_show_error_pages(admin_client: TestClient, session: Session, clock: ManualClock) -> None:
+    event: Final = _create(session, clock)
+    for suffix in ("qr.svg", "qr.png", "present"):
+        response = admin_client.get(f"/admin/events/abc/{suffix}")
+        assert response.status_code == 404
+        assert response.headers["content-type"].startswith("text/html")
+    invalid: Final = admin_client.get(f"/admin/events/{event.id}/qr.svg?download=maybe")
+    assert invalid.status_code == 400
+    assert invalid.headers["content-type"].startswith("text/html")
+
+
 def test_image_content_types_and_dispositions(
     admin_client: TestClient,
     session: Session,

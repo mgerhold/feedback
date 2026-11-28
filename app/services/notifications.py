@@ -355,6 +355,9 @@ def _close_window(session: Session, batch: NotificationBatch) -> None:
     waiting: Final = _queued_batch(session, batch.event_id, batch.id)
     if waiting is not None:
         _merge_into(waiting, batch)
+        # A recovered SMTP server should not delay the new window's email until the next retry.
+        if waiting.next_attempt_at is None or batch.deadline < waiting.next_attempt_at:
+            waiting.next_attempt_at = batch.deadline
         session.delete(batch)
     else:
         batch.status = BatchStatus.QUEUED

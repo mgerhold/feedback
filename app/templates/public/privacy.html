@@ -21,13 +21,13 @@
 
     <h2>{{ _("What is stored") }}</h2>
     <p>{{ _("The application stores your answers together with the training event and the time of submission, and a random submission identifier created by your browser.") }}</p>
-    <p>{{ _("It does not store your IP address, your browser identification (user agent), or the access token of the feedback link with your feedback, and it is configured to leave them out of its logs. To protect against abuse, your IP address is kept in memory for a short time to limit the number of requests. It is never written to disk.") }}</p>
+    <p>{{ _("It does not store your IP address, your browser identification (user agent), or the access token of the feedback link with your feedback, and it is configured to leave them out of its logs, except for short-lived technical error logs of the web server when the service is temporarily unavailable; these logs are rotated. To protect against abuse, your IP address is kept in memory for a short time to limit the number of requests. It is never written to disk.") }}</p>
     <p>{{ _("The application uses no analytics or tracking services, no third-party cookies, and no external services in your browser.") }}</p>
 
     <h2>{{ _("Cookies and local storage") }}</h2>
     <p>{{ _("For each training event, the form keeps the random submission identifier in your browser’s local storage. It is only used to prevent accidental duplicate submissions and to show you a confirmation when you open the form again. Your answers are not kept in your browser.") }}</p>
     <p>{{ _("This prevents accidental duplicates, for example when you reload the page. It cannot prevent another submission from a different browser or device, or after the browser storage was cleared. The form also works when local storage is not available.") }}</p>
-    <p>{{ _("Your choice of language is kept in a cookie, and your choice of color theme in local storage. Administrators who sign in also get a session cookie. Forms use a technically necessary cookie for CSRF protection; it contains no personal data.") }}</p>
+    <p>{{ _("Your choice of language is kept in a cookie, and your choice of color theme in local storage. Administrators who sign in also get a session cookie, and a cookie for up to 180 days that recognizes a browser that has signed in before, to protect the sign-in against attacks. Short notices after an action are kept in a cookie for up to 5 minutes. Forms use a technically necessary cookie for CSRF protection; it contains no personal data.") }}</p>
 
     <h2>{{ _("No guarantee of anonymity") }}</h2>
     <p>{{ _("The application does not collect information that identifies you. Still, anonymity cannot be guaranteed: if you write your name or other identifying details into a free-text answer, the organizers may recognize you. In small groups, answers may also allow conclusions about who gave them.") }}</p>

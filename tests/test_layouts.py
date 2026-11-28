@@ -50,7 +50,8 @@ def test_local_redirect_target_keeps_query() -> None:
 def test_public_layout_lang_and_switcher(client: TestClient) -> None:
     response: Final = client.get("/", headers={"Accept-Language": "de"})
     assert '<html lang="de">' in response.text
-    assert 'href="/language/en?next=/"' in response.text
+    assert '<form method="post" action="/language/en">' in response.text
+    assert '<input type="hidden" name="next" value="/">' in response.text
     assert "js/theme.js" in response.text
     assert "<script>" not in response.text
     assert 'style="' not in response.text
@@ -59,7 +60,7 @@ def test_public_layout_lang_and_switcher(client: TestClient) -> None:
 def test_error_pages_use_the_layout(client: TestClient) -> None:
     response: Final = client.get("/does-not-exist")
     assert 'class="layout-public"' in response.text
-    assert 'href="/language/de?next=/does-not-exist"' in response.text
+    assert '<input type="hidden" name="next" value="/does-not-exist">' in response.text
 
 
 def test_admin_layout(app: FastAPI) -> None:
@@ -71,6 +72,31 @@ def test_admin_layout(app: FastAPI) -> None:
         response: Final = client.get("/admin/events/layout-test?page=2", headers={"Accept-Language": "de"})
     assert '<html lang="de">' in response.text
     assert 'class="layout-admin"' in response.text
-    assert 'href="/language/en?next=/admin/events/layout-test%3Fpage%3D2"' in response.text
+    assert '<input type="hidden" name="next" value="/admin/events/layout-test?page=2">' in response.text
     assert '<a href="/admin/events" aria-current="page">' in response.text
     assert '<a href="/admin" aria-current' not in response.text
+
+
+def test_switch_language_by_form_keeps_the_path_out_of_the_url(client: TestClient) -> None:
+    response: Final = client.post(
+        "/language/de",
+        data={"next": "/e/slug/secret"},
+        headers={"Origin": "https://testserver"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    assert response.headers["location"] == "/e/slug/secret"
+    assert "language=de" in response.headers["set-cookie"]
+
+
+def test_switch_language_by_form_rejects_other_sites(client: TestClient) -> None:
+    response: Final = client.post(
+        "/language/de", data={"next": "/"}, headers={"Origin": "https://evil.example"}, follow_redirects=False
+    )
+    assert response.status_code == 403
+    assert LANGUAGE_COOKIE not in response.cookies
+
+
+def test_switch_language_by_form_blocks_open_redirects(client: TestClient) -> None:
+    response: Final = client.post("/language/en", data={"next": "//evil.example"}, follow_redirects=False)
+    assert response.headers["location"] == "/"

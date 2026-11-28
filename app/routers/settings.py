@@ -174,7 +174,7 @@ async def test_email(
             request, settings, _("There is no recipient. Enter an address or set up recipients."), "warning"
         )
     # The email is written in the language the administrator chose for emails.
-    language: Final = as_language(admin.preferred_language) or "en"
+    language: Final = as_language(admin.preferred_language) or settings.default_language
     try:
         with use_language(language):
             await send_test_email(get_app_context(request), recipients)

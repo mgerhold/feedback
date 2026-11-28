@@ -102,11 +102,12 @@ def test_route_headers_take_precedence(app: FastAPI) -> None:
         assert client.get("/framed").headers["x-frame-options"] == "SAMEORIGIN"
 
 
-def test_robots_txt_disallows_everything(client: TestClient) -> None:
+def test_robots_txt_lets_crawlers_see_the_noindex_header(client: TestClient) -> None:
     response: Final = client.get("/robots.txt")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/plain")
-    assert response.text == "User-agent: *\nDisallow: /\n"
+    assert response.text == "User-agent: *\nDisallow: /admin\n"
+    assert client.get("/").headers["x-robots-tag"] == "noindex, nofollow"
 
 
 def test_robots_meta_tag(client: TestClient) -> None:

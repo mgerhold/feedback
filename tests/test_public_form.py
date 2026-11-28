@@ -126,7 +126,7 @@ def test_unknown_invalid_and_draft_tokens_get_the_same_404(
     assert {response.status_code for response in responses} == {404}
 
     def normalized(html: str) -> str:
-        return re.sub(r"next=[^\"]*", "", html)
+        return re.sub(r'name="next" value="[^"]*"', "", html)
 
     assert len({normalized(response.text) for response in responses}) == 1
     assert "Secret draft" not in responses[0].text

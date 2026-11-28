@@ -13,7 +13,8 @@
 </button>
 {% endmacro %}
 
-{# Links to switch the language. The current language is shown, not linked. The link returns to the current local path. #}
+{# Buttons to switch the language. The current language is shown, not a button. A POST form keeps the current path,
+   which may hold the access token of a feedback link, out of the query of another URL. #}
 {% macro language_switcher(request) %}
 {% set next_path = request.url.path ~ ("?" ~ request.url.query if request.url.query else "") %}
 <nav class="language-switcher" aria-label="{{ _('Language') }}">
@@ -21,7 +22,10 @@
     {% if code == current_language() %}
       <span class="language-current" lang="{{ code }}" aria-current="true">{{ code|upper }}<span class="visually-hidden"> {{ name }}</span></span>
     {% else %}
-      <a href="/language/{{ code }}?next={{ next_path|urlencode }}" lang="{{ code }}" hreflang="{{ code }}">{{ code|upper }}<span class="visually-hidden"> {{ name }}</span></a>
+      <form method="post" action="/language/{{ code }}">
+        <input type="hidden" name="next" value="{{ next_path }}">
+        <button type="submit" lang="{{ code }}">{{ code|upper }}<span class="visually-hidden"> {{ name }}</span></button>
+      </form>
     {% endif %}
   {% endfor %}
 </nav>

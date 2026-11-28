@@ -326,6 +326,26 @@ def test_a_window_closing_during_an_outage_is_merged_into_the_waiting_batch(
     assert sender.attempted_ids[0] == sender.attempted_ids[3] != sender.attempted_ids[4] == sender.attempted_ids[5]
 
 
+def test_a_merged_window_is_sent_at_its_deadline_when_smtp_recovers(
+    session: Session,
+    clock: ManualClock,
+    settings: Settings,
+    context: AppContext,
+    sender: FakeSender,
+    event: TrainingEvent,
+) -> None:
+    sender.failures_left = 7
+    _ = _submit(session, clock, settings, event, _at(10))
+    for moment in (_at(12), _at(12, 1), _at(12, 6), _at(12, 21), _at(13, 21)):
+        assert _process(context, moment) == 0
+    _ = _submit(session, clock, settings, event, _at(13, 30))
+    for moment in (_at(14, 21), _at(15, 21)):
+        assert _process(context, moment) == 0
+    # The waiting batch retries at 16:21; the merged window is still sent at its own deadline.
+    assert _process(context, _at(15, 30)) == 1
+    assert "There are 2 new responses" in _text_of(sender.messages[0])
+
+
 def test_any_sender_error_leads_to_a_retry(
     session: Session,
     clock: ManualClock,

@@ -2,14 +2,19 @@
 
 from typing import Annotated
 from typing import Final
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter
+from fastapi import Depends
+from fastapi import Form
 from fastapi import HTTPException
 from fastapi import Query
+from fastapi import Request
 from fastapi import status
 from fastapi.responses import RedirectResponse
 
 from app.context import SettingsDep
+from app.errors import CsrfTokenInvalid
 from app.services.localization import LANGUAGE_COOKIE
 from app.services.localization import as_language
 
@@ -31,12 +36,7 @@ def local_redirect_target(value: str) -> str:
     return value
 
 
-@ROUTER.get("/language/{code}", include_in_schema=False)
-def switch_language(
-    code: str,
-    settings: SettingsDep,
-    next_path: Annotated[str, Query(alias="next", max_length=2048)] = "/",
-) -> RedirectResponse:
+def _language_response(code: str, next_path: str, secure: bool) -> RedirectResponse:
     language: Final = as_language(code)
     if language is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
@@ -46,8 +46,40 @@ def switch_language(
         language,
         max_age=_COOKIE_MAX_AGE_SECONDS,
         path="/",
-        secure=settings.secure_cookies,
+        secure=secure,
         httponly=True,
         samesite="lax",
     )
     return response
+
+
+@ROUTER.get("/language/{code}", include_in_schema=False)
+def switch_language(
+    code: str,
+    settings: SettingsDep,
+    next_path: Annotated[str, Query(alias="next", max_length=2048)] = "/",
+) -> RedirectResponse:
+    return _language_response(code, next_path, settings.secure_cookies)
+
+
+def _same_origin(request: Request) -> None:
+    """Reject a cross-site form post by its `Origin` header.
+
+    The header form has no CSRF token, so that pages without other forms set no CSRF cookie and identical pages
+    stay identical. Browsers send `Origin` with every form post; the worst a forged switch could do is change
+    the display language.
+    """
+    origin: Final = request.headers.get("origin")
+    if origin is not None and urlsplit(origin).netloc != request.headers.get("host"):
+        raise CsrfTokenInvalid("the language form was posted from another site")
+
+
+@ROUTER.post("/language/{code}", include_in_schema=False, dependencies=[Depends(_same_origin)])
+def switch_language_by_form(
+    code: str,
+    settings: SettingsDep,
+    next_path: Annotated[str, Form(alias="next", max_length=2048)] = "/",
+) -> RedirectResponse:
+    """Switch the language from the header form. The return path is in the body, so that the access token
+    of a public feedback page does not end up in the query of another URL and in its logs."""
+    return _language_response(code, next_path, settings.secure_cookies)

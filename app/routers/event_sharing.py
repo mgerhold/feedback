@@ -48,7 +48,7 @@ def _image(content: str | bytes, media_type: str, event: TrainingEvent, extensio
     return response
 
 
-@ROUTER.get("/{event_id}/qr.svg")
+@ROUTER.get("/{event_id:int}/qr.svg")
 def qr_svg_image(
     session: SessionDep,
     settings: SettingsDep,
@@ -60,7 +60,7 @@ def qr_svg_image(
     return _image(qr_svg(url), "image/svg+xml", event, "svg", download)
 
 
-@ROUTER.get("/{event_id}/qr.png")
+@ROUTER.get("/{event_id:int}/qr.png")
 def qr_png_image(
     session: SessionDep,
     settings: SettingsDep,
@@ -72,7 +72,7 @@ def qr_png_image(
     return _image(qr_png(url), "image/png", event, "png", download)
 
 
-@ROUTER.get("/{event_id}/present")
+@ROUTER.get("/{event_id:int}/present")
 def present(request: Request, session: SessionDep, settings: SettingsDep, event_id: int) -> HTMLResponse:
     event: Final = _shared_event(session, event_id)
     base: Final = settings.public_base_url.rstrip("/")

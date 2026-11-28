@@ -280,7 +280,7 @@ def test_submission_list_is_paginated(admin_client: TestClient, session: Session
     assert f"/submissions/{ids[-1]}" in second
     assert f"/submissions/{ids[0]}" not in second
     assert admin_client.get(f"/admin/events/{event.id}/submissions?page=99").status_code == 200
-    assert admin_client.get(f"/admin/events/{event.id}/submissions?page=0").status_code == 422
+    assert admin_client.get(f"/admin/events/{event.id}/submissions?page=0").status_code == 400
 
 
 def test_submission_detail_shows_na_and_missing_distinctly(
