@@ -72,12 +72,16 @@ class Browser:
     def get(self, path: str) -> Reply:
         return self._send(urllib.request.Request(self.base_url + path))  # noqa: S310 (http URL built from our port)
 
-    def post(self, path: str, fields: list[tuple[str, str]]) -> Reply:
-        """Post a form like a browser: with the `Origin` header of the page."""
+    def post(self, path: str, fields: list[tuple[str, str]], headers: dict[str, str] | None = None) -> Reply:
+        """Post a form like a browser: by default with the `Origin` header of the page."""
         request: Final = urllib.request.Request(  # noqa: S310
             self.base_url + path,
             data=urllib.parse.urlencode(fields).encode(),
-            headers={"Origin": self.base_url, "Content-Type": "application/x-www-form-urlencoded"},
+            headers={
+                "Origin": self.base_url,
+                "Content-Type": "application/x-www-form-urlencoded",
+                **(headers or {}),
+            },
             method="POST",
         )
         return self._send(request)
@@ -232,11 +236,13 @@ class Walk:
         _expect('href="/admin/login"' in reply.body, "the home page has no sign-in link")
 
     def switch_language(self) -> None:
-        reply: Final = self.visitor.post("/language/de", [("next", "/")])
+        # Chromium sends `Origin: null` here because the app sends `Referrer-Policy: no-referrer`.
+        chromium: Final = {"Origin": "null", "Sec-Fetch-Site": "same-origin"}
+        reply: Final = self.visitor.post("/language/de", [("next", "/")], chromium)
         _expect_status(reply, 303, "POST /language/de")
         _expect("language" in self.visitor.cookie_names(), "no language cookie was set")
         _expect('lang="de"' in self.visitor.get("/").body, "the home page is not German after the switch")
-        _expect_status(self.visitor.post("/language/en", [("next", "/")]), 303, "POST /language/en")
+        _expect_status(self.visitor.post("/language/en", [("next", "/")], chromium), 303, "POST /language/en")
         _expect('lang="en"' in self.visitor.get("/").body, "the home page is not English after switching back")
 
     def login(self) -> None:

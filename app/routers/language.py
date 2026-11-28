@@ -68,16 +68,28 @@ def _origin_of(url: str) -> tuple[str, str]:
 
 
 def _same_origin(request: Request, settings: SettingsDep) -> None:
-    """Reject a cross-site form post by its `Origin` header, compared with the origin of `PUBLIC_BASE_URL`.
+    """Reject a cross-site form post by its `Sec-Fetch-Site` and `Origin` headers.
 
-    The `Host` header is not trusted: behind the bundled Nginx it has no port.
+    `Origin` is compared with the origin of `PUBLIC_BASE_URL`; the `Host` header is not trusted, because behind the
+    bundled Nginx it has no port.
+
+    Because the app sends `Referrer-Policy: no-referrer`, Chromium sends `Origin: null` with these posts, so
+    `Sec-Fetch-Site` decides first: `same-origin` and `none` (typed by the user) are accepted, `same-site` and
+    `cross-site` are rejected. Without `Sec-Fetch-Site` (older browsers, scripts), a missing or `null` origin is
+    accepted and any other origin must match.
 
     The header form has no CSRF token, so that pages without other forms set no CSRF cookie and identical pages
-    stay identical. Browsers send `Origin` with every form post; the worst a forged switch could do is change
-    the display language.
+    stay identical. The worst a forged switch could do is change the display language.
     """
+    fetch_site: Final = request.headers.get("sec-fetch-site")
+    if fetch_site is not None:
+        if fetch_site.lower() not in {"same-origin", "none"}:
+            raise CsrfTokenInvalid("the language form was posted from another site")
+        return
     origin: Final = request.headers.get("origin")
-    if origin is not None and _origin_of(origin) != _origin_of(settings.public_base_url):
+    if origin is None or origin.strip().lower() == "null":
+        return
+    if _origin_of(origin) != _origin_of(settings.public_base_url):
         raise CsrfTokenInvalid("the language form was posted from another site")
 
 

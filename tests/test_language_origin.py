@@ -34,6 +34,37 @@ def test_language_form_rejects_foreign_origin(client: TestClient, origin: str) -
     assert "language=" not in response.headers.get("set-cookie", "")
 
 
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"Origin": "null", "Sec-Fetch-Site": "same-origin"},
+        {"Origin": "https://feedback.example.com", "Sec-Fetch-Site": "same-origin"},
+        {"Sec-Fetch-Site": "none"},
+        {"Origin": "null"},
+    ],
+)
+def test_language_form_accepts_real_browser_same_origin_posts(client: TestClient, headers: dict[str, str]) -> None:
+    # Chromium sends `Origin: null` because of `Referrer-Policy: no-referrer`.
+    response: Final = client.post("/language/de", data={"next": "/"}, headers=headers, follow_redirects=False)
+    assert response.status_code == 303
+    assert "language=de" in response.headers["set-cookie"]
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"Origin": "null", "Sec-Fetch-Site": "cross-site"},
+        {"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"},
+        {"Origin": "https://sub.feedback.example.com", "Sec-Fetch-Site": "same-site"},
+        {"Origin": "https://feedback.example.com", "Sec-Fetch-Site": "cross-site"},
+    ],
+)
+def test_language_form_rejects_cross_site_fetch_metadata(client: TestClient, headers: dict[str, str]) -> None:
+    response: Final = client.post("/language/de", data={"next": "/"}, headers=headers, follow_redirects=False)
+    assert response.status_code == 403
+    assert "language=" not in response.headers.get("set-cookie", "")
+
+
 @pytest.mark.parametrize("path", ["/", "/privacy"])
 def test_public_pages_link_to_admin_login(client: TestClient, path: str) -> None:
     assert 'href="/admin/login"' in client.get(path).text
