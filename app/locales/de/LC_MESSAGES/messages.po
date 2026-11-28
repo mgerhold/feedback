@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Training Feedback\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 16:13+0100\n"
+"POT-Creation-Date: 2026-11-28 18:10+0100\n"
 "PO-Revision-Date: 2026-11-28 16:06+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -18,14 +18,1615 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
+msgid "The username or the password is wrong."
+msgstr "Der Benutzername oder das Passwort ist falsch."
+
+#, python-format
+msgid "Too many failed sign-in attempts. Please try again in %(minutes)d minute."
+msgid_plural "Too many failed sign-in attempts. Please try again in %(minutes)d minutes."
+msgstr[0] ""
+"Zu viele fehlgeschlagene Anmeldeversuche. Bitte versuchen Sie es in "
+"%(minutes)d Minute erneut."
+msgstr[1] ""
+"Zu viele fehlgeschlagene Anmeldeversuche. Bitte versuchen Sie es in "
+"%(minutes)d Minuten erneut."
+
+msgid "Draft"
+msgstr "Entwurf"
+
+msgid "Published"
+msgstr "Veröffentlicht"
+
+msgid "Closed"
+msgstr "Geschlossen"
+
+msgid "Empty questionnaire"
+msgstr "Leerer Fragebogen"
+
+msgid "Only a draft can be published."
+msgstr "Nur ein Entwurf kann veröffentlicht werden."
+
+msgid "Only a published event can be closed."
+msgstr "Nur eine veröffentlichte Schulung kann geschlossen werden."
+
+msgid "Only a closed event can be reopened."
+msgstr "Nur eine geschlossene Schulung kann wieder geöffnet werden."
+
+msgid "This change is not possible in the current status."
+msgstr "Diese Änderung ist im aktuellen Status nicht möglich."
+
+msgid "Event details"
+msgstr "Details der Schulung"
+
+msgid "Choose a questionnaire template."
+msgstr "Wählen Sie eine Fragebogenvorlage aus."
+
+msgid "The event was created."
+msgstr "Die Schulung wurde angelegt."
+
+msgid "Default (on)"
+msgstr "Standard (an)"
+
+msgid "Default (off)"
+msgstr "Standard (aus)"
+
+msgid "On"
+msgstr "An"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "The notification settings were saved."
+msgstr "Die Benachrichtigungseinstellungen wurden gespeichert."
+
+msgid "The event details were saved."
+msgstr "Die Details der Schulung wurden gespeichert."
+
+msgid "The event was published. Participants can now give feedback."
+msgstr ""
+"Die Schulung wurde veröffentlicht. Teilnehmende können jetzt Feedback "
+"geben."
+
+msgid "The event was closed. New feedback is no longer accepted."
+msgstr "Die Schulung wurde geschlossen. Neues Feedback wird nicht mehr angenommen."
+
+msgid "The event was reopened. Participants can give feedback again."
+msgstr ""
+"Die Schulung wurde wieder geöffnet. Teilnehmende können wieder Feedback "
+"geben."
+
+msgid ""
+"The event was duplicated. The copy is a draft with a new public link and "
+"no feedback."
+msgstr ""
+"Die Schulung wurde dupliziert. Die Kopie ist ein Entwurf mit neuem "
+"öffentlichem Link und ohne Feedback."
+
+msgid "Confirm that the event and all its feedback will be deleted permanently."
+msgstr ""
+"Bestätigen Sie, dass die Schulung und das gesamte Feedback dauerhaft "
+"gelöscht werden."
+
+msgid "The event and its feedback were deleted."
+msgstr "Die Schulung und das zugehörige Feedback wurden gelöscht."
+
+msgid "The question was added to the library."
+msgstr "Die Frage wurde zur Fragenbibliothek hinzugefügt."
+
+msgid "The stored configuration is not valid. Please enter the question again."
+msgstr ""
+"Die gespeicherte Konfiguration ist ungültig. Bitte geben Sie die Frage "
+"erneut ein."
+
+msgid "Nothing was changed, so there is no new version."
+msgstr "Es wurde nichts geändert, daher gibt es keine neue Version."
+
+#, python-format
+msgid "The question was saved as version %(version)d."
+msgstr "Die Frage wurde als Version %(version)d gespeichert."
+
+msgid "The question was deleted from the library."
+msgstr "Die Frage wurde aus der Fragenbibliothek gelöscht."
+
+msgid "Section"
+msgstr "Abschnitt"
+
+msgid "Information block"
+msgstr "Informationsblock"
+
+msgid "That element does not exist any more."
+msgstr "Dieses Element existiert nicht mehr."
+
+msgid "The question was added."
+msgstr "Die Frage wurde hinzugefügt."
+
+msgid "The element was added."
+msgstr "Das Element wurde hinzugefügt."
+
+msgid "The element was saved."
+msgstr "Das Element wurde gespeichert."
+
+msgid "The element was deleted."
+msgstr "Das Element wurde gelöscht."
+
+msgid "The questionnaire was changed in the meantime. The order was not saved."
+msgstr ""
+"Der Fragebogen wurde zwischenzeitlich geändert. Die Reihenfolge wurde "
+"nicht gespeichert."
+
+msgid "The order was saved."
+msgstr "Die Reihenfolge wurde gespeichert."
+
+msgid "Questionnaire templates"
+msgstr "Fragebogenvorlagen"
+
+msgid "The questionnaire template was created. Add the first elements now."
+msgstr ""
+"Die Fragebogenvorlage wurde angelegt. Fügen Sie jetzt die ersten Elemente"
+" hinzu."
+
+msgid "The title was saved."
+msgstr "Der Titel wurde gespeichert."
+
+msgid "The questionnaire template was duplicated. You are now editing the copy."
+msgstr "Die Fragebogenvorlage wurde dupliziert. Sie bearbeiten jetzt die Kopie."
+
+msgid "This template is used by events and cannot be deleted."
+msgstr ""
+"Diese Vorlage wird von Schulungen verwendet und kann nicht gelöscht "
+"werden."
+
+msgid "The questionnaire template was deleted."
+msgstr "Die Fragebogenvorlage wurde gelöscht."
+
+msgid "Choose one of the options."
+msgstr "Wählen Sie eine der Optionen aus."
+
+msgid "The email language was saved."
+msgstr "Die Sprache der E-Mails wurde gespeichert."
+
+msgid "Email is not configured for this application."
+msgstr "E-Mail ist für diese Anwendung nicht konfiguriert."
+
+msgid "There is no recipient. Enter an address or set up recipients."
+msgstr ""
+"Es gibt keinen Empfänger. Geben Sie eine Adresse ein oder richten Sie "
+"Empfänger ein."
+
+#, python-format
+msgid "The test email could not be sent: %(error)s"
+msgstr "Die Test-E-Mail konnte nicht gesendet werden: %(error)s"
+
+msgid "The test email was sent."
+msgstr "Die Test-E-Mail wurde gesendet."
+
+msgid "This value is required."
+msgstr "Dieser Wert ist erforderlich."
+
+msgid "This field is not supported."
+msgstr "Dieses Feld wird nicht unterstützt."
+
+#, python-brace-format
+msgid "The text may be at most {max_length} characters long."
+msgstr "Der Text darf höchstens {max_length} Zeichen lang sein."
+
+#, python-brace-format
+msgid "At most {max_length} entries are allowed."
+msgstr "Es sind höchstens {max_length} Einträge erlaubt."
+
+#, python-brace-format
+msgid "At least {min_length} entries are required."
+msgstr "Es sind mindestens {min_length} Einträge erforderlich."
+
+#, python-brace-format
+msgid "The value must be at least {ge}."
+msgstr "Der Wert muss mindestens {ge} betragen."
+
+#, python-brace-format
+msgid "The value must be at most {le}."
+msgstr "Der Wert darf höchstens {le} betragen."
+
+msgid "The identifier is not valid."
+msgstr "Die Kennung ist ungültig."
+
+msgid "The element type is not known."
+msgstr "Der Elementtyp ist nicht bekannt."
+
+msgid "This value is not supported."
+msgstr "Dieser Wert wird nicht unterstützt."
+
+msgid "Enter the text in at least one language."
+msgstr "Geben Sie den Text in mindestens einer Sprache ein."
+
+#, python-brace-format
+msgid "Scale values must lie between {lowest} and {highest}."
+msgstr "Skalenwerte müssen zwischen {lowest} und {highest} liegen."
+
+msgid "The minimum must be less than the maximum."
+msgstr "Das Minimum muss kleiner als das Maximum sein."
+
+#, python-brace-format
+msgid "A scale may have at most {max_points} values."
+msgstr "Eine Skala darf höchstens {max_points} Werte haben."
+
+msgid "A label value must lie between the minimum and the maximum."
+msgstr "Ein Beschriftungswert muss zwischen dem Minimum und dem Maximum liegen."
+
+msgid "Each scale value may have only one label."
+msgstr "Jeder Skalenwert darf nur eine Beschriftung haben."
+
+#, python-brace-format
+msgid "The identifier “{id}” is used more than once."
+msgstr "Die Kennung „{id}“ wird mehrfach verwendet."
+
+msgid ""
+"A bipolar scale needs an odd number of options, so that the middle one is"
+" the desired answer."
+msgstr ""
+"Eine bipolare Skala benötigt eine ungerade Anzahl von Optionen, damit die"
+" mittlere die gewünschte Antwort ist."
+
+msgid "Only one question may be marked as overall satisfaction."
+msgstr "Nur eine Frage darf als Gesamtzufriedenheit markiert werden."
+
+msgid "This value is not valid."
+msgstr "Dieser Wert ist ungültig."
+
+msgid "Answers"
+msgstr "Antworten"
+
+#, python-format
+msgid "%(count)s answers"
+msgstr "%(count)s Antworten"
+
+msgid "Mean"
+msgstr "Mittelwert"
+
+#, python-format
+msgid "At most %(max)d characters are allowed."
+msgstr "Es sind höchstens %(max)d Zeichen erlaubt."
+
+msgid "Enter a valid date."
+msgstr "Geben Sie ein gültiges Datum ein."
+
+#, python-format
+msgid "Enter a whole number between 1 and %(max)d."
+msgstr "Geben Sie eine ganze Zahl zwischen 1 und %(max)d ein."
+
+msgid "Enter a title."
+msgstr "Geben Sie einen Titel ein."
+
+msgid "The end date cannot be before the start date."
+msgstr "Das Enddatum darf nicht vor dem Startdatum liegen."
+
+msgid "(copy)"
+msgstr "(Kopie)"
+
+msgid "Add at least one question before publishing."
+msgstr "Fügen Sie vor dem Veröffentlichen mindestens eine Frage hinzu."
+
+msgid "Comment"
+msgstr "Kommentar"
+
+msgid "Submission"
+msgstr "Rückmeldung"
+
+msgid "Submitted at (UTC)"
+msgstr "Abgegeben am (UTC)"
+
+#, python-format
+msgid "This is not a valid email address: %(address)s"
+msgstr "Das ist keine gültige E-Mail-Adresse: %(address)s"
+
+#, python-format
+msgid "Enter at most %(count)d addresses."
+msgstr "Geben Sie höchstens %(count)d Adressen ein."
+
+#, python-format
+msgid "Enter a whole number of minutes from 1 to %(max)d."
+msgstr "Geben Sie eine ganze Zahl von Minuten zwischen 1 und %(max)d ein."
+
+#, python-format
+msgid "New feedback for “%(title)s”"
+msgstr "Neues Feedback zu „%(title)s“"
+
+#, python-format
+msgid "This is a test email from %(app)s."
+msgstr "Dies ist eine Test-E-Mail von %(app)s."
+
+msgid ""
+"If you can read it, the email settings work and notifications about new "
+"feedback can be delivered."
+msgstr ""
+"Wenn Sie diese Nachricht lesen können, funktionieren die E-Mail-"
+"Einstellungen und Benachrichtigungen über neues Feedback können "
+"zugestellt werden."
+
+#, python-format
+msgid "Test email from %(app)s"
+msgstr "Test-E-Mail von %(app)s"
+
+msgid "Enter a whole number."
+msgstr "Geben Sie eine ganze Zahl ein."
+
+msgid "Rating scale"
+msgstr "Bewertungsskala"
+
+msgid "Bipolar scale"
+msgstr "Bipolare Skala"
+
+msgid "Single choice"
+msgstr "Einfachauswahl"
+
+msgid "Multiple choice"
+msgstr "Mehrfachauswahl"
+
+msgid "Free text"
+msgstr "Freitext"
+
+msgid "Rating matrix"
+msgstr "Bewertungsmatrix"
+
+msgid "Enter a title in at least one language."
+msgstr "Geben Sie einen Titel in mindestens einer Sprache ein."
+
+#, python-format
+msgid "The title may be at most %(max)d characters long."
+msgstr "Der Titel darf höchstens %(max)d Zeichen lang sein."
+
+msgid "Select only one answer."
+msgstr "Wählen Sie nur eine Antwort aus."
+
+msgid "Select one of the given answers."
+msgstr "Wählen Sie eine der vorgegebenen Antworten aus."
+
+msgid "Select only the given answers."
+msgstr "Wählen Sie nur die vorgegebenen Antworten aus."
+
+msgid "“Not applicable” cannot be combined with other answers."
+msgstr "„Nicht zutreffend“ kann nicht mit anderen Antworten kombiniert werden."
+
+msgid "This field was sent more than once."
+msgstr "Dieses Feld wurde mehrfach gesendet."
+
+#, python-format
+msgid "The answer may be at most %(max)d characters long."
+msgstr "Die Antwort darf höchstens %(max)d Zeichen lang sein."
+
+msgid "Rate this item."
+msgstr "Bewerten Sie diesen Punkt."
+
+#, python-format
+msgid "The comment may be at most %(max)d characters long."
+msgstr "Der Kommentar darf höchstens %(max)d Zeichen lang sein."
+
+msgid "The form was incomplete. Please check your answers and submit it again."
+msgstr ""
+"Das Formular war unvollständig. Bitte prüfen Sie Ihre Antworten und "
+"senden Sie es erneut ab."
+
+msgid "Please answer this question."
+msgstr "Bitte beantworten Sie diese Frage."
+
+msgid "Skip to main content"
+msgstr "Zum Hauptinhalt springen"
+
 msgid "This site collects anonymous feedback for training events."
 msgstr "Diese Website sammelt anonymes Feedback zu Schulungen."
+
+msgid "Administration"
+msgstr "Administration"
+
+msgid "Dashboard"
+msgstr "Übersicht"
+
+#, python-format
+msgid "Signed in as %(username)s."
+msgstr "Angemeldet als %(username)s."
+
+msgid "New event"
+msgstr "Neue Schulung"
+
+msgid "Welcome"
+msgstr "Willkommen"
+
+msgid ""
+"Create your first training event to start collecting feedback. You can "
+"start from a question template."
+msgstr ""
+"Legen Sie Ihre erste Schulung an, um Feedback zu sammeln. Sie können mit "
+"einer Fragebogenvorlage beginnen."
+
+msgid "Training events"
+msgstr "Schulungen"
+
+msgid "Published events"
+msgstr "Veröffentlichte Schulungen"
+
+msgid "Feedback submissions"
+msgstr "Abgegebenes Feedback"
+
+msgid "Submissions in the last 7 days"
+msgstr "Rückmeldungen in den letzten 7 Tagen"
+
+msgid "Recent feedback activity"
+msgstr "Aktuelle Feedback-Aktivität"
+
+msgid "Event"
+msgstr "Schulung"
+
+msgid "Last 7 days"
+msgstr "Letzte 7 Tage"
+
+msgid "Latest submission"
+msgstr "Letzte Rückmeldung"
+
+msgid "No feedback was submitted in the last 7 days."
+msgstr "In den letzten 7 Tagen wurde kein Feedback abgegeben."
+
+msgid "Events awaiting feedback"
+msgstr "Schulungen, die auf Feedback warten"
+
+msgid "Responses"
+msgstr "Rückmeldungen"
+
+msgid "Expected"
+msgstr "Erwartet"
+
+msgid "Response rate"
+msgstr "Rücklaufquote"
+
+msgid "No published event is waiting for feedback."
+msgstr "Keine veröffentlichte Schulung wartet auf Feedback."
+
+msgid "Recent events"
+msgstr "Neueste Schulungen"
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Updated"
+msgstr "Aktualisiert"
+
+msgid "All events"
+msgstr "Alle Schulungen"
+
+msgid "Question library"
+msgstr "Fragenbibliothek"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Main navigation"
+msgstr "Hauptnavigation"
+
+msgid "Sign out"
+msgstr "Abmelden"
+
+msgid "Sign in"
+msgstr "Anmelden"
+
+msgid "Sign in to the administration"
+msgstr "Bei der Administration anmelden"
+
+msgid "Username"
+msgstr "Benutzername"
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "Scale value"
+msgstr "Skalenwert"
+
+msgid "Value"
+msgstr "Wert"
+
+msgid "Text (English)"
+msgstr "Text (Englisch)"
+
+msgid "English"
+msgstr "Englisch"
+
+msgid "Text (German)"
+msgstr "Text (Deutsch)"
+
+msgid "German"
+msgstr "Deutsch"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Scale"
+msgstr "Skala"
+
+msgid "Lowest value"
+msgstr "Niedrigster Wert"
+
+msgid "Highest value"
+msgstr "Höchster Wert"
+
+msgid "Label of the lowest value (English)"
+msgstr "Beschriftung des niedrigsten Werts (Englisch)"
+
+msgid "Label of the lowest value (German)"
+msgstr "Beschriftung des niedrigsten Werts (Deutsch)"
+
+msgid "Label of the highest value (English)"
+msgstr "Beschriftung des höchsten Werts (Englisch)"
+
+msgid "Label of the highest value (German)"
+msgstr "Beschriftung des höchsten Werts (Deutsch)"
+
+msgid "Labels of values in between (optional)"
+msgstr "Beschriftungen der Werte dazwischen (optional)"
+
+msgid "Add label"
+msgstr "Beschriftung hinzufügen"
+
+msgid "Question"
+msgstr "Frage"
+
+msgid "Question text (English)"
+msgstr "Fragetext (Englisch)"
+
+msgid "Question text (German)"
+msgstr "Fragetext (Deutsch)"
+
+msgid "Description (English, optional)"
+msgstr "Beschreibung (Englisch, optional)"
+
+msgid "Description (German, optional)"
+msgstr "Beschreibung (Deutsch, optional)"
+
+msgid "Answer is required"
+msgstr "Antwort ist erforderlich"
+
+msgid "Multiline answer"
+msgstr "Mehrzeilige Antwort"
+
+msgid "Maximum answer length"
+msgstr "Maximale Länge der Antwort"
+
+msgid "Leave empty for the default."
+msgstr "Leer lassen für den Standardwert."
+
+msgid "Offer “Not applicable”"
+msgstr "„Nicht zutreffend“ anbieten"
+
+msgid "Offer an additional comment field"
+msgstr "Zusätzliches Kommentarfeld anbieten"
+
+msgid "This is the overall satisfaction question"
+msgstr "Dies ist die Frage zur Gesamtzufriedenheit"
+
+msgid ""
+"Options, from one end to the other (odd number, the middle one is the "
+"desired answer)"
+msgstr ""
+"Optionen von einem Ende zum anderen (ungerade Anzahl, die mittlere ist "
+"die gewünschte Antwort)"
+
+msgid "Add option"
+msgstr "Option hinzufügen"
+
+msgid "Answer options"
+msgstr "Antwortoptionen"
+
+msgid "Items to rate"
+msgstr "Zu bewertende Punkte"
+
+msgid "Add item"
+msgstr "Punkt hinzufügen"
+
+msgid "Email"
+msgstr "E-Mail"
+
+msgid "Configured"
+msgstr "Konfiguriert"
+
+msgid "SMTP server"
+msgstr "SMTP-Server"
+
+msgid "Encryption"
+msgstr "Verschlüsselung"
+
+msgid "None"
+msgstr "Keine"
+
+msgid ""
+"Email is not configured. Set SMTP_HOST and the related variables in the "
+"environment; the application works without email."
+msgstr ""
+"E-Mail ist nicht konfiguriert. Setzen Sie SMTP_HOST und die zugehörigen "
+"Variablen in der Umgebung; die Anwendung funktioniert auch ohne E-Mail."
+
+msgid "Send the test email to"
+msgstr "Test-E-Mail senden an"
+
+msgid "Leave empty to use the notification recipients."
+msgstr "Leer lassen, um die Empfänger der Benachrichtigungen zu verwenden."
+
+msgid "Send test email"
+msgstr "Test-E-Mail senden"
+
+msgid "The test email is available once email is configured."
+msgstr "Die Test-E-Mail ist verfügbar, sobald E-Mail konfiguriert ist."
+
+msgid "Notification defaults"
+msgstr "Standardwerte für Benachrichtigungen"
+
+msgid "Notifications are on."
+msgstr "Benachrichtigungen sind eingeschaltet."
+
+msgid "Notifications are off."
+msgstr "Benachrichtigungen sind ausgeschaltet."
+
+#, python-format
+msgid "Interval: %(count)d minute."
+msgid_plural "Interval: %(count)d minutes."
+msgstr[0] "Intervall: %(count)d Minute."
+msgstr[1] "Intervall: %(count)d Minuten."
+
+#, python-format
+msgid "Recipients: %(recipients)s"
+msgstr "Empfänger: %(recipients)s"
+
+msgid "No recipients."
+msgstr "Keine Empfänger."
+
+#, python-format
+msgid "Notifications on or off: %(source)s"
+msgstr "Benachrichtigungen an oder aus: %(source)s"
+
+msgid "set here"
+msgstr "hier festgelegt"
+
+msgid "default"
+msgstr "Standard"
+
+#, python-format
+msgid "Interval: %(source)s"
+msgstr "Intervall: %(source)s"
+
+msgid "from the environment"
+msgstr "aus der Umgebung"
+
+#, python-format
+msgid "Recipients: %(source)s"
+msgstr "Empfänger: %(source)s"
+
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+msgid "Interval in minutes"
+msgstr "Intervall in Minuten"
+
+msgid "Leave empty to use the value from the environment."
+msgstr "Leer lassen, um den Wert aus der Umgebung zu verwenden."
+
+msgid "Recipients"
+msgstr "Empfänger"
+
+msgid ""
+"One address per line. Leave empty to use the recipients from the "
+"environment."
+msgstr ""
+"Eine Adresse pro Zeile. Leer lassen, um die Empfänger aus der Umgebung zu"
+" verwenden."
+
+msgid "Save notification settings"
+msgstr "Benachrichtigungseinstellungen speichern"
+
+msgid "Email language"
+msgstr "Sprache der E-Mails"
+
+msgid "Language of emails to you"
+msgstr "Sprache der E-Mails an Sie"
+
+msgid "Save language"
+msgstr "Sprache speichern"
+
+msgid "Add element"
+msgstr "Element hinzufügen"
+
+msgid "Back to the builder"
+msgstr "Zurück zum Editor"
+
+msgid "Add a question from the library"
+msgstr "Frage aus der Fragenbibliothek hinzufügen"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "All types"
+msgstr "Alle Typen"
+
+msgid "Filter"
+msgstr "Filtern"
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+#, python-format
+msgid "Add to the questionnaire: %(text)s"
+msgstr "Zum Fragebogen hinzufügen: %(text)s"
+
+msgid "No matching questions"
+msgstr "Keine passenden Fragen"
+
+msgid "Try another search or another type."
+msgstr "Versuchen Sie eine andere Suche oder einen anderen Typ."
+
+msgid "The library is empty"
+msgstr "Die Fragenbibliothek ist leer"
+
+msgid "Add a custom question below."
+msgstr "Fügen Sie unten eine eigene Frage hinzu."
+
+msgid "Create a new element"
+msgstr "Neues Element erstellen"
+
+msgid ""
+"A new question belongs to this questionnaire only. It is not added to the"
+" library."
+msgstr ""
+"Eine neue Frage gehört nur zu diesem Fragebogen. Sie wird nicht zur "
+"Fragenbibliothek hinzugefügt."
+
+msgid "Questionnaire builder"
+msgstr "Fragebogen-Editor"
+
+msgid "Preview"
+msgstr "Vorschau"
+
+msgid "Elements"
+msgstr "Elemente"
+
+msgid "Required"
+msgstr "Erforderlich"
+
+msgid "Optional"
+msgstr "Optional"
+
+msgid "Not applicable"
+msgstr "Nicht zutreffend"
+
+msgid "Overall satisfaction"
+msgstr "Gesamtzufriedenheit"
+
+#, python-format
+msgid "Move up: %(text)s"
+msgstr "Nach oben verschieben: %(text)s"
+
+msgid "Up"
+msgstr "Nach oben"
+
+#, python-format
+msgid "Move down: %(text)s"
+msgstr "Nach unten verschieben: %(text)s"
+
+msgid "Down"
+msgstr "Nach unten"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "Delete"
+msgstr "Löschen"
+
+#, python-format
+msgid "Delete: %(text)s"
+msgstr "Löschen: %(text)s"
+
+msgid "No elements yet"
+msgstr "Noch keine Elemente"
+
+msgid ""
+"Add questions from the library, new questions, sections, or information "
+"blocks."
+msgstr ""
+"Fügen Sie Fragen aus der Fragenbibliothek, neue Fragen, Abschnitte oder "
+"Informationsblöcke hinzu."
+
+msgid "Edit element"
+msgstr "Element bearbeiten"
+
+msgid "New element"
+msgstr "Neues Element"
+
+msgid "Please correct the errors below."
+msgstr "Bitte korrigieren Sie die Fehler unten."
+
+msgid "Heading (English, optional)"
+msgstr "Überschrift (Englisch, optional)"
+
+msgid "Heading (German, optional)"
+msgstr "Überschrift (Deutsch, optional)"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid ""
+"This is how participants will see the questionnaire. Nothing can be "
+"submitted here."
+msgstr "So sehen Teilnehmende den Fragebogen. Hier kann nichts abgesendet werden."
+
+msgid "Preview of the questionnaire"
+msgstr "Vorschau des Fragebogens"
+
+msgid "The questionnaire has no elements yet."
+msgstr "Der Fragebogen enthält noch keine Elemente."
+
+msgid "Analytics"
+msgstr "Auswertung"
+
+msgid "Individual submissions"
+msgstr "Einzelne Rückmeldungen"
+
+msgid "Print view"
+msgstr "Druckansicht"
+
+msgid "Back to the event"
+msgstr "Zurück zur Schulung"
+
+#, python-format
+msgid ""
+"%(count)s submission could not be read and is left out of the question "
+"results."
+msgid_plural ""
+"%(count)s submissions could not be read and are left out of the question "
+"results."
+msgstr[0] ""
+"%(count)s Rückmeldung konnte nicht gelesen werden und wird in den "
+"Ergebnissen der Fragen nicht berücksichtigt."
+msgstr[1] ""
+"%(count)s Rückmeldungen konnten nicht gelesen werden und werden in den "
+"Ergebnissen der Fragen nicht berücksichtigt."
+
+msgid "General statistics"
+msgstr "Allgemeine Statistik"
+
+msgid "No responses yet"
+msgstr "Noch keine Rückmeldungen"
+
+msgid "The results appear here as soon as participants submit feedback."
+msgstr "Die Ergebnisse erscheinen hier, sobald Teilnehmende Feedback abgeben."
+
+msgid "Print or save as PDF"
+msgstr "Drucken oder als PDF speichern"
+
+msgid "Back to the analytics"
+msgstr "Zurück zur Auswertung"
+
+#, python-format
+msgid "Generated on %(date)s"
+msgstr "Erstellt am %(date)s"
+
+#, python-format
+msgid "%(count)s answer"
+msgid_plural "%(count)s answers"
+msgstr[0] "%(count)s Antwort"
+msgstr[1] "%(count)s Antworten"
+
+#, python-format
+msgid "Not applicable: %(count)s"
+msgstr "Nicht zutreffend: %(count)s"
+
+#, python-format
+msgid "No answer: %(count)s"
+msgstr "Keine Antwort: %(count)s"
+
+#, python-format
+msgid "Mean: %(value)s"
+msgstr "Mittelwert: %(value)s"
+
+#, python-format
+msgid "Median: %(value)s"
+msgstr "Median: %(value)s"
+
+msgid "Meaning"
+msgstr "Bedeutung"
+
+msgid "Share"
+msgstr "Anteil"
+
+#, python-format
+msgid "Distribution: %(title)s"
+msgstr "Verteilung: %(title)s"
+
+msgid "Answer"
+msgstr "Antwort"
+
+msgid "(desired answer)"
+msgstr "(gewünschte Antwort)"
+
+#, python-format
+msgid "Additional comment (%(count)s)"
+msgid_plural "Additional comments (%(count)s)"
+msgstr[0] "Zusätzlicher Kommentar (%(count)s)"
+msgstr[1] "Zusätzliche Kommentare (%(count)s)"
+
+#, python-format
+msgid "%(count)s answer does not fit the questionnaire and is left out."
+msgid_plural "%(count)s answers do not fit the questionnaire and are left out."
+msgstr[0] ""
+"%(count)s Antwort passt nicht zum Fragebogen und wird nicht "
+"berücksichtigt."
+msgstr[1] ""
+"%(count)s Antworten passen nicht zum Fragebogen und werden nicht "
+"berücksichtigt."
+
+#, python-format
+msgid "Chose the desired answer (“%(label)s”): %(share)s"
+msgstr "Haben die gewünschte Antwort („%(label)s“) gewählt: %(share)s"
+
+#, python-format
+msgid ""
+"Respondents could choose several options, so the percentages can add up "
+"to more than 100%%."
+msgstr ""
+"Die Teilnehmenden konnten mehrere Optionen wählen, daher können die "
+"Prozentwerte zusammen mehr als 100 %% ergeben."
+
+msgid "Comparison of the items"
+msgstr "Vergleich der Punkte"
+
+msgid "Item"
+msgstr "Punkt"
+
+#, python-format
+msgid "Mean per item: %(title)s"
+msgstr "Mittelwert je Punkt: %(title)s"
+
+#, python-format
+msgid "%(count)s response"
+msgid_plural "%(count)s responses"
+msgstr[0] "%(count)s Rückmeldung"
+msgstr[1] "%(count)s Rückmeldungen"
+
+msgid "Expected participants"
+msgstr "Erwartete Teilnehmende"
+
+msgid "First submission"
+msgstr "Erste Rückmeldung"
+
+msgid "Median"
+msgstr "Median"
+
+msgid "Delete event"
+msgstr "Schulung löschen"
+
+msgid "This cannot be undone."
+msgstr "Das kann nicht rückgängig gemacht werden."
+
+#, python-format
+msgid ""
+"The event and its %(count)d response will be deleted permanently. The "
+"public link stops working."
+msgid_plural ""
+"The event and all %(count)d responses will be deleted permanently. The "
+"public link stops working."
+msgstr[0] ""
+"Die Schulung und ihre %(count)d Rückmeldung werden dauerhaft gelöscht. "
+"Der öffentliche Link funktioniert dann nicht mehr."
+msgstr[1] ""
+"Die Schulung und alle %(count)d Rückmeldungen werden dauerhaft gelöscht. "
+"Der öffentliche Link funktioniert dann nicht mehr."
+
+msgid "Yes, delete this event and all its feedback permanently."
+msgstr "Ja, diese Schulung und das gesamte Feedback dauerhaft löschen."
+
+msgid "Delete permanently"
+msgstr "Dauerhaft löschen"
+
+msgid "Edit details"
+msgstr "Details bearbeiten"
+
+msgid "Duplicate"
+msgstr "Duplizieren"
+
+msgid ""
+"This event is a draft. Participants cannot give feedback yet. Edit the "
+"questionnaire, preview it, and publish the event when it is ready."
+msgstr ""
+"Diese Schulung ist ein Entwurf. Teilnehmende können noch kein Feedback "
+"geben. Bearbeiten Sie den Fragebogen, sehen Sie sich die Vorschau an und "
+"veröffentlichen Sie die Schulung, wenn sie bereit ist."
+
+msgid "Publish…"
+msgstr "Veröffentlichen …"
+
+#, python-format
+msgid "Published on %(date)s. Participants can give feedback."
+msgstr "Veröffentlicht am %(date)s. Teilnehmende können Feedback geben."
+
+msgid "Close feedback"
+msgstr "Feedback beenden"
+
+#, python-format
+msgid ""
+"Closed on %(date)s. New feedback is not accepted; collected feedback "
+"stays available."
+msgstr ""
+"Geschlossen am %(date)s. Neues Feedback wird nicht angenommen; bereits "
+"gesammeltes Feedback bleibt verfügbar."
+
+msgid "Reopen"
+msgstr "Wieder öffnen"
+
+msgid "Public link"
+msgstr "Öffentlicher Link"
+
+msgid "Copied"
+msgstr "Kopiert"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid ""
+"Anyone with this link can give feedback while the event is published. The"
+" link never changes."
+msgstr ""
+"Jeder mit diesem Link kann Feedback geben, solange die Schulung "
+"veröffentlicht ist. Der Link ändert sich nie."
+
+msgid ""
+"The public link is shown once the event is published. It never changes "
+"afterwards."
+msgstr ""
+"Der öffentliche Link wird angezeigt, sobald die Schulung veröffentlicht "
+"ist. Danach ändert er sich nie."
+
+msgid "QR code for the public link"
+msgstr "QR-Code für den öffentlichen Link"
+
+msgid "Download PNG"
+msgstr "PNG herunterladen"
+
+msgid "Download SVG"
+msgstr "SVG herunterladen"
+
+msgid "Presentation view"
+msgstr "Präsentationsansicht"
+
+msgid "Questionnaire"
+msgstr "Fragebogen"
+
+#, python-format
+msgid "The draft has %(count)d element."
+msgid_plural "The draft has %(count)d elements."
+msgstr[0] "Der Entwurf hat %(count)d Element."
+msgstr[1] "Der Entwurf hat %(count)d Elemente."
+
+msgid "Edit questionnaire"
+msgstr "Fragebogen bearbeiten"
+
+#, python-format
+msgid "The published questionnaire has %(count)d question. It cannot be changed."
+msgid_plural "The published questionnaire has %(count)d questions. It cannot be changed."
+msgstr[0] ""
+"Der veröffentlichte Fragebogen hat %(count)d Frage. Er kann nicht mehr "
+"geändert werden."
+msgstr[1] ""
+"Der veröffentlichte Fragebogen hat %(count)d Fragen. Er kann nicht mehr "
+"geändert werden."
+
+msgid "View published questionnaire"
+msgstr "Veröffentlichten Fragebogen ansehen"
+
+#, python-format
+msgid "%(count)d response"
+msgid_plural "%(count)d responses"
+msgstr[0] "%(count)d Rückmeldung"
+msgstr[1] "%(count)d Rückmeldungen"
+
+#, python-format
+msgid "Response rate: %(rate)s"
+msgstr "Rücklaufquote: %(rate)s"
+
+msgid ""
+"Charts and statistics for every question, with a print view that you can "
+"save as a PDF."
+msgstr ""
+"Diagramme und Statistiken zu jeder Frage, mit einer Druckansicht, die Sie"
+" als PDF speichern können."
+
+msgid "Read every anonymous response in full, one by one."
+msgstr "Lesen Sie jede anonyme Rückmeldung vollständig und einzeln."
+
+msgid "Export CSV"
+msgstr "CSV exportieren"
+
+msgid "Export JSON"
+msgstr "JSON exportieren"
+
+msgid "Email notifications"
+msgstr "E-Mail-Benachrichtigungen"
+
+msgid ""
+"Email is not configured for this application, so no notifications are "
+"sent. These settings take effect once email is set up."
+msgstr ""
+"E-Mail ist für diese Anwendung nicht konfiguriert, daher werden keine "
+"Benachrichtigungen gesendet. Diese Einstellungen wirken, sobald E-Mail "
+"eingerichtet ist."
+
+#, python-format
+msgid ""
+"New feedback is reported in one email at most every %(count)d minute, to "
+"%(recipients)s."
+msgid_plural ""
+"New feedback is reported in one email at most every %(count)d minutes, to"
+" %(recipients)s."
+msgstr[0] ""
+"Neues Feedback wird höchstens alle %(count)d Minute in einer E-Mail an "
+"%(recipients)s gemeldet."
+msgstr[1] ""
+"Neues Feedback wird höchstens alle %(count)d Minuten in einer E-Mail an "
+"%(recipients)s gemeldet."
+
+msgid "Notifications are switched off for this event."
+msgstr "Benachrichtigungen sind für diese Schulung ausgeschaltet."
+
+msgid "No recipients are set up, so no notifications are sent."
+msgstr ""
+"Es sind keine Empfänger eingerichtet, daher werden keine "
+"Benachrichtigungen gesendet."
+
+#, python-format
+msgid "%(count)d new response will be reported at about %(time)s."
+msgid_plural "%(count)d new responses will be reported at about %(time)s."
+msgstr[0] "%(count)d neue Rückmeldung wird gegen %(time)s gemeldet."
+msgstr[1] "%(count)d neue Rückmeldungen werden gegen %(time)s gemeldet."
+
+#, python-format
+msgid "Sending the notification failed (%(error)s). Next attempt: %(time)s."
+msgstr ""
+"Das Senden der Benachrichtigung ist fehlgeschlagen (%(error)s). Nächster "
+"Versuch: %(time)s."
+
+#, python-format
+msgid "A notification about %(count)d new response is being sent."
+msgid_plural "A notification about %(count)d new responses is being sent."
+msgstr[0] "Eine Benachrichtigung über %(count)d neue Rückmeldung wird gesendet."
+msgstr[1] "Eine Benachrichtigung über %(count)d neue Rückmeldungen wird gesendet."
+
+#, python-format
+msgid "Last notification sent: %(time)s."
+msgstr "Letzte Benachrichtigung gesendet: %(time)s."
+
+msgid "Notifications for this event"
+msgstr "Benachrichtigungen für diese Schulung"
+
+#, python-format
+msgid ""
+"Leave empty for the default of %(minutes)d minutes. The first new "
+"response starts the interval; one email follows when it ends."
+msgstr ""
+"Leer lassen für den Standardwert von %(minutes)d Minuten. Die erste neue "
+"Rückmeldung startet das Intervall; am Ende folgt eine E-Mail."
+
+msgid "One address per line. Leave empty for the default recipients."
+msgstr "Eine Adresse pro Zeile. Leer lassen für die Standardempfänger."
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Customer or organization"
+msgstr "Kunde oder Organisation"
+
+msgid "Description"
+msgstr "Beschreibung"
+
+msgid "Internal notes"
+msgstr "Interne Notizen"
+
+msgid "Created"
+msgstr "Erstellt"
+
+msgid "Edit event"
+msgstr "Schulung bearbeiten"
+
+msgid ""
+"Changing these details does not change the published questionnaire, the "
+"public link, or the collected feedback."
+msgstr ""
+"Änderungen an diesen Details ändern weder den veröffentlichten Fragebogen"
+" noch den öffentlichen Link oder das gesammelte Feedback."
+
+msgid "Start date"
+msgstr "Startdatum"
+
+msgid "End date"
+msgstr "Enddatum"
+
+msgid "Used to show the response rate."
+msgstr "Wird verwendet, um die Rücklaufquote anzuzeigen."
+
+msgid "Only visible to administrators."
+msgstr "Nur für Administratoren sichtbar."
+
+msgid "Each event collects feedback with its own questionnaire and public link."
+msgstr ""
+"Jede Schulung sammelt Feedback mit einem eigenen Fragebogen und einem "
+"eigenen öffentlichen Link."
+
+msgid "Title or customer"
+msgstr "Titel oder Kunde"
+
+msgid "All statuses"
+msgstr "Alle Status"
+
+msgid "No matching events"
+msgstr "Keine passenden Schulungen"
+
+msgid "Try another search or another status."
+msgstr "Versuchen Sie eine andere Suche oder einen anderen Status."
+
+msgid "No training events yet"
+msgstr "Noch keine Schulungen"
+
+msgid "Create your first event."
+msgstr "Legen Sie Ihre erste Schulung an."
+
+msgid "You can edit the questionnaire until you publish the event."
+msgstr ""
+"Sie können den Fragebogen bearbeiten, bis Sie die Schulung "
+"veröffentlichen."
+
+msgid ""
+"The elements of the template are copied. Later changes to the template do"
+" not change this event."
+msgstr ""
+"Die Elemente der Vorlage werden kopiert. Spätere Änderungen an der "
+"Vorlage ändern diese Schulung nicht."
+
+msgid "Create event"
+msgstr "Schulung anlegen"
+
+msgid ""
+"Scan the code and tell us what you think. It takes only a few minutes and"
+" is anonymous."
+msgstr ""
+"Scannen Sie den Code und sagen Sie uns Ihre Meinung. Das dauert nur "
+"wenige Minuten und ist anonym."
+
+msgid "QR code for the feedback form"
+msgstr "QR-Code für das Feedback-Formular"
+
+msgid "Publish event"
+msgstr "Schulung veröffentlichen"
+
+msgid "The questionnaire cannot be changed after publishing."
+msgstr "Der Fragebogen kann nach dem Veröffentlichen nicht mehr geändert werden."
+
+msgid ""
+"Publishing freezes the questionnaire and opens the public feedback form. "
+"You can still edit the event details, close the event, and reopen it."
+msgstr ""
+"Beim Veröffentlichen wird der Fragebogen eingefroren und das öffentliche "
+"Feedback-Formular geöffnet. Sie können weiterhin die Details der Schulung"
+" bearbeiten, die Schulung schließen und wieder öffnen."
+
+msgid "Publish now"
+msgstr "Jetzt veröffentlichen"
+
+msgid "Preview the questionnaire"
+msgstr "Vorschau des Fragebogens ansehen"
+
+msgid ""
+"This is the draft questionnaire of the event. Publishing the event "
+"freezes it; after that it cannot be changed."
+msgstr ""
+"Dies ist der Entwurf des Fragebogens der Schulung. Beim Veröffentlichen "
+"wird er eingefroren; danach kann er nicht mehr geändert werden."
+
+msgid "Published questionnaire"
+msgstr "Veröffentlichter Fragebogen"
+
+msgid ""
+"This questionnaire was frozen when the event was published. Nothing can "
+"be submitted here."
+msgstr ""
+"Dieser Fragebogen wurde beim Veröffentlichen der Schulung eingefroren. "
+"Hier kann nichts abgesendet werden."
+
+#, python-format
+msgid "Submission %(number)s"
+msgstr "Rückmeldung %(number)s"
+
+msgid "No answer"
+msgstr "Keine Antwort"
+
+msgid "The answer does not fit the question"
+msgstr "Die Antwort passt nicht zur Frage"
+
+msgid "Rating"
+msgstr "Bewertung"
+
+#, python-format
+msgid "Submission %(number)s of %(total)s"
+msgstr "Rückmeldung %(number)s von %(total)s"
+
+msgid "All submissions"
+msgstr "Alle Rückmeldungen"
+
+#, python-format
+msgid "Submitted on %(date)s"
+msgstr "Abgegeben am %(date)s"
+
+msgid "Other submissions"
+msgstr "Weitere Rückmeldungen"
+
+msgid "Previous submission"
+msgstr "Vorherige Rückmeldung"
+
+msgid "Next submission"
+msgstr "Nächste Rückmeldung"
+
+msgid "The stored answers of this submission cannot be read."
+msgstr ""
+"Die gespeicherten Antworten dieser Rückmeldung können nicht gelesen "
+"werden."
+
+msgid "Additional comment"
+msgstr "Zusätzlicher Kommentar"
+
+msgid "Submitted"
+msgstr "Abgegeben"
+
+msgid "View"
+msgstr "Ansehen"
+
+msgid "Unreadable"
+msgstr "Nicht lesbar"
+
+msgid "Pages"
+msgstr "Seiten"
+
+msgid "Previous page"
+msgstr "Vorherige Seite"
+
+#, python-format
+msgid "Page %(page)s of %(pages)s"
+msgstr "Seite %(page)s von %(pages)s"
+
+msgid "Next page"
+msgstr "Nächste Seite"
+
+msgid "New question"
+msgstr "Neue Frage"
+
+msgid "Choose the type of question first."
+msgstr "Wählen Sie zuerst den Fragetyp aus."
+
+msgid "Question type"
+msgstr "Fragetyp"
+
+msgid "Continue"
+msgstr "Weiter"
+
+msgid "Delete question"
+msgstr "Frage löschen"
+
+msgid ""
+"Do you want to delete this question from the library, including all of "
+"its versions?"
+msgstr ""
+"Möchten Sie diese Frage einschließlich aller Versionen aus der "
+"Fragenbibliothek löschen?"
+
+msgid ""
+"Questionnaires that already use this question keep their own copy. They "
+"are not changed."
+msgstr ""
+"Fragebogen, die diese Frage bereits verwenden, behalten ihre eigene "
+"Kopie. Sie werden nicht geändert."
+
+msgid "Edit question"
+msgstr "Frage bearbeiten"
+
+#, python-format
+msgid "Version %(version)d"
+msgstr "Version %(version)d"
+
+msgid ""
+"Saving creates a new version. Older versions stay as they are, because "
+"answers to different versions may not be comparable."
+msgstr ""
+"Beim Speichern entsteht eine neue Version. Ältere Versionen bleiben "
+"unverändert, weil Antworten auf verschiedene Versionen möglicherweise "
+"nicht vergleichbar sind."
+
+msgid "Reusable questions for questionnaires. Each change creates a new version."
+msgstr ""
+"Wiederverwendbare Fragen für Fragebogen. Jede Änderung erzeugt eine neue "
+"Version."
+
+msgid "Key"
+msgstr "Schlüssel"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "Origin"
+msgstr "Herkunft"
+
+msgid "Actions"
+msgstr "Aktionen"
+
+msgid "Built-in"
+msgstr "Integriert"
+
+msgid "Custom"
+msgstr "Eigene"
+
+msgid "Add your first question."
+msgstr "Fügen Sie Ihre erste Frage hinzu."
+
+msgid "Delete template"
+msgstr "Vorlage löschen"
+
+#, python-format
+msgid "This template is used by %(count)d event and cannot be deleted."
+msgid_plural "This template is used by %(count)d events and cannot be deleted."
+msgstr[0] ""
+"Diese Vorlage wird von %(count)d Schulung verwendet und kann nicht "
+"gelöscht werden."
+msgstr[1] ""
+"Diese Vorlage wird von %(count)d Schulungen verwendet und kann nicht "
+"gelöscht werden."
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Do you want to delete this questionnaire template?"
+msgstr "Möchten Sie diese Fragebogenvorlage löschen?"
+
+msgid ""
+"This is a built-in template. You can edit it. It cannot be deleted, but "
+"you can duplicate it."
+msgstr ""
+"Dies ist eine integrierte Vorlage. Sie können sie bearbeiten. Sie kann "
+"nicht gelöscht, aber dupliziert werden."
+
+msgid "Title (English)"
+msgstr "Titel (Englisch)"
+
+msgid "Title (German)"
+msgstr "Titel (Deutsch)"
+
+msgid "Save title"
+msgstr "Titel speichern"
+
+msgid ""
+"Reusable questionnaires. Changes never reach events that already "
+"published their questionnaire."
+msgstr ""
+"Wiederverwendbare Fragebogen. Änderungen erreichen niemals Schulungen, "
+"die ihren Fragebogen bereits veröffentlicht haben."
+
+msgid "New template"
+msgstr "Neue Vorlage"
+
+msgid "Events"
+msgstr "Schulungen"
+
+#, python-format
+msgid "Duplicate: %(title)s"
+msgstr "Duplizieren: %(title)s"
+
+msgid "No questionnaire templates"
+msgstr "Keine Fragebogenvorlagen"
+
+msgid "Create your first template."
+msgstr "Legen Sie Ihre erste Vorlage an."
+
+msgid "Give the template a title. You add the elements on the next page."
+msgstr ""
+"Geben Sie der Vorlage einen Titel. Die Elemente fügen Sie auf der "
+"nächsten Seite hinzu."
+
+msgid "Create"
+msgstr "Erstellen"
+
+msgid "Theme: automatic. Switch to light."
+msgstr "Design: automatisch. Zu Hell wechseln."
+
+msgid "Theme: light. Switch to dark."
+msgstr "Design: hell. Zu Dunkel wechseln."
+
+msgid "Theme: dark. Switch to automatic."
+msgstr "Design: dunkel. Zu Automatisch wechseln."
+
+msgid "Switch theme"
+msgstr "Design wechseln"
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "required"
+msgstr "erforderlich"
+
+msgid "Error:"
+msgstr "Fehler:"
+
+msgid "Additional comment (optional)"
+msgstr "Zusätzlicher Kommentar (optional)"
+
+msgid "Select all that apply."
+msgstr "Wählen Sie alle zutreffenden Antworten aus."
+
+#, python-format
+msgid "There is %(count)d new response for “%(title)s”."
+msgid_plural "There are %(count)d new responses for “%(title)s”."
+msgstr[0] "Es gibt %(count)d neue Rückmeldung zu „%(title)s“."
+msgstr[1] "Es gibt %(count)d neue Rückmeldungen zu „%(title)s“."
+
+#, python-format
+msgid "Received between %(start)s and %(end)s."
+msgstr "Eingegangen zwischen %(start)s und %(end)s."
+
+#, python-format
+msgid "Responses in total: %(count)s"
+msgstr "Rückmeldungen insgesamt: %(count)s"
+
+#, python-format
+msgid "Expected participants: %(count)s"
+msgstr "Erwartete Teilnehmende: %(count)s"
+
+msgid "See the results (sign-in required)"
+msgstr "Ergebnisse ansehen (Anmeldung erforderlich)"
+
+#, python-format
+msgid "This message was sent automatically by %(app)s. It contains no answers."
+msgstr ""
+"Diese Nachricht wurde automatisch von %(app)s gesendet. Sie enthält keine"
+" Antworten."
+
+msgid "See the results (sign-in required):"
+msgstr "Ergebnisse ansehen (Anmeldung erforderlich):"
 
 msgid "Page not found"
 msgstr "Seite nicht gefunden"
 
 msgid "The page you are looking for does not exist or is no longer available."
 msgstr "Die gesuchte Seite existiert nicht oder ist nicht mehr verfügbar."
+
+msgid "Back to start page"
+msgstr "Zurück zur Startseite"
+
+msgid "Request too large"
+msgstr "Anfrage zu groß"
+
+msgid ""
+"The submitted data is larger than allowed. Please shorten your input and "
+"try again."
+msgstr ""
+"Die übermittelten Daten sind größer als erlaubt. Bitte kürzen Sie Ihre "
+"Eingabe und versuchen Sie es erneut."
+
+msgid "Too many requests"
+msgstr "Zu viele Anfragen"
+
+msgid ""
+"Too many requests came from your network in a short time. Please wait a "
+"moment and then try again."
+msgstr ""
+"Aus Ihrem Netzwerk kamen in kurzer Zeit zu viele Anfragen. Bitte warten "
+"Sie einen Moment und versuchen Sie es dann erneut."
 
 msgid "Something went wrong"
 msgstr "Etwas ist schiefgelaufen"
@@ -35,10 +1636,218 @@ msgstr ""
 "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es später "
 "erneut."
 
+msgid "Form expired"
+msgstr "Formular abgelaufen"
+
+msgid ""
+"The form could not be accepted because it is too old or was not sent from"
+" this page. Please go back, reload the page, and try again."
+msgstr ""
+"Das Formular konnte nicht angenommen werden, weil es zu alt ist oder "
+"nicht von dieser Seite gesendet wurde. Bitte gehen Sie zurück, laden Sie "
+"die Seite neu und versuchen Sie es erneut."
+
 #, python-format
 msgid "Error %(status_code)s"
 msgstr "Fehler %(status_code)s"
 
 msgid "The request could not be completed."
 msgstr "Die Anfrage konnte nicht abgeschlossen werden."
+
+msgid ""
+"Feedback for this training is no longer accepted. Thank you for your "
+"interest!"
+msgstr ""
+"Feedback zu dieser Schulung wird nicht mehr angenommen. Vielen Dank für "
+"Ihr Interesse!"
+
+msgid "You have already given feedback"
+msgstr "Sie haben bereits Feedback gegeben"
+
+msgid "Your feedback for this training was received from this browser. Thank you!"
+msgstr ""
+"Ihr Feedback zu dieser Schulung wurde von diesem Browser aus empfangen. "
+"Vielen Dank!"
+
+msgid "Your answers have not been sent yet."
+msgstr "Ihre Antworten wurden noch nicht gesendet."
+
+msgid ""
+"The form had expired. Your answers are still filled in: please check them"
+" and submit the form again."
+msgstr ""
+"Das Formular war abgelaufen. Ihre Antworten sind weiterhin eingetragen: "
+"Bitte prüfen Sie sie und senden Sie das Formular erneut ab."
+
+msgid "Questions marked with * are required. All other questions are optional."
+msgstr ""
+"Mit * markierte Fragen sind Pflichtfragen. Alle anderen Fragen sind "
+"optional."
+
+msgid ""
+"The form does not ask for your name or email address. Only the organizers"
+" of this training can see the feedback. If you do not want to be "
+"recognized, do not write personal details into the text fields."
+msgstr ""
+"Das Formular fragt weder nach Ihrem Namen noch nach Ihrer E-Mail-Adresse."
+" Nur die Veranstalter dieser Schulung können das Feedback sehen. Wenn Sie"
+" nicht erkannt werden möchten, schreiben Sie keine persönlichen Angaben "
+"in die Textfelder."
+
+msgid "How your feedback is handled"
+msgstr "So wird mit Ihrem Feedback umgegangen"
+
+msgid "Submit feedback"
+msgstr "Feedback absenden"
+
+msgid "Legal information"
+msgstr "Rechtliche Hinweise"
+
+msgid "Privacy information"
+msgstr "Datenschutzhinweise"
+
+msgid ""
+"This page explains which data this feedback application processes when "
+"you give feedback on a training event."
+msgstr ""
+"Diese Seite erklärt, welche Daten diese Feedback-Anwendung verarbeitet, "
+"wenn Sie Feedback zu einer Schulung geben."
+
+msgid "No account, no personal details"
+msgstr "Kein Konto, keine persönlichen Angaben"
+
+msgid ""
+"You do not need an account to give feedback, and the form does not ask "
+"for your name or email address. The feedback link only gives access to "
+"the form, not to the feedback of others."
+msgstr ""
+"Sie benötigen kein Konto, um Feedback zu geben, und das Formular fragt "
+"nicht nach Ihrem Namen oder Ihrer E-Mail-Adresse. Der Feedback-Link "
+"gewährt nur Zugang zum Formular, nicht zum Feedback anderer."
+
+msgid "What is stored"
+msgstr "Was gespeichert wird"
+
+msgid ""
+"The application stores your answers together with the training event and "
+"the time of submission, and a random submission identifier created by "
+"your browser."
+msgstr ""
+"Die Anwendung speichert Ihre Antworten zusammen mit der Schulung und dem "
+"Zeitpunkt der Abgabe sowie einer zufälligen Kennung der Rückmeldung, die "
+"Ihr Browser erzeugt."
+
+msgid ""
+"It does not store your IP address, your browser identification (user "
+"agent), or the access token of the feedback link with your feedback, and "
+"it is configured to leave them out of its logs. To protect against abuse,"
+" your IP address is kept in memory for a short time to limit the number "
+"of requests. It is never written to disk."
+msgstr ""
+"Ihre IP-Adresse, Ihre Browserkennung (User-Agent) und das Zugriffstoken "
+"des Feedback-Links werden nicht zusammen mit Ihrem Feedback gespeichert; "
+"die Anwendung ist so konfiguriert, dass sie diese Angaben auch aus ihren "
+"Protokollen heraushält. Zum Schutz vor Missbrauch wird Ihre IP-Adresse "
+"kurz im Arbeitsspeicher gehalten, um die Anzahl der Anfragen zu "
+"begrenzen. Sie wird nie auf die Festplatte geschrieben."
+
+msgid ""
+"The application uses no analytics or tracking services, no third-party "
+"cookies, and no external services in your browser."
+msgstr ""
+"Die Anwendung verwendet keine Analyse- oder Tracking-Dienste, keine "
+"Cookies von Drittanbietern und keine externen Dienste in Ihrem Browser."
+
+msgid "Cookies and local storage"
+msgstr "Cookies und lokaler Speicher"
+
+msgid ""
+"For each training event, the form keeps the random submission identifier "
+"in your browser’s local storage. It is only used to prevent accidental "
+"duplicate submissions and to show you a confirmation when you open the "
+"form again. Your answers are not kept in your browser."
+msgstr ""
+"Für jede Schulung speichert das Formular die zufällige Kennung der "
+"Rückmeldung im lokalen Speicher Ihres Browsers. Sie dient nur dazu, "
+"versehentliche Doppelabgaben zu verhindern und Ihnen eine Bestätigung "
+"anzuzeigen, wenn Sie das Formular erneut öffnen. Ihre Antworten werden "
+"nicht in Ihrem Browser gespeichert."
+
+msgid ""
+"This prevents accidental duplicates, for example when you reload the "
+"page. It cannot prevent another submission from a different browser or "
+"device, or after the browser storage was cleared. The form also works "
+"when local storage is not available."
+msgstr ""
+"Das verhindert versehentliche Doppelabgaben, zum Beispiel beim Neuladen "
+"der Seite. Eine weitere Abgabe aus einem anderen Browser oder von einem "
+"anderen Gerät oder nach dem Löschen des Browserspeichers kann es nicht "
+"verhindern. Das Formular funktioniert auch, wenn der lokale Speicher "
+"nicht verfügbar ist."
+
+msgid ""
+"Your choice of language is kept in a cookie, and your choice of color "
+"theme in local storage. Administrators who sign in also get a session "
+"cookie. Forms use a technically necessary cookie for CSRF protection; it "
+"contains no personal data."
+msgstr ""
+"Ihre Sprachauswahl wird in einem Cookie gespeichert, Ihre Auswahl des "
+"Farbdesigns im lokalen Speicher. Angemeldete Administratoren erhalten "
+"außerdem ein Sitzungs-Cookie. Formulare verwenden ein technisch "
+"notwendiges Cookie zum CSRF-Schutz; es enthält keine personenbezogenen "
+"Daten."
+
+msgid "No guarantee of anonymity"
+msgstr "Keine Garantie für Anonymität"
+
+msgid ""
+"The application does not collect information that identifies you. Still, "
+"anonymity cannot be guaranteed: if you write your name or other "
+"identifying details into a free-text answer, the organizers may recognize"
+" you. In small groups, answers may also allow conclusions about who gave "
+"them."
+msgstr ""
+"Die Anwendung erhebt keine Informationen, die Sie identifizieren. Dennoch"
+" kann Anonymität nicht garantiert werden: Wenn Sie Ihren Namen oder "
+"andere identifizierende Angaben in eine Freitextantwort schreiben, können"
+" die Veranstalter Sie erkennen. In kleinen Gruppen können Antworten "
+"außerdem Rückschlüsse darauf zulassen, von wem sie stammen."
+
+msgid "Who can see the feedback"
+msgstr "Wer das Feedback sehen kann"
+
+msgid ""
+"Only the administrators of this application can see the feedback, as "
+"individual answers, statistics, and exports. Administrators may receive "
+"email notifications about new feedback. These emails contain the training"
+" title, the number of submissions, and a link to the protected results, "
+"but not the content of any answers."
+msgstr ""
+"Nur die Administratoren dieser Anwendung können das Feedback sehen, als "
+"einzelne Antworten, Statistiken und Exporte. Administratoren können E"
+"-Mail-Benachrichtigungen über neues Feedback erhalten. Diese E-Mails "
+"enthalten den Titel der Schulung, die Anzahl der Rückmeldungen und einen "
+"Link zu den geschützten Ergebnissen, aber nicht den Inhalt von Antworten."
+
+msgid "Deletion"
+msgstr "Löschung"
+
+msgid ""
+"Administrators can permanently delete a training event together with all "
+"of its feedback. If you have questions about your feedback, please "
+"contact the organizer of your training."
+msgstr ""
+"Administratoren können eine Schulung zusammen mit ihrem gesamten Feedback"
+" dauerhaft löschen. Wenn Sie Fragen zu Ihrem Feedback haben, wenden Sie "
+"sich bitte an den Veranstalter Ihrer Schulung."
+
+msgid "Thank you"
+msgstr "Vielen Dank"
+
+msgid "Thank you for your feedback!"
+msgstr "Vielen Dank für Ihr Feedback!"
+
+#, python-format
+msgid "Your feedback on “%(title)s” has been received."
+msgstr "Ihr Feedback zu „%(title)s“ ist eingegangen."
 

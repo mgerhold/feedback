@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Training Feedback\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 16:13+0100\n"
+"POT-Creation-Date: 2026-11-28 18:10+0100\n"
 "PO-Revision-Date: 2026-11-28 16:06+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -18,7 +18,1462 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
+msgid "The username or the password is wrong."
+msgstr ""
+
+#, python-format
+msgid "Too many failed sign-in attempts. Please try again in %(minutes)d minute."
+msgid_plural "Too many failed sign-in attempts. Please try again in %(minutes)d minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Draft"
+msgstr ""
+
+msgid "Published"
+msgstr ""
+
+msgid "Closed"
+msgstr ""
+
+msgid "Empty questionnaire"
+msgstr ""
+
+msgid "Only a draft can be published."
+msgstr ""
+
+msgid "Only a published event can be closed."
+msgstr ""
+
+msgid "Only a closed event can be reopened."
+msgstr ""
+
+msgid "This change is not possible in the current status."
+msgstr ""
+
+msgid "Event details"
+msgstr ""
+
+msgid "Choose a questionnaire template."
+msgstr ""
+
+msgid "The event was created."
+msgstr ""
+
+msgid "Default (on)"
+msgstr ""
+
+msgid "Default (off)"
+msgstr ""
+
+msgid "On"
+msgstr ""
+
+msgid "Off"
+msgstr ""
+
+msgid "The notification settings were saved."
+msgstr ""
+
+msgid "The event details were saved."
+msgstr ""
+
+msgid "The event was published. Participants can now give feedback."
+msgstr ""
+
+msgid "The event was closed. New feedback is no longer accepted."
+msgstr ""
+
+msgid "The event was reopened. Participants can give feedback again."
+msgstr ""
+
+msgid ""
+"The event was duplicated. The copy is a draft with a new public link and "
+"no feedback."
+msgstr ""
+
+msgid "Confirm that the event and all its feedback will be deleted permanently."
+msgstr ""
+
+msgid "The event and its feedback were deleted."
+msgstr ""
+
+msgid "The question was added to the library."
+msgstr ""
+
+msgid "The stored configuration is not valid. Please enter the question again."
+msgstr ""
+
+msgid "Nothing was changed, so there is no new version."
+msgstr ""
+
+#, python-format
+msgid "The question was saved as version %(version)d."
+msgstr ""
+
+msgid "The question was deleted from the library."
+msgstr ""
+
+msgid "Section"
+msgstr ""
+
+msgid "Information block"
+msgstr ""
+
+msgid "That element does not exist any more."
+msgstr ""
+
+msgid "The question was added."
+msgstr ""
+
+msgid "The element was added."
+msgstr ""
+
+msgid "The element was saved."
+msgstr ""
+
+msgid "The element was deleted."
+msgstr ""
+
+msgid "The questionnaire was changed in the meantime. The order was not saved."
+msgstr ""
+
+msgid "The order was saved."
+msgstr ""
+
+msgid "Questionnaire templates"
+msgstr ""
+
+msgid "The questionnaire template was created. Add the first elements now."
+msgstr ""
+
+msgid "The title was saved."
+msgstr ""
+
+msgid "The questionnaire template was duplicated. You are now editing the copy."
+msgstr ""
+
+msgid "This template is used by events and cannot be deleted."
+msgstr ""
+
+msgid "The questionnaire template was deleted."
+msgstr ""
+
+msgid "Choose one of the options."
+msgstr ""
+
+msgid "The email language was saved."
+msgstr ""
+
+msgid "Email is not configured for this application."
+msgstr ""
+
+msgid "There is no recipient. Enter an address or set up recipients."
+msgstr ""
+
+#, python-format
+msgid "The test email could not be sent: %(error)s"
+msgstr ""
+
+msgid "The test email was sent."
+msgstr ""
+
+msgid "This value is required."
+msgstr ""
+
+msgid "This field is not supported."
+msgstr ""
+
+#, python-brace-format
+msgid "The text may be at most {max_length} characters long."
+msgstr ""
+
+#, python-brace-format
+msgid "At most {max_length} entries are allowed."
+msgstr ""
+
+#, python-brace-format
+msgid "At least {min_length} entries are required."
+msgstr ""
+
+#, python-brace-format
+msgid "The value must be at least {ge}."
+msgstr ""
+
+#, python-brace-format
+msgid "The value must be at most {le}."
+msgstr ""
+
+msgid "The identifier is not valid."
+msgstr ""
+
+msgid "The element type is not known."
+msgstr ""
+
+msgid "This value is not supported."
+msgstr ""
+
+msgid "Enter the text in at least one language."
+msgstr ""
+
+#, python-brace-format
+msgid "Scale values must lie between {lowest} and {highest}."
+msgstr ""
+
+msgid "The minimum must be less than the maximum."
+msgstr ""
+
+#, python-brace-format
+msgid "A scale may have at most {max_points} values."
+msgstr ""
+
+msgid "A label value must lie between the minimum and the maximum."
+msgstr ""
+
+msgid "Each scale value may have only one label."
+msgstr ""
+
+#, python-brace-format
+msgid "The identifier “{id}” is used more than once."
+msgstr ""
+
+msgid ""
+"A bipolar scale needs an odd number of options, so that the middle one is"
+" the desired answer."
+msgstr ""
+
+msgid "Only one question may be marked as overall satisfaction."
+msgstr ""
+
+msgid "This value is not valid."
+msgstr ""
+
+msgid "Answers"
+msgstr ""
+
+#, python-format
+msgid "%(count)s answers"
+msgstr ""
+
+msgid "Mean"
+msgstr ""
+
+#, python-format
+msgid "At most %(max)d characters are allowed."
+msgstr ""
+
+msgid "Enter a valid date."
+msgstr ""
+
+#, python-format
+msgid "Enter a whole number between 1 and %(max)d."
+msgstr ""
+
+msgid "Enter a title."
+msgstr ""
+
+msgid "The end date cannot be before the start date."
+msgstr ""
+
+msgid "(copy)"
+msgstr ""
+
+msgid "Add at least one question before publishing."
+msgstr ""
+
+msgid "Comment"
+msgstr ""
+
+msgid "Submission"
+msgstr ""
+
+msgid "Submitted at (UTC)"
+msgstr ""
+
+#, python-format
+msgid "This is not a valid email address: %(address)s"
+msgstr ""
+
+#, python-format
+msgid "Enter at most %(count)d addresses."
+msgstr ""
+
+#, python-format
+msgid "Enter a whole number of minutes from 1 to %(max)d."
+msgstr ""
+
+#, python-format
+msgid "New feedback for “%(title)s”"
+msgstr ""
+
+#, python-format
+msgid "This is a test email from %(app)s."
+msgstr ""
+
+msgid ""
+"If you can read it, the email settings work and notifications about new "
+"feedback can be delivered."
+msgstr ""
+
+#, python-format
+msgid "Test email from %(app)s"
+msgstr ""
+
+msgid "Enter a whole number."
+msgstr ""
+
+msgid "Rating scale"
+msgstr ""
+
+msgid "Bipolar scale"
+msgstr ""
+
+msgid "Single choice"
+msgstr ""
+
+msgid "Multiple choice"
+msgstr ""
+
+msgid "Free text"
+msgstr ""
+
+msgid "Rating matrix"
+msgstr ""
+
+msgid "Enter a title in at least one language."
+msgstr ""
+
+#, python-format
+msgid "The title may be at most %(max)d characters long."
+msgstr ""
+
+msgid "Select only one answer."
+msgstr ""
+
+msgid "Select one of the given answers."
+msgstr ""
+
+msgid "Select only the given answers."
+msgstr ""
+
+msgid "“Not applicable” cannot be combined with other answers."
+msgstr ""
+
+msgid "This field was sent more than once."
+msgstr ""
+
+#, python-format
+msgid "The answer may be at most %(max)d characters long."
+msgstr ""
+
+msgid "Rate this item."
+msgstr ""
+
+#, python-format
+msgid "The comment may be at most %(max)d characters long."
+msgstr ""
+
+msgid "The form was incomplete. Please check your answers and submit it again."
+msgstr ""
+
+msgid "Please answer this question."
+msgstr ""
+
+msgid "Skip to main content"
+msgstr ""
+
 msgid "This site collects anonymous feedback for training events."
+msgstr ""
+
+msgid "Administration"
+msgstr ""
+
+msgid "Dashboard"
+msgstr ""
+
+#, python-format
+msgid "Signed in as %(username)s."
+msgstr ""
+
+msgid "New event"
+msgstr ""
+
+msgid "Welcome"
+msgstr ""
+
+msgid ""
+"Create your first training event to start collecting feedback. You can "
+"start from a question template."
+msgstr ""
+
+msgid "Training events"
+msgstr ""
+
+msgid "Published events"
+msgstr ""
+
+msgid "Feedback submissions"
+msgstr ""
+
+msgid "Submissions in the last 7 days"
+msgstr ""
+
+msgid "Recent feedback activity"
+msgstr ""
+
+msgid "Event"
+msgstr ""
+
+msgid "Last 7 days"
+msgstr ""
+
+msgid "Latest submission"
+msgstr ""
+
+msgid "No feedback was submitted in the last 7 days."
+msgstr ""
+
+msgid "Events awaiting feedback"
+msgstr ""
+
+msgid "Responses"
+msgstr ""
+
+msgid "Expected"
+msgstr ""
+
+msgid "Response rate"
+msgstr ""
+
+msgid "No published event is waiting for feedback."
+msgstr ""
+
+msgid "Recent events"
+msgstr ""
+
+msgid "Title"
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "Updated"
+msgstr ""
+
+msgid "All events"
+msgstr ""
+
+msgid "Question library"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Main navigation"
+msgstr ""
+
+msgid "Sign out"
+msgstr ""
+
+msgid "Sign in"
+msgstr ""
+
+msgid "Sign in to the administration"
+msgstr ""
+
+msgid "Username"
+msgstr ""
+
+msgid "Password"
+msgstr ""
+
+msgid "Scale value"
+msgstr ""
+
+msgid "Value"
+msgstr ""
+
+msgid "Text (English)"
+msgstr ""
+
+msgid "English"
+msgstr ""
+
+msgid "Text (German)"
+msgstr ""
+
+msgid "German"
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
+msgid "Scale"
+msgstr ""
+
+msgid "Lowest value"
+msgstr ""
+
+msgid "Highest value"
+msgstr ""
+
+msgid "Label of the lowest value (English)"
+msgstr ""
+
+msgid "Label of the lowest value (German)"
+msgstr ""
+
+msgid "Label of the highest value (English)"
+msgstr ""
+
+msgid "Label of the highest value (German)"
+msgstr ""
+
+msgid "Labels of values in between (optional)"
+msgstr ""
+
+msgid "Add label"
+msgstr ""
+
+msgid "Question"
+msgstr ""
+
+msgid "Question text (English)"
+msgstr ""
+
+msgid "Question text (German)"
+msgstr ""
+
+msgid "Description (English, optional)"
+msgstr ""
+
+msgid "Description (German, optional)"
+msgstr ""
+
+msgid "Answer is required"
+msgstr ""
+
+msgid "Multiline answer"
+msgstr ""
+
+msgid "Maximum answer length"
+msgstr ""
+
+msgid "Leave empty for the default."
+msgstr ""
+
+msgid "Offer “Not applicable”"
+msgstr ""
+
+msgid "Offer an additional comment field"
+msgstr ""
+
+msgid "This is the overall satisfaction question"
+msgstr ""
+
+msgid ""
+"Options, from one end to the other (odd number, the middle one is the "
+"desired answer)"
+msgstr ""
+
+msgid "Add option"
+msgstr ""
+
+msgid "Answer options"
+msgstr ""
+
+msgid "Items to rate"
+msgstr ""
+
+msgid "Add item"
+msgstr ""
+
+msgid "Email"
+msgstr ""
+
+msgid "Configured"
+msgstr ""
+
+msgid "SMTP server"
+msgstr ""
+
+msgid "Encryption"
+msgstr ""
+
+msgid "None"
+msgstr ""
+
+msgid ""
+"Email is not configured. Set SMTP_HOST and the related variables in the "
+"environment; the application works without email."
+msgstr ""
+
+msgid "Send the test email to"
+msgstr ""
+
+msgid "Leave empty to use the notification recipients."
+msgstr ""
+
+msgid "Send test email"
+msgstr ""
+
+msgid "The test email is available once email is configured."
+msgstr ""
+
+msgid "Notification defaults"
+msgstr ""
+
+msgid "Notifications are on."
+msgstr ""
+
+msgid "Notifications are off."
+msgstr ""
+
+#, python-format
+msgid "Interval: %(count)d minute."
+msgid_plural "Interval: %(count)d minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "Recipients: %(recipients)s"
+msgstr ""
+
+msgid "No recipients."
+msgstr ""
+
+#, python-format
+msgid "Notifications on or off: %(source)s"
+msgstr ""
+
+msgid "set here"
+msgstr ""
+
+msgid "default"
+msgstr ""
+
+#, python-format
+msgid "Interval: %(source)s"
+msgstr ""
+
+msgid "from the environment"
+msgstr ""
+
+#, python-format
+msgid "Recipients: %(source)s"
+msgstr ""
+
+msgid "Notifications"
+msgstr ""
+
+msgid "Interval in minutes"
+msgstr ""
+
+msgid "Leave empty to use the value from the environment."
+msgstr ""
+
+msgid "Recipients"
+msgstr ""
+
+msgid ""
+"One address per line. Leave empty to use the recipients from the "
+"environment."
+msgstr ""
+
+msgid "Save notification settings"
+msgstr ""
+
+msgid "Email language"
+msgstr ""
+
+msgid "Language of emails to you"
+msgstr ""
+
+msgid "Save language"
+msgstr ""
+
+msgid "Add element"
+msgstr ""
+
+msgid "Back to the builder"
+msgstr ""
+
+msgid "Add a question from the library"
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "Type"
+msgstr ""
+
+msgid "All types"
+msgstr ""
+
+msgid "Filter"
+msgstr ""
+
+msgid "Add"
+msgstr ""
+
+#, python-format
+msgid "Add to the questionnaire: %(text)s"
+msgstr ""
+
+msgid "No matching questions"
+msgstr ""
+
+msgid "Try another search or another type."
+msgstr ""
+
+msgid "The library is empty"
+msgstr ""
+
+msgid "Add a custom question below."
+msgstr ""
+
+msgid "Create a new element"
+msgstr ""
+
+msgid ""
+"A new question belongs to this questionnaire only. It is not added to the"
+" library."
+msgstr ""
+
+msgid "Questionnaire builder"
+msgstr ""
+
+msgid "Preview"
+msgstr ""
+
+msgid "Elements"
+msgstr ""
+
+msgid "Required"
+msgstr ""
+
+msgid "Optional"
+msgstr ""
+
+msgid "Not applicable"
+msgstr ""
+
+msgid "Overall satisfaction"
+msgstr ""
+
+#, python-format
+msgid "Move up: %(text)s"
+msgstr ""
+
+msgid "Up"
+msgstr ""
+
+#, python-format
+msgid "Move down: %(text)s"
+msgstr ""
+
+msgid "Down"
+msgstr ""
+
+msgid "Edit"
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+#, python-format
+msgid "Delete: %(text)s"
+msgstr ""
+
+msgid "No elements yet"
+msgstr ""
+
+msgid ""
+"Add questions from the library, new questions, sections, or information "
+"blocks."
+msgstr ""
+
+msgid "Edit element"
+msgstr ""
+
+msgid "New element"
+msgstr ""
+
+msgid "Please correct the errors below."
+msgstr ""
+
+msgid "Heading (English, optional)"
+msgstr ""
+
+msgid "Heading (German, optional)"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid ""
+"This is how participants will see the questionnaire. Nothing can be "
+"submitted here."
+msgstr ""
+
+msgid "Preview of the questionnaire"
+msgstr ""
+
+msgid "The questionnaire has no elements yet."
+msgstr ""
+
+msgid "Analytics"
+msgstr ""
+
+msgid "Individual submissions"
+msgstr ""
+
+msgid "Print view"
+msgstr ""
+
+msgid "Back to the event"
+msgstr ""
+
+#, python-format
+msgid ""
+"%(count)s submission could not be read and is left out of the question "
+"results."
+msgid_plural ""
+"%(count)s submissions could not be read and are left out of the question "
+"results."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "General statistics"
+msgstr ""
+
+msgid "No responses yet"
+msgstr ""
+
+msgid "The results appear here as soon as participants submit feedback."
+msgstr ""
+
+msgid "Print or save as PDF"
+msgstr ""
+
+msgid "Back to the analytics"
+msgstr ""
+
+#, python-format
+msgid "Generated on %(date)s"
+msgstr ""
+
+#, python-format
+msgid "%(count)s answer"
+msgid_plural "%(count)s answers"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "Not applicable: %(count)s"
+msgstr ""
+
+#, python-format
+msgid "No answer: %(count)s"
+msgstr ""
+
+#, python-format
+msgid "Mean: %(value)s"
+msgstr ""
+
+#, python-format
+msgid "Median: %(value)s"
+msgstr ""
+
+msgid "Meaning"
+msgstr ""
+
+msgid "Share"
+msgstr ""
+
+#, python-format
+msgid "Distribution: %(title)s"
+msgstr ""
+
+msgid "Answer"
+msgstr ""
+
+msgid "(desired answer)"
+msgstr ""
+
+#, python-format
+msgid "Additional comment (%(count)s)"
+msgid_plural "Additional comments (%(count)s)"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(count)s answer does not fit the questionnaire and is left out."
+msgid_plural "%(count)s answers do not fit the questionnaire and are left out."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "Chose the desired answer (“%(label)s”): %(share)s"
+msgstr ""
+
+#, python-format
+msgid ""
+"Respondents could choose several options, so the percentages can add up "
+"to more than 100%%."
+msgstr ""
+
+msgid "Comparison of the items"
+msgstr ""
+
+msgid "Item"
+msgstr ""
+
+#, python-format
+msgid "Mean per item: %(title)s"
+msgstr ""
+
+#, python-format
+msgid "%(count)s response"
+msgid_plural "%(count)s responses"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Expected participants"
+msgstr ""
+
+msgid "First submission"
+msgstr ""
+
+msgid "Median"
+msgstr ""
+
+msgid "Delete event"
+msgstr ""
+
+msgid "This cannot be undone."
+msgstr ""
+
+#, python-format
+msgid ""
+"The event and its %(count)d response will be deleted permanently. The "
+"public link stops working."
+msgid_plural ""
+"The event and all %(count)d responses will be deleted permanently. The "
+"public link stops working."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Yes, delete this event and all its feedback permanently."
+msgstr ""
+
+msgid "Delete permanently"
+msgstr ""
+
+msgid "Edit details"
+msgstr ""
+
+msgid "Duplicate"
+msgstr ""
+
+msgid ""
+"This event is a draft. Participants cannot give feedback yet. Edit the "
+"questionnaire, preview it, and publish the event when it is ready."
+msgstr ""
+
+msgid "Publish…"
+msgstr ""
+
+#, python-format
+msgid "Published on %(date)s. Participants can give feedback."
+msgstr ""
+
+msgid "Close feedback"
+msgstr ""
+
+#, python-format
+msgid ""
+"Closed on %(date)s. New feedback is not accepted; collected feedback "
+"stays available."
+msgstr ""
+
+msgid "Reopen"
+msgstr ""
+
+msgid "Public link"
+msgstr ""
+
+msgid "Copied"
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid ""
+"Anyone with this link can give feedback while the event is published. The"
+" link never changes."
+msgstr ""
+
+msgid ""
+"The public link is shown once the event is published. It never changes "
+"afterwards."
+msgstr ""
+
+msgid "QR code for the public link"
+msgstr ""
+
+msgid "Download PNG"
+msgstr ""
+
+msgid "Download SVG"
+msgstr ""
+
+msgid "Presentation view"
+msgstr ""
+
+msgid "Questionnaire"
+msgstr ""
+
+#, python-format
+msgid "The draft has %(count)d element."
+msgid_plural "The draft has %(count)d elements."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Edit questionnaire"
+msgstr ""
+
+#, python-format
+msgid "The published questionnaire has %(count)d question. It cannot be changed."
+msgid_plural "The published questionnaire has %(count)d questions. It cannot be changed."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "View published questionnaire"
+msgstr ""
+
+#, python-format
+msgid "%(count)d response"
+msgid_plural "%(count)d responses"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "Response rate: %(rate)s"
+msgstr ""
+
+msgid ""
+"Charts and statistics for every question, with a print view that you can "
+"save as a PDF."
+msgstr ""
+
+msgid "Read every anonymous response in full, one by one."
+msgstr ""
+
+msgid "Export CSV"
+msgstr ""
+
+msgid "Export JSON"
+msgstr ""
+
+msgid "Email notifications"
+msgstr ""
+
+msgid ""
+"Email is not configured for this application, so no notifications are "
+"sent. These settings take effect once email is set up."
+msgstr ""
+
+#, python-format
+msgid ""
+"New feedback is reported in one email at most every %(count)d minute, to "
+"%(recipients)s."
+msgid_plural ""
+"New feedback is reported in one email at most every %(count)d minutes, to"
+" %(recipients)s."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Notifications are switched off for this event."
+msgstr ""
+
+msgid "No recipients are set up, so no notifications are sent."
+msgstr ""
+
+#, python-format
+msgid "%(count)d new response will be reported at about %(time)s."
+msgid_plural "%(count)d new responses will be reported at about %(time)s."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "Sending the notification failed (%(error)s). Next attempt: %(time)s."
+msgstr ""
+
+#, python-format
+msgid "A notification about %(count)d new response is being sent."
+msgid_plural "A notification about %(count)d new responses is being sent."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "Last notification sent: %(time)s."
+msgstr ""
+
+msgid "Notifications for this event"
+msgstr ""
+
+#, python-format
+msgid ""
+"Leave empty for the default of %(minutes)d minutes. The first new "
+"response starts the interval; one email follows when it ends."
+msgstr ""
+
+msgid "One address per line. Leave empty for the default recipients."
+msgstr ""
+
+msgid "Details"
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+msgid "Customer or organization"
+msgstr ""
+
+msgid "Description"
+msgstr ""
+
+msgid "Internal notes"
+msgstr ""
+
+msgid "Created"
+msgstr ""
+
+msgid "Edit event"
+msgstr ""
+
+msgid ""
+"Changing these details does not change the published questionnaire, the "
+"public link, or the collected feedback."
+msgstr ""
+
+msgid "Start date"
+msgstr ""
+
+msgid "End date"
+msgstr ""
+
+msgid "Used to show the response rate."
+msgstr ""
+
+msgid "Only visible to administrators."
+msgstr ""
+
+msgid "Each event collects feedback with its own questionnaire and public link."
+msgstr ""
+
+msgid "Title or customer"
+msgstr ""
+
+msgid "All statuses"
+msgstr ""
+
+msgid "No matching events"
+msgstr ""
+
+msgid "Try another search or another status."
+msgstr ""
+
+msgid "No training events yet"
+msgstr ""
+
+msgid "Create your first event."
+msgstr ""
+
+msgid "You can edit the questionnaire until you publish the event."
+msgstr ""
+
+msgid ""
+"The elements of the template are copied. Later changes to the template do"
+" not change this event."
+msgstr ""
+
+msgid "Create event"
+msgstr ""
+
+msgid ""
+"Scan the code and tell us what you think. It takes only a few minutes and"
+" is anonymous."
+msgstr ""
+
+msgid "QR code for the feedback form"
+msgstr ""
+
+msgid "Publish event"
+msgstr ""
+
+msgid "The questionnaire cannot be changed after publishing."
+msgstr ""
+
+msgid ""
+"Publishing freezes the questionnaire and opens the public feedback form. "
+"You can still edit the event details, close the event, and reopen it."
+msgstr ""
+
+msgid "Publish now"
+msgstr ""
+
+msgid "Preview the questionnaire"
+msgstr ""
+
+msgid ""
+"This is the draft questionnaire of the event. Publishing the event "
+"freezes it; after that it cannot be changed."
+msgstr ""
+
+msgid "Published questionnaire"
+msgstr ""
+
+msgid ""
+"This questionnaire was frozen when the event was published. Nothing can "
+"be submitted here."
+msgstr ""
+
+#, python-format
+msgid "Submission %(number)s"
+msgstr ""
+
+msgid "No answer"
+msgstr ""
+
+msgid "The answer does not fit the question"
+msgstr ""
+
+msgid "Rating"
+msgstr ""
+
+#, python-format
+msgid "Submission %(number)s of %(total)s"
+msgstr ""
+
+msgid "All submissions"
+msgstr ""
+
+#, python-format
+msgid "Submitted on %(date)s"
+msgstr ""
+
+msgid "Other submissions"
+msgstr ""
+
+msgid "Previous submission"
+msgstr ""
+
+msgid "Next submission"
+msgstr ""
+
+msgid "The stored answers of this submission cannot be read."
+msgstr ""
+
+msgid "Additional comment"
+msgstr ""
+
+msgid "Submitted"
+msgstr ""
+
+msgid "View"
+msgstr ""
+
+msgid "Unreadable"
+msgstr ""
+
+msgid "Pages"
+msgstr ""
+
+msgid "Previous page"
+msgstr ""
+
+#, python-format
+msgid "Page %(page)s of %(pages)s"
+msgstr ""
+
+msgid "Next page"
+msgstr ""
+
+msgid "New question"
+msgstr ""
+
+msgid "Choose the type of question first."
+msgstr ""
+
+msgid "Question type"
+msgstr ""
+
+msgid "Continue"
+msgstr ""
+
+msgid "Delete question"
+msgstr ""
+
+msgid ""
+"Do you want to delete this question from the library, including all of "
+"its versions?"
+msgstr ""
+
+msgid ""
+"Questionnaires that already use this question keep their own copy. They "
+"are not changed."
+msgstr ""
+
+msgid "Edit question"
+msgstr ""
+
+#, python-format
+msgid "Version %(version)d"
+msgstr ""
+
+msgid ""
+"Saving creates a new version. Older versions stay as they are, because "
+"answers to different versions may not be comparable."
+msgstr ""
+
+msgid "Reusable questions for questionnaires. Each change creates a new version."
+msgstr ""
+
+msgid "Key"
+msgstr ""
+
+msgid "Version"
+msgstr ""
+
+msgid "Origin"
+msgstr ""
+
+msgid "Actions"
+msgstr ""
+
+msgid "Built-in"
+msgstr ""
+
+msgid "Custom"
+msgstr ""
+
+msgid "Add your first question."
+msgstr ""
+
+msgid "Delete template"
+msgstr ""
+
+#, python-format
+msgid "This template is used by %(count)d event and cannot be deleted."
+msgid_plural "This template is used by %(count)d events and cannot be deleted."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Back"
+msgstr ""
+
+msgid "Do you want to delete this questionnaire template?"
+msgstr ""
+
+msgid ""
+"This is a built-in template. You can edit it. It cannot be deleted, but "
+"you can duplicate it."
+msgstr ""
+
+msgid "Title (English)"
+msgstr ""
+
+msgid "Title (German)"
+msgstr ""
+
+msgid "Save title"
+msgstr ""
+
+msgid ""
+"Reusable questionnaires. Changes never reach events that already "
+"published their questionnaire."
+msgstr ""
+
+msgid "New template"
+msgstr ""
+
+msgid "Events"
+msgstr ""
+
+#, python-format
+msgid "Duplicate: %(title)s"
+msgstr ""
+
+msgid "No questionnaire templates"
+msgstr ""
+
+msgid "Create your first template."
+msgstr ""
+
+msgid "Give the template a title. You add the elements on the next page."
+msgstr ""
+
+msgid "Create"
+msgstr ""
+
+msgid "Theme: automatic. Switch to light."
+msgstr ""
+
+msgid "Theme: light. Switch to dark."
+msgstr ""
+
+msgid "Theme: dark. Switch to automatic."
+msgstr ""
+
+msgid "Switch theme"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+msgid "required"
+msgstr ""
+
+msgid "Error:"
+msgstr ""
+
+msgid "Additional comment (optional)"
+msgstr ""
+
+msgid "Select all that apply."
+msgstr ""
+
+#, python-format
+msgid "There is %(count)d new response for “%(title)s”."
+msgid_plural "There are %(count)d new responses for “%(title)s”."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "Received between %(start)s and %(end)s."
+msgstr ""
+
+#, python-format
+msgid "Responses in total: %(count)s"
+msgstr ""
+
+#, python-format
+msgid "Expected participants: %(count)s"
+msgstr ""
+
+msgid "See the results (sign-in required)"
+msgstr ""
+
+#, python-format
+msgid "This message was sent automatically by %(app)s. It contains no answers."
+msgstr ""
+
+msgid "See the results (sign-in required):"
 msgstr ""
 
 msgid "Page not found"
@@ -27,10 +1482,37 @@ msgstr ""
 msgid "The page you are looking for does not exist or is no longer available."
 msgstr ""
 
+msgid "Back to start page"
+msgstr ""
+
+msgid "Request too large"
+msgstr ""
+
+msgid ""
+"The submitted data is larger than allowed. Please shorten your input and "
+"try again."
+msgstr ""
+
+msgid "Too many requests"
+msgstr ""
+
+msgid ""
+"Too many requests came from your network in a short time. Please wait a "
+"moment and then try again."
+msgstr ""
+
 msgid "Something went wrong"
 msgstr ""
 
 msgid "An unexpected error occurred. Please try again later."
+msgstr ""
+
+msgid "Form expired"
+msgstr ""
+
+msgid ""
+"The form could not be accepted because it is too old or was not sent from"
+" this page. Please go back, reload the page, and try again."
 msgstr ""
 
 #, python-format
@@ -38,5 +1520,146 @@ msgid "Error %(status_code)s"
 msgstr ""
 
 msgid "The request could not be completed."
+msgstr ""
+
+msgid ""
+"Feedback for this training is no longer accepted. Thank you for your "
+"interest!"
+msgstr ""
+
+msgid "You have already given feedback"
+msgstr ""
+
+msgid "Your feedback for this training was received from this browser. Thank you!"
+msgstr ""
+
+msgid "Your answers have not been sent yet."
+msgstr ""
+
+msgid ""
+"The form had expired. Your answers are still filled in: please check them"
+" and submit the form again."
+msgstr ""
+
+msgid "Questions marked with * are required. All other questions are optional."
+msgstr ""
+
+msgid ""
+"The form does not ask for your name or email address. Only the organizers"
+" of this training can see the feedback. If you do not want to be "
+"recognized, do not write personal details into the text fields."
+msgstr ""
+
+msgid "How your feedback is handled"
+msgstr ""
+
+msgid "Submit feedback"
+msgstr ""
+
+msgid "Legal information"
+msgstr ""
+
+msgid "Privacy information"
+msgstr ""
+
+msgid ""
+"This page explains which data this feedback application processes when "
+"you give feedback on a training event."
+msgstr ""
+
+msgid "No account, no personal details"
+msgstr ""
+
+msgid ""
+"You do not need an account to give feedback, and the form does not ask "
+"for your name or email address. The feedback link only gives access to "
+"the form, not to the feedback of others."
+msgstr ""
+
+msgid "What is stored"
+msgstr ""
+
+msgid ""
+"The application stores your answers together with the training event and "
+"the time of submission, and a random submission identifier created by "
+"your browser."
+msgstr ""
+
+msgid ""
+"It does not store your IP address, your browser identification (user "
+"agent), or the access token of the feedback link with your feedback, and "
+"it is configured to leave them out of its logs. To protect against abuse,"
+" your IP address is kept in memory for a short time to limit the number "
+"of requests. It is never written to disk."
+msgstr ""
+
+msgid ""
+"The application uses no analytics or tracking services, no third-party "
+"cookies, and no external services in your browser."
+msgstr ""
+
+msgid "Cookies and local storage"
+msgstr ""
+
+msgid ""
+"For each training event, the form keeps the random submission identifier "
+"in your browser’s local storage. It is only used to prevent accidental "
+"duplicate submissions and to show you a confirmation when you open the "
+"form again. Your answers are not kept in your browser."
+msgstr ""
+
+msgid ""
+"This prevents accidental duplicates, for example when you reload the "
+"page. It cannot prevent another submission from a different browser or "
+"device, or after the browser storage was cleared. The form also works "
+"when local storage is not available."
+msgstr ""
+
+msgid ""
+"Your choice of language is kept in a cookie, and your choice of color "
+"theme in local storage. Administrators who sign in also get a session "
+"cookie. Forms use a technically necessary cookie for CSRF protection; it "
+"contains no personal data."
+msgstr ""
+
+msgid "No guarantee of anonymity"
+msgstr ""
+
+msgid ""
+"The application does not collect information that identifies you. Still, "
+"anonymity cannot be guaranteed: if you write your name or other "
+"identifying details into a free-text answer, the organizers may recognize"
+" you. In small groups, answers may also allow conclusions about who gave "
+"them."
+msgstr ""
+
+msgid "Who can see the feedback"
+msgstr ""
+
+msgid ""
+"Only the administrators of this application can see the feedback, as "
+"individual answers, statistics, and exports. Administrators may receive "
+"email notifications about new feedback. These emails contain the training"
+" title, the number of submissions, and a link to the protected results, "
+"but not the content of any answers."
+msgstr ""
+
+msgid "Deletion"
+msgstr ""
+
+msgid ""
+"Administrators can permanently delete a training event together with all "
+"of its feedback. If you have questions about your feedback, please "
+"contact the organizer of your training."
+msgstr ""
+
+msgid "Thank you"
+msgstr ""
+
+msgid "Thank you for your feedback!"
+msgstr ""
+
+#, python-format
+msgid "Your feedback on “%(title)s” has been received."
 msgstr ""
 
