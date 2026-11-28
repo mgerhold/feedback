@@ -1,0 +1,17 @@
+# Daily database backup of the training feedback deployment, started by
+# feedback-backup.timer. Installation: see ops/backup-restore.md.
+# Adjust User, Group and the paths to the server.
+[Unit]
+Description=Back up the training feedback database
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+# A user in the `docker` group that owns the backup directory (BACKUP_DIR),
+# for example the deploy user.
+User=deploy
+Group=deploy
+ExecStart=/usr/local/lib/training-feedback/backup.sh --deploy-dir /opt/feedback
+NoNewPrivileges=yes
+PrivateTmp=yes

@@ -1,0 +1,13 @@
+# Starts feedback-backup.service once a day. Installation: see
+# ops/backup-restore.md.
+[Unit]
+Description=Daily backup of the training feedback database
+
+[Timer]
+OnCalendar=*-*-* 03:15:00 UTC
+RandomizedDelaySec=15min
+# Run a missed backup after the server was switched off.
+Persistent=true
+
+[Install]
+WantedBy=timers.target
