@@ -292,6 +292,20 @@ def test_control_characters_are_dropped() -> None:
     assert form.answers["long"] == Answer(text="abc\td")
 
 
+@pytest.mark.parametrize(
+    "invisible",
+    ["\x85", "\x9f", "\u202a", "\u202e", "\u2066", "\u2069", "\u2028", "\u2029", "\u200b", "\u200d", "\ufeff"],
+)
+def test_invisible_characters_are_dropped_from_text_and_comments(invisible: str) -> None:
+    form: Final = _parse(
+        ("answer.long", f"a{invisible}b\nc"),
+        ("answer.rating", "4"),
+        ("comment.rating", f"{invisible}x{invisible}"),
+    )
+    assert form.answers["long"] == Answer(text="ab\nc")
+    assert form.answers["rating"].comment == "x"
+
+
 def test_comment_length_is_limited() -> None:
     assert _parse(("comment.rating", "c" * MAX_COMMENT_LENGTH)).is_valid
     form: Final = _parse(("comment.rating", "c" * (MAX_COMMENT_LENGTH + 1)))

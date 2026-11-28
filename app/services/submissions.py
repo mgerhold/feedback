@@ -17,6 +17,7 @@ and double clicks never create a second submission.
 import hashlib
 import re
 import secrets
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
 from dataclasses import field
@@ -58,7 +59,6 @@ _NOT_APPLICABLE = "na"
 _CLIENT_SUBMISSION_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{16,64}")
 _INTEGER_PATTERN = re.compile(r"-?[0-9]{1,3}")
 # Control characters other than tab and line feed are dropped from texts.
-_CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 
 
 def find_public_event(session: Session, raw_token: str) -> Optional[TrainingEvent]:
@@ -153,9 +153,18 @@ def _field_names(questionnaire: Questionnaire) -> set[str]:
     return names
 
 
+def _is_kept(character: str) -> bool:
+    """Drop control characters (C0, DEL, C1) except tab and line feed, and format characters such as bidi
+    controls and zero-width characters, and the line and paragraph separators U+2028 and U+2029."""
+    if character in "\t\n":
+        return True
+    return unicodedata.category(character) not in {"Cc", "Cf", "Zl", "Zp"}
+
+
 def _clean_text(value: str) -> str:
-    """Use line feeds only (browsers send CR LF, but count it as one character), drop control characters, strip."""
-    return _CONTROL_CHARACTERS.sub("", value.replace("\r\n", "\n").replace("\r", "\n")).strip()
+    """Use line feeds only (browsers send CR LF, but count it as one character), drop invisible characters, strip."""
+    normalized: Final = value.replace("\r\n", "\n").replace("\r", "\n")
+    return "".join(character for character in normalized if _is_kept(character)).strip()
 
 
 class _Reader:

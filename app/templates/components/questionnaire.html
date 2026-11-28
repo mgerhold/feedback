@@ -172,7 +172,7 @@
   <div class="q-matrix-items">
     {% for item in question.items %}
       {% set item_name = name ~ "." ~ item.id %}
-      <fieldset class="q-matrix-item{% if errors.get(item_name) %} q-invalid{% endif %}">
+      <fieldset class="q-matrix-item{% if errors.get(item_name) %} q-invalid{% endif %}"{% if errors.get(item_name) %} aria-describedby="{{ item_name | replace('.', '-') }}-error"{% endif %}>
         <legend class="q-item-legend">{{ item.label.text() }}</legend>
         {{ _error(errors, item_name) }}
         {{ _scale_choices(question.scale, item_name, _selected(values, item_name).split("\n"), question.allow_not_applicable, question.id) }}

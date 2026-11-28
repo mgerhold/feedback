@@ -30,6 +30,9 @@ from starlette.datastructures import FormData
 
 from app.context import ClockDep
 from app.context import SessionDep
+from app.context import SettingsDep
+from app.errors import CsrfTokenInvalid
+from app.errors import EventNotFound
 from app.errors import FeedbackNotAccepted
 from app.models import EventStatus
 from app.models import TrainingEvent
@@ -49,7 +52,9 @@ from app.services.submissions import submit_feedback
 from app.services.tokens import format_public_token
 from app.templating import render
 
-ROUTER = APIRouter(prefix="/e", dependencies=[Depends(verify_csrf)], include_in_schema=False)
+# The only state-changing route checks its CSRF token itself (see `_csrf_is_valid`), so that a failure keeps the
+# answers. Any other unsafe route added here must use `Depends(verify_csrf)`.
+ROUTER = APIRouter(prefix="/e", include_in_schema=False)
 
 _SUBMISSION_PARAMETER = "submission"
 
@@ -59,6 +64,19 @@ async def _form_data(request: Request) -> FormData:
 
 
 FormDep = Annotated[FormData, Depends(_form_data)]
+
+
+async def _csrf_is_valid(request: Request, settings: SettingsDep) -> bool:
+    """Whether the CSRF token is valid. Mobile browsers may drop the session-only CSRF cookie while the form is
+    open; the form is then shown again with the answers and a fresh token instead of the generic error page."""
+    try:
+        await verify_csrf(request, settings)
+    except CsrfTokenInvalid:
+        return False
+    return True
+
+
+CsrfValidDep = Annotated[bool, Depends(_csrf_is_valid)]
 
 
 def _canonical_path(event: TrainingEvent) -> str:
@@ -94,6 +112,7 @@ def _form_page(
     snapshot: Questionnaire,
     form: Optional[FeedbackForm] = None,
     client_submission_id: Optional[str] = None,
+    csrf_failed: bool = False,
 ) -> HTMLResponse:
     submission_id: Final = client_submission_id or (form and form.client_submission_id) or new_client_submission_id()
     return render(
@@ -108,11 +127,18 @@ def _form_page(
             "client_submission_id_field": CLIENT_SUBMISSION_ID_FIELD,
             "storage_key": form_storage_key(event),
             "values": form.values if form else {},
-            "errors": form.errors if form else {},
-            "general_errors": form.general_errors if form else [],
-            "error_summary": error_summary(snapshot, form) if form else [],
+            "errors": form.errors if form and not csrf_failed else {},
+            "general_errors": form.general_errors if form and not csrf_failed else [],
+            "error_summary": error_summary(snapshot, form) if form and not csrf_failed else [],
+            "csrf_failed": csrf_failed,
         },
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT if form else status.HTTP_200_OK,
+        status_code=(
+            status.HTTP_403_FORBIDDEN
+            if csrf_failed
+            else status.HTTP_422_UNPROCESSABLE_CONTENT
+            if form
+            else status.HTTP_200_OK
+        ),
     )
 
 
@@ -138,6 +164,7 @@ def submit_feedback_form(
     session: SessionDep,
     clock: ClockDep,
     data: FormDep,
+    csrf_valid: CsrfValidDep,
     slug: str,
     token: str,
 ) -> Response:
@@ -148,6 +175,11 @@ def submit_feedback_form(
     fields: Final = [(name, value) for name, value in data.multi_items() if isinstance(value, str)]
     form: Final = parse_feedback_form(snapshot, fields)
     client_id: Final = form.client_submission_id
+    if not csrf_valid:
+        # Nothing is stored; the answers come back with a fresh token and a request to send them again.
+        if event.status == EventStatus.CLOSED:
+            return _closed_page(request, event, status.HTTP_409_CONFLICT)
+        return _form_page(request, event, snapshot, form, csrf_failed=True)
     if client_id is not None and is_accepted(session, event.id, client_id):
         # A retry of a request that was accepted already (for example after a lost response).
         return RedirectResponse(_thanks_url(event, client_id), status_code=status.HTTP_303_SEE_OTHER)
@@ -159,6 +191,9 @@ def submit_feedback_form(
         result: Final = submit_feedback(session, clock, event.id, client_id, form.answers)
     except FeedbackNotAccepted:
         return _closed_page(request, event, status.HTTP_409_CONFLICT)
+    except EventNotFound:
+        # Deleted while the request was being handled.
+        raise HTTPException(status.HTTP_404_NOT_FOUND) from None
     return RedirectResponse(_thanks_url(event, result.client_submission_id), status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -178,6 +213,5 @@ def thanks(request: Request, session: SessionDep, slug: str, token: str) -> Resp
             "event": event,
             "client_submission_id": submission_id,
             "storage_key": form_storage_key(event),
-            "form_path": _canonical_path(event),
         },
     )

@@ -3,7 +3,7 @@
   The public feedback form of a published event.
   Variables: `event`, `elements` (of the published snapshot), `has_required`, `action` (canonical form path),
   `client_submission_id` (+ `client_submission_id_field`), `storage_key` (for static/js/feedback-form.js),
-  `values`, `errors`, `general_errors`, `error_summary` ((anchor id, question text, message) triples).
+  `values`, `errors`, `general_errors`, `error_summary` ((anchor id, question text, message) triples), `csrf_failed` (the CSRF check failed; the answers are refilled).
   Nothing is preselected.
 #}
 {% from "components/questionnaire.html" import questionnaire %}
@@ -26,6 +26,13 @@
     {% endcall %}
   </div>
 
+  {% if csrf_failed %}
+  <div class="feedback-error-summary" id="error-summary" tabindex="-1" data-error-summary>
+    {% call alert("warning", _("Your answers have not been sent yet.")) %}
+      <p>{{ _("The form had expired. Your answers are still filled in: please check them and submit the form again.") }}</p>
+    {% endcall %}
+  </div>
+  {% endif %}
   {% if general_errors or error_summary %}
   <div class="feedback-error-summary" id="error-summary" tabindex="-1" data-error-summary>
     {% call alert("error", _("Please correct the errors below.")) %}

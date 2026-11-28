@@ -83,14 +83,19 @@
   var key = form.getAttribute("data-storage-key");
   var idInput = form.querySelector("input[data-submission-id]");
 
+  var notice = document.querySelector("[data-already-submitted]");
+
+  function showSubmittedNotice() {
+    if (notice) {
+      notice.hidden = false;
+      form.hidden = true;
+    }
+  }
+
   if (storage && key && idInput) {
     var entry = readEntry(storage, key);
     if (entry && entry.submitted) {
-      var notice = document.querySelector("[data-already-submitted]");
-      if (notice) {
-        notice.hidden = false;
-        form.hidden = true;
-      }
+      showSubmittedNotice();
     } else if (entry) {
       idInput.value = entry.id;
     } else {
@@ -127,7 +132,15 @@
   });
 
   // Coming back with the back button restores the page from the cache with the buttons disabled.
-  window.addEventListener("pageshow", function () {
+  // The thank-you page may have marked the id as submitted meanwhile, so read the entry again.
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted && storage && key) {
+      var current = readEntry(storage, key);
+      if (current && current.submitted) {
+        showSubmittedNotice();
+        return;
+      }
+    }
     submitting = false;
     setButtonsDisabled(false);
   });

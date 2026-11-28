@@ -12,6 +12,7 @@ from sqlalchemy import func
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.errors import EventNotFound
 from app.models import FeedbackSubmission
 from app.models import TrainingEvent
 from app.routers import public
@@ -264,6 +265,50 @@ def test_submitting_without_csrf_token_is_rejected(client: TestClient, session: 
     assert _count(session) == 0
 
 
+def test_a_failed_csrf_check_shows_the_answers_again_with_a_fresh_token(
+    client: TestClient, session: Session, event: TrainingEvent
+) -> None:
+    # As if a mobile browser had dropped the session-only CSRF cookie while the form was open.
+    stale: Final = csrf_token_in(client.get(_path(event)).text)
+    client.cookies.clear()
+    response: Final = client.post(
+        _path(event),
+        content=_encode([("csrf_token", stale), ("client_submission_id", CLIENT_ID), *REQUIRED_FIELDS]),
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    assert response.status_code == 403
+    assert _count(session) == 0
+    html: Final = response.text
+    assert "Your answers have not been sent yet." in html
+    assert "Please correct the errors below." not in html
+    assert f'name="client_submission_id" value="{CLIENT_ID}"' in html
+    assert 'value="4" checked' in html
+    fresh: Final = csrf_token_in(html)
+    assert fresh != stale
+    assert response.cookies
+    # Submitting again with the fresh token works.
+    retry: Final = client.post(
+        _path(event),
+        content=_encode([("csrf_token", fresh), ("client_submission_id", CLIENT_ID), *REQUIRED_FIELDS]),
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        follow_redirects=False,
+    )
+    assert retry.status_code == 303
+    assert _count(session) == 1
+
+
+def test_an_event_deleted_during_the_submission_gets_the_404(
+    client: TestClient, session: Session, event: TrainingEvent, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def deleted(*args: object, **kwargs: object) -> SubmissionResult:
+        raise EventNotFound("deleted")
+
+    monkeypatch.setattr(public, "submit_feedback", deleted)
+    response: Final = _submit(client, event, REQUIRED_FIELDS)
+    assert response.status_code == 404
+    assert _count(session) == 0
+
+
 def test_validation_errors_keep_the_answers(client: TestClient, session: Session, event: TrainingEvent) -> None:
     response: Final = _submit(
         client,
@@ -285,6 +330,7 @@ def test_validation_errors_keep_the_answers(client: TestClient, session: Session
     assert 'href="#q-short"' in html
     assert "Please answer this question." in html
     assert "Rate this item." in html
+    assert 'aria-describedby="answer-matrix-i2-error"' in html
     assert 'value="fast" checked' in html
     assert 'value="m1" checked' in html
     assert 'value="m3" checked' in html
