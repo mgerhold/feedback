@@ -2,6 +2,7 @@
 
 import copy
 from typing import Final
+from typing import cast
 
 import pytest
 
@@ -22,9 +23,11 @@ from app.schemas.questionnaire import RatingMatrixQuestion
 from app.schemas.questionnaire import RatingScaleQuestion
 from app.schemas.questionnaire import Section
 from app.schemas.questionnaire import SingleChoiceQuestion
+from app.schemas.questionnaire import assign_ids
 from app.schemas.questionnaire import element_to_json
 from app.schemas.questionnaire import elements_to_json
 from app.schemas.questionnaire import load_questionnaire
+from app.schemas.questionnaire import option_ids
 from app.schemas.questionnaire import question_config_to_json
 from app.schemas.questionnaire import question_from_template
 from app.schemas.questionnaire import questionnaire_to_json
@@ -61,13 +64,7 @@ def _all_elements() -> list[JsonObject]:
                 "labels": [{"value": 3, "label": {"en": "OK"}}],
             },
         },
-        {
-            "type": "bipolar_scale",
-            "id": "q2",
-            "text": {"en": "Pace"},
-            "options": _options("slow", "right", "fast"),
-            "desired_option_id": "right",
-        },
+        {"type": "bipolar_scale", "id": "q2", "text": {"en": "Pace"}, "options": _options("slow", "right", "fast")},
         {"type": "single_choice", "id": "q3", "text": {"en": "Role"}, "options": _options("a", "b")},
         {"type": "multiple_choice", "id": "q4", "text": {"en": "Topics"}, "options": _options("a", "b", "c")},
         {"type": "free_text", "id": "q5", "text": {"en": "Comments"}, "multiline": False, "max_length": 100},
@@ -135,9 +132,9 @@ def test_round_trips_through_json() -> None:
 
 
 def test_defaults_and_generated_ids() -> None:
-    result: Final = validate_questionnaire(
-        {"elements": [{"type": "rating_scale", "text": {"en": "Q"}}, {"type": "section"}]},
-    )
+    data: Final = {"elements": [{"type": "rating_scale", "text": {"en": "Q"}}, {"type": "section"}]}
+    assert _codes(data) == [(("elements", 0, "id"), "missing"), (("elements", 1, "id"), "missing")]
+    result: Final = validate_questionnaire(assign_ids(data))
     assert isinstance(result, Questionnaire)
     assert result.schema_version == 1
     rating: Final = result.elements[0]
@@ -149,15 +146,21 @@ def test_defaults_and_generated_ids() -> None:
 
 
 def test_generates_missing_option_ids() -> None:
-    result: Final = validate_element(
-        {"type": "single_choice", "text": {"en": "Q"}, "options": [{"label": {"en": "A"}}, {"label": {"en": "B"}}]},
-    )
+    data: Final = {
+        "type": "single_choice",
+        "text": {"en": "Q"},
+        "options": [{"label": {"en": "A"}}, {"id": "b", "label": {"en": "B"}}],
+    }
+    missing: Final = validate_element(data)
+    assert isinstance(missing, list)
+    assert [(i.location, i.code) for i in missing] == [(("id",), "missing"), (("options", 0, "id"), "missing")]
+    result: Final = validate_element(assign_ids([data])[0])  # pyright: ignore[reportIndexIssue, reportUnknownArgumentType]
     assert isinstance(result, SingleChoiceQuestion)
     assert result.options[0].id != result.options[1].id
 
 
 def test_localized_text_falls_back_and_strips() -> None:
-    result: Final = validate_element({"type": "information", "text": {"en": "  ", "de": " Hallo "}})
+    result: Final = validate_element({"type": "information", "id": "i", "text": {"en": "  ", "de": " Hallo "}})
     assert isinstance(result, InformationBlock)
     assert result.text.en is None
     with use_language("en"):
@@ -165,10 +168,10 @@ def test_localized_text_falls_back_and_strips() -> None:
 
 
 def test_free_text_effective_max_length() -> None:
-    short: Final = FreeTextQuestion.model_validate({"text": {"en": "Q"}, "multiline": False})
-    long: Final = FreeTextQuestion.model_validate({"text": {"en": "Q"}})
+    short: Final = FreeTextQuestion.model_validate({"id": "f", "text": {"en": "Q"}, "multiline": False})
+    long: Final = FreeTextQuestion.model_validate({"id": "f", "text": {"en": "Q"}})
     assert (short.effective_max_length, long.effective_max_length) == (200, 2000)
-    fixed: Final = FreeTextQuestion.model_validate({"text": {"en": "Q"}, "max_length": 50})
+    fixed: Final = FreeTextQuestion.model_validate({"id": "f", "text": {"en": "Q"}, "max_length": 50})
     assert fixed.effective_max_length == 50
 
 
@@ -193,7 +196,15 @@ def test_free_text_effective_max_length() -> None:
         (_with(2, template={"key": "k", "version": 0}), (("template", "version"), "greater_than_equal")),
         (_with(2, id="Not Valid"), (("id",), "string_pattern_mismatch")),
         (_with(2, unknown=1), (("unknown",), "extra_forbidden")),
-        (_with(3, desired_option_id="nope"), ((), "unknown_desired_option")),
+        (_with(3, options=_options("a", "b", "c", "d")), ((), "bipolar_options_even")),
+        (_with(3, desired_option_id="right"), (("desired_option_id",), "extra_forbidden")),
+        (_with(2, required="yes"), (("required",), "bool_type")),
+        (_with(2, required=0), (("required",), "bool_type")),
+        (_with(2, scale={"min": 1.0, "max": 5}), (("scale", "min"), "int_type")),
+        (_with(2, scale={"min": "1", "max": 5}), (("scale", "min"), "int_type")),
+        (_with(6, max_length=5.0), (("max_length",), "int_type")),
+        (_with(2, text={"en": "\u200b \u200d"}), (("text",), "text_missing")),
+        (_with(2, id=""), (("id",), "string_pattern_mismatch")),
         (_with(3, options=_options("a", "b")), (("options",), "too_short")),
         (_with(3, options=_options("a", "a", "b")), ((), "duplicate_id")),
         (_with(4, options=_options("a")), (("options",), "too_short")),
@@ -256,7 +267,7 @@ def test_messages_are_readable() -> None:
         ("scale_label_out_of_range", {}),
         ("duplicate_scale_label", {}),
         ("duplicate_id", {"id": "a"}),
-        ("unknown_desired_option", {}),
+        ("bipolar_options_even", {}),
         ("multiple_overall_satisfaction", {}),
         ("something_else", {}),
     ]
@@ -316,7 +327,6 @@ def test_question_from_template_copies_config() -> None:
     config: Final[JsonObject] = {
         "text": {"en": "Pace"},
         "options": _options("slow", "right", "fast"),
-        "desired_option_id": "right",
     }
     template: Final = _template(config)
     first: Final = question_from_template(template)
@@ -339,3 +349,49 @@ def test_invalid_stored_data_raises() -> None:
         _ = load_questionnaire({"elements": [{"type": "section", "id": "!"}]})
     with pytest.raises(InvalidStoredQuestionnaire, match="pace v2"):
         _ = question_from_template(_template({"text": {"en": "Pace"}}))
+
+
+def test_bipolar_desired_option_is_middle() -> None:
+    result: Final = validate_element(_all_elements()[3])
+    assert isinstance(result, BipolarScaleQuestion)
+    assert result.desired_option.id == "right"
+
+
+def test_lookup_helpers() -> None:
+    result: Final = load_questionnaire(_questionnaire(*_all_elements()))
+    assert result.question("q3") is result.elements[4]
+    assert result.question("s1") is None
+    assert result.question("missing") is None
+    ids: Final = {q.id: option_ids(q) for q in result.questions}
+    assert ids == {
+        "q1": [],
+        "q2": ["slow", "right", "fast"],
+        "q3": ["a", "b"],
+        "q4": ["a", "b", "c"],
+        "q5": [],
+        "q6": ["day1", "day2"],
+    }
+
+
+def test_strict_mode_accepts_json() -> None:
+    import json  # noqa: PLC0415
+
+    data: Final = json.loads(json.dumps(_questionnaire(*_all_elements())))
+    assert isinstance(validate_questionnaire(data), Questionnaire)
+    assert isinstance(Questionnaire.model_validate_json(json.dumps(data)), Questionnaire)
+
+
+def test_assign_ids_keeps_existing_and_ignores_non_objects() -> None:
+    assert assign_ids({"type": "section", "id": "keep"}) == {"type": "section", "id": "keep"}
+    assert assign_ids("x") == "x"
+    assert assign_ids([1]) == [1]
+    filled: Final = assign_ids({"type": "rating_matrix", "items": [{"label": {"en": "A"}}]})
+    assert isinstance(filled, dict)
+    items: Final = cast(dict[str, object], filled)["items"]
+    assert isinstance(items, list)
+    assert len(cast(list[object], items)) == 1
+
+
+def test_load_rejects_missing_ids() -> None:
+    with pytest.raises(InvalidStoredQuestionnaire, match="missing"):
+        _ = load_questionnaire({"elements": [{"type": "section"}]})

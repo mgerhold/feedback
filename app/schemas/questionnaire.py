@@ -52,8 +52,8 @@ MAX_FREE_TEXT_LENGTH = 10000
 DEFAULT_SHORT_FREE_TEXT_LENGTH = 200
 DEFAULT_MULTILINE_FREE_TEXT_LENGTH = 2000
 
-_ID_PATTERN: Final = r"^[a-z0-9][a-z0-9_-]{0,31}$"
-_KEY_PATTERN: Final = r"^[a-z0-9_]{1,64}$"
+_ID_PATTERN = r"^[a-z0-9][a-z0-9_-]{0,31}$"
+_KEY_PATTERN = r"^[a-z0-9_]{1,64}$"
 
 
 @final
@@ -70,11 +70,14 @@ type Identifier = Annotated[str, StringConstraints(pattern=_ID_PATTERN)]
 
 
 class _Model(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True, strict=True)
 
 
 def _blank_to_none(value: Optional[str]) -> Optional[str]:
-    return value if value else None
+    """Treat a text without visible characters (empty, spaces, zero-width characters) as missing."""
+    if value is None or not any(char.isprintable() and not char.isspace() for char in value):
+        return None
+    return value
 
 
 class _Localized(_Model):
@@ -135,7 +138,7 @@ class TemplateReference(_Model):
 class Option(_Model):
     """An answer option; its `id` stays the same when its label changes."""
 
-    id: Identifier = Field(default_factory=new_id)
+    id: Identifier
     label: Label
 
 
@@ -195,7 +198,7 @@ class Scale(_Model):
 class _Question(_Model):
     """Configuration shared by all questions."""
 
-    id: Identifier = Field(default_factory=new_id)
+    id: Identifier
     template: Optional[TemplateReference] = None
     text: Text
     description: Optional[LongText] = None
@@ -218,18 +221,22 @@ class RatingScaleQuestion(_Question, _AnswerExtras):
 
 @final
 class BipolarScaleQuestion(_Question, _AnswerExtras):
-    """An ordered scale whose desired answer is the designated option, usually the midpoint."""
+    """An ordered scale with an odd number of options whose middle option is the desired answer."""
 
     type: Literal["bipolar_scale"] = "bipolar_scale"
     options: Annotated[list[Option], Field(min_length=3, max_length=MAX_SCALE_POINTS)]
-    desired_option_id: Identifier
 
     @model_validator(mode="after")
     def _check_options(self) -> Self:
         _check_unique_ids([option.id for option in self.options])
-        if self.desired_option_id not in {option.id for option in self.options}:
-            raise PydanticCustomError("unknown_desired_option", "Unknown desired option.")
+        if len(self.options) % 2 == 0:
+            raise PydanticCustomError("bipolar_options_even", "Even number of options.")
         return self
+
+    @property
+    def desired_option(self) -> Option:
+        """The middle option, which is the desired answer."""
+        return self.options[len(self.options) // 2]
 
 
 @final
@@ -260,7 +267,12 @@ class MultipleChoiceQuestion(_Question, _AnswerExtras):
 
 @final
 class FreeTextQuestion(_Question):
-    """A question answered with written text, on one line or several."""
+    """A question answered with written text, on one line or several.
+
+    It has no “not applicable” answer and no additional comment on purpose:
+    an empty optional answer already means “nothing to say”, and the answer
+    itself is the comment.
+    """
 
     type: Literal["free_text"] = "free_text"
     multiline: bool = True
@@ -293,7 +305,7 @@ class Section(_Model):
     """Starts a group of the elements that follow it, up to the next section."""
 
     type: Literal["section"] = "section"
-    id: Identifier = Field(default_factory=new_id)
+    id: Identifier
     heading: Optional[Text] = None
     description: Optional[LongText] = None
 
@@ -303,7 +315,7 @@ class InformationBlock(_Model):
     """Explanatory text without an answer."""
 
     type: Literal["information"] = "information"
-    id: Identifier = Field(default_factory=new_id)
+    id: Identifier
     text: LongText
 
 
@@ -316,7 +328,7 @@ Question = (
     | RatingMatrixQuestion
 )
 Element = Annotated[Question | Section | InformationBlock, Field(discriminator="type")]
-_QUESTION_TYPES: Final = (
+_QUESTION_TYPES = (
     RatingScaleQuestion,
     BipolarScaleQuestion,
     SingleChoiceQuestion,
@@ -324,7 +336,7 @@ _QUESTION_TYPES: Final = (
     FreeTextQuestion,
     RatingMatrixQuestion,
 )
-_ELEMENT_TAGS: Final = frozenset({*(t.value for t in QuestionType), "section", "information"})
+_ELEMENT_TAGS = frozenset({*(t.value for t in QuestionType), "section", "information"})
 
 
 @final
@@ -339,6 +351,13 @@ class Questionnaire(_Model):
         """The elements that ask for an answer, in order."""
         return [element for element in self.elements if isinstance(element, _QUESTION_TYPES)]
 
+    def question(self, element_id: str) -> Optional[Question]:
+        """Return the question with the id, if there is one."""
+        for question in self.questions:
+            if question.id == element_id:
+                return question
+        return None
+
     @property
     def overall_satisfaction(self) -> Optional[RatingScaleQuestion]:
         """The question designated as overall satisfaction, if there is one."""
@@ -348,8 +367,46 @@ class Questionnaire(_Model):
         return None
 
 
-_ELEMENT_ADAPTER: Final[TypeAdapter[Element]] = TypeAdapter(Element)
-_ELEMENTS_ADAPTER: Final[TypeAdapter[list[Element]]] = TypeAdapter(
+def option_ids(question: Question) -> list[str]:
+    """Return the ids of the answer options (matrix: the item ids) in order; empty for free text."""
+    match question:
+        case RatingMatrixQuestion():
+            return [item.id for item in question.items]
+        case BipolarScaleQuestion() | SingleChoiceQuestion() | MultipleChoiceQuestion():
+            return [option.id for option in question.options]
+        case _:
+            return []
+
+
+def _with_id(data: object) -> object:
+    if not isinstance(data, Mapping):
+        return data
+    result: Final = dict(cast(Mapping[str, object], data))
+    if not result.get("id"):
+        result["id"] = new_id()
+    for field in ("options", "items"):
+        children = result.get(field)
+        if isinstance(children, list):
+            result[field] = [_with_id(child) for child in cast(list[object], children)]
+    return result
+
+
+def assign_ids(data: object) -> object:
+    """Fill in missing ids of elements, options, and matrix items in untrusted builder data.
+
+    Accepts one element, a list of elements, or a questionnaire object. Call
+    it only for new content; stored questionnaires must already have all ids.
+    """
+    if isinstance(data, list):
+        return [_with_id(element) for element in cast(list[object], data)]
+    if isinstance(data, Mapping) and "elements" in data:
+        mapping: Final = cast(Mapping[str, object], data)
+        return {**mapping, "elements": assign_ids(mapping["elements"])}
+    return _with_id(cast(object, data))
+
+
+_ELEMENT_ADAPTER: TypeAdapter[Element] = TypeAdapter(Element)
+_ELEMENTS_ADAPTER: TypeAdapter[list[Element]] = TypeAdapter(
     Annotated[list[Element], Field(max_length=MAX_ELEMENTS)],
 )
 
@@ -410,8 +467,8 @@ def _issue_message(code: str, context: Mapping[str, object]) -> str:  # noqa: C9
             return _("Each scale value may have only one label.")
         case "duplicate_id":
             return _("The identifier “{id}” is used more than once.").format(**context)
-        case "unknown_desired_option":
-            return _("The desired answer must be one of the options.")
+        case "bipolar_options_even":
+            return _("A bipolar scale needs an odd number of options, so that the middle one is the desired answer.")
         case "multiple_overall_satisfaction":
             return _("Only one question may be marked as overall satisfaction.")
         case _:
@@ -422,7 +479,7 @@ def _location(raw: Sequence[str | int]) -> Location:
     """Drop the union tag pydantic inserts after an element index."""
     result: Final[list[str | int]] = []
     for index, part in enumerate(raw):
-        if index > 0 and isinstance(raw[index - 1], int) and part in _ELEMENT_TAGS:
+        if (index == 0 or isinstance(raw[index - 1], int)) and part in _ELEMENT_TAGS:
             continue
         result.append(part)
     return tuple(result)
@@ -459,7 +516,7 @@ def _cross_element_issues(elements: Sequence[Element], prefix: Location) -> list
 def validate_questionnaire(data: object) -> Questionnaire | list[QuestionnaireIssue]:
     """Parse untrusted data into a questionnaire, or return every problem found.
 
-    Missing element and option ids are generated.
+    All ids must be present; use `assign_ids()` first for new content.
     """
     try:
         questionnaire: Final = Questionnaire.model_validate(data)
@@ -490,7 +547,9 @@ def validate_element(data: object) -> Element | list[QuestionnaireIssue]:
 def validate_question_config(question_type: QuestionType, config: object) -> Question | list[QuestionnaireIssue]:
     """Parse the untrusted configuration of a question template, or return the problems.
 
-    The configuration is a question element without `type`, `id`, and `template`.
+    The configuration is a question element without `type`, `id`, and
+    `template`; its options and matrix items must have ids. The returned
+    question gets a new id.
     """
     if not isinstance(config, Mapping):
         return [QuestionnaireIssue((), "model_type", {})]
@@ -498,6 +557,7 @@ def validate_question_config(question_type: QuestionType, config: object) -> Que
     for field in ("id", "template"):
         if field in data:
             return [QuestionnaireIssue((field,), "extra_forbidden", {})]
+    data["id"] = new_id()
     result: Final = validate_element(data)
     if isinstance(result, (Section, InformationBlock)):  # pragma: no cover - the type tag is a question type
         raise AssertionError
