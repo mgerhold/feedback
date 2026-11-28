@@ -9,9 +9,9 @@ After=docker.service
 [Service]
 Type=oneshot
 # A user in the `docker` group that owns the backup directory (BACKUP_DIR),
-# for example the deploy user.
-User=deploy
-Group=deploy
+# for example the deploy user (see ops/deployment-setup.md).
+User=deploy-feedback
+Group=deploy-feedback
 ExecStart=/usr/local/lib/training-feedback/backup.sh --deploy-dir /opt/feedback
 NoNewPrivileges=yes
 PrivateTmp=yes

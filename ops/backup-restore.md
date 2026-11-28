@@ -63,14 +63,15 @@ off-site copy. On Debian or Ubuntu: `apt install zstd sqlite3`.
 ## Installation
 
 Install both scripts into one directory (`restore.sh` calls `backup.sh` from
-its own directory), and create the backup directory for the user that runs
+its own directory; `ops/deploy.sh` goes there too, see
+[deployment-setup.md](deployment-setup.md)), and create the backup directory for the user that runs
 the backups. That user must be in the `docker` group; the deploy user is a
 good choice, because `ops/deploy.sh` runs the backup too.
 
 ```sh
 sudo install -d -m 0755 /usr/local/lib/training-feedback
 sudo install -m 0755 ops/backup.sh ops/restore.sh /usr/local/lib/training-feedback/
-sudo install -d -m 0700 -o deploy -g deploy /var/backups/feedback
+sudo install -d -m 0700 -o deploy-feedback -g deploy-feedback /var/backups/feedback
 ```
 
 ### Daily backup with a systemd timer
@@ -94,7 +95,7 @@ systemctl list-timers feedback-backup.timer     # the next run
 15 3 * * * /usr/local/lib/training-feedback/backup.sh --deploy-dir /opt/feedback >>/var/log/feedback-backup.log 2>&1
 ```
 
-Put this line in the crontab of the deploy user (`sudo crontab -u deploy -e`);
+Put this line in the crontab of the deploy user (`sudo crontab -u deploy-feedback -e`);
 the log file must be writable by that user.
 
 ### Off-site copy
@@ -123,7 +124,7 @@ so the backup taken before a given deployment is easy to find for a rollback.
 `--yes-replace-the-database`.
 
 ```sh
-sudo -u deploy /usr/local/lib/training-feedback/restore.sh \
+sudo -u deploy-feedback /usr/local/lib/training-feedback/restore.sh \
   --deploy-dir /opt/feedback \
   --archive /var/backups/feedback/feedback-backup-20260301T031500Z.tar.zst \
   --yes-replace-the-database
@@ -151,7 +152,7 @@ release together with the backup taken before a later deployment, give the
 commit of that release:
 
 ```sh
-sudo -u deploy env IMAGE_TAG=<commit sha> /usr/local/lib/training-feedback/restore.sh \
+sudo -u deploy-feedback env IMAGE_TAG=<commit sha> /usr/local/lib/training-feedback/restore.sh \
   --deploy-dir /opt/feedback --archive <pre-deploy archive> --yes-replace-the-database
 ```
 
