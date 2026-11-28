@@ -1,0 +1,68 @@
+{% extends "admin/layout.html" %}
+{#
+  Settings. Variables: `settings` (SMTP status: host and encryption only), `defaults` (effective notification
+  defaults), `overridden` (which of them were set in the application), `notification_fields`,
+  `notification_errors`, `notification_enabled_choices`, `language_choices`, `preferred_language`.
+#}
+{% from "components/ui.html" import page_header, button, card, select_field, text_field, textarea_field %}
+{% block title %}{{ _("Settings") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{{ page_header(_("Settings")) }}
+
+{% call card(_("Email")) %}
+  {% if defaults.email_configured %}
+    <dl class="detail-list">
+      <dt>{{ _("Status") }}</dt>
+      <dd>{{ _("Configured") }}</dd>
+      <dt>{{ _("SMTP server") }}</dt>
+      <dd>{{ settings.smtp_host }}</dd>
+      <dt>{{ _("Encryption") }}</dt>
+      <dd>{{ {"none": _("None"), "starttls": "STARTTLS", "tls": "TLS"}[settings.smtp_encryption] }}</dd>
+    </dl>
+  {% else %}
+    <p class="text-muted">{{ _("Email is not configured. Set SMTP_HOST and the related variables in the environment; the application works without email.") }}</p>
+  {% endif %}
+  <form method="post" action="/admin/settings/test-email" novalidate>
+    {{ csrf_input() }}
+    {{ text_field("test-recipient", "test_recipient", _("Send the test email to"), type="email", help=_("Leave empty to use the notification recipients."), autocomplete="off") }}
+    <div class="form-actions">
+      {{ button(_("Send test email"), "secondary", attrs={"disabled": "disabled"} if not defaults.email_configured else {}) }}
+    </div>
+    {% if not defaults.email_configured %}
+      <p class="field-help">{{ _("The test email is available once email is configured.") }}</p>
+    {% endif %}
+  </form>
+{% endcall %}
+
+{% call card(_("Notification defaults")) %}
+  <p>
+    {% if defaults.enabled %}{{ _("Notifications are on.") }}{% else %}{{ _("Notifications are off.") }}{% endif %}
+    {{ ngettext("Interval: %(count)d minute.", "Interval: %(count)d minutes.", defaults.interval_minutes, count=defaults.interval_minutes) }}
+    {% if defaults.recipients %}{{ _("Recipients: %(recipients)s", recipients=defaults.recipients | join(", ")) }}{% else %}{{ _("No recipients.") }}{% endif %}
+  </p>
+  <ul class="field-help">
+    <li>{{ _("Notifications on or off: %(source)s", source=_("set here") if overridden.enabled else _("default")) }}</li>
+    <li>{{ _("Interval: %(source)s", source=_("set here") if overridden.interval_minutes else _("from the environment")) }}</li>
+    <li>{{ _("Recipients: %(source)s", source=_("set here") if overridden.recipients else _("from the environment")) }}</li>
+  </ul>
+  <form method="post" action="/admin/settings/notifications" novalidate>
+    {{ csrf_input() }}
+    {{ select_field("notifications-enabled", "enabled", _("Notifications"), notification_enabled_choices, value=notification_fields.enabled, error=notification_errors.get("enabled")) }}
+    {{ text_field("notifications-interval", "interval_minutes", _("Interval in minutes"), value=notification_fields.interval_minutes, inputmode="numeric", help=_("Leave empty to use the value from the environment."), error=notification_errors.get("interval_minutes")) }}
+    {{ textarea_field("notifications-recipients", "recipients", _("Recipients"), value=notification_fields.recipients, rows=3, help=_("One address per line. Leave empty to use the recipients from the environment."), error=notification_errors.get("recipients")) }}
+    <div class="form-actions">
+      {{ button(_("Save notification settings")) }}
+    </div>
+  </form>
+{% endcall %}
+
+{% call card(_("Email language")) %}
+  <form method="post" action="/admin/settings/language" novalidate>
+    {{ csrf_input() }}
+    {{ select_field("preferred-language", "language", _("Language of emails to you"), language_choices, value=preferred_language) }}
+    <div class="form-actions">
+      {{ button(_("Save language"), "secondary") }}
+    </div>
+  </form>
+{% endcall %}
+{% endblock %}

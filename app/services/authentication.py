@@ -138,6 +138,14 @@ def create_admin(session: Session, clock: Clock, username: str, password: str, l
     return user
 
 
+def set_preferred_language(session: Session, admin_id: int, language: Language) -> None:
+    """Save the language of the emails to the administrator."""
+    with write_transaction(session):
+        user = session.get(AdminUser, admin_id, populate_existing=True)
+        if user is not None:
+            user.preferred_language = language
+
+
 def reset_password(session: Session, clock: Clock, username: str, password: str) -> None:
     """Set a new password and end all sessions of the administrator, or raise `AdminUserNotFound`."""
     name: Final = normalize_username(username)
