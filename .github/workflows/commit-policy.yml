@@ -15,8 +15,13 @@ jobs:
           fetch-depth: 0
 
       - name: Reject fixup/squash/amend commits
+        # Passed through the environment instead of being interpolated into
+        # the script, so that a branch name can never become shell code.
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          bad_commits=$(git log --format='%H %s' origin/${{ github.base_ref }}..${{ github.event.pull_request.head.sha }} \
+          bad_commits=$(git log --format='%H %s' "origin/${BASE_REF}..${HEAD_SHA}" \
             | grep -E '^[0-9a-f]+ (fixup|squash|amend)!' || true)
           if [ -n "$bad_commits" ]; then
             echo "This PR contains fixup/squash/amend commits. Please rebase and autosquash before merging:"

@@ -13,15 +13,26 @@ lets the application copy the database with SQLite’s backup API
 
 1. Reads its settings from the arguments and from the `.env` file of the
    deployment directory. The file is parsed line by line, never `source`d,
-   and only the `BACKUP_*` keys are read.
+   and only the `BACKUP_*` keys are read. Values follow the rules of Docker
+   Compose: optional quotes, and an inline comment (` # …`) after an
+   unquoted value is ignored.
 2. Takes a lock (`flock` on `<backup dir>/.backup.lock`), so that two backups
-   never run at the same time.
+   never run at the same time. A second backup waits up to 10 minutes for
+   the first one, then fails.
 3. Copies the database with `training-feedback backup` inside the `app`
    container: with `docker compose exec` if the app is running, otherwise in
    a one-off container (`docker compose run --rm`), for example before the
    first start. The copy is written to a temporary directory in the
    container and streamed to the host. The live database file is never
-   touched.
+   touched. Docker Compose runs in the deployment directory, so a
+   `compose.override.yaml` there applies too.
+
+   The one-off container uses an image that is already on the host, never
+   `latest` (which the server never pulls): `IMAGE_TAG` from the
+   environment, else the image of the existing (stopped) app container,
+   else `IMAGE_TAG` from `.env`, else the deployed commit
+   (`git rev-parse HEAD` in the deployment directory). If that image is
+   missing, the script fails before it starts anything.
 4. Runs `PRAGMA integrity_check` on the copy on the host, with the `sqlite3`
    tool if it is installed, otherwise with Python’s `sqlite3` module.
 5. Packs the copy and a `manifest.txt` (timestamp, label, host, image,
@@ -33,7 +44,9 @@ lets the application copy the database with SQLite’s backup API
 7. Deletes archives older than the configured number of days. Labelled
    archives (for example `pre-deploy-…`) follow the same rule.
 8. Copies the archive with `rclone copy` to an off-site remote, if one is
-   configured.
+   configured. If the copy fails, the script fails, except for the
+   pre-deployment backups (label `pre-deploy-…`): there it only warns, so
+   that an outage of the remote does not block deployments.
 
 The script uses `umask 077`, so archives are readable by their owner only.
 Temporary files are removed on every exit. Any failure gives a nonzero exit
@@ -54,7 +67,13 @@ Arguments take precedence over `.env`. The deployment directory contains
 `compose.yaml` and `.env`. A label may contain letters, digits, `.`, `_` and
 `-` (at most 64 characters). With `--skip-if-no-database`, the script exits
 successfully without a backup if the volume holds no database yet (the first
-deployment). Without it, a missing database is an error.
+deployment), but only while the backup directory holds no archive
+(`feedback-backup-*.tar.zst`) yet. If there are earlier archives, a missing
+database means that the volume or the deployment directory is wrong, and
+the script fails, so that the deployment stops instead of starting the
+application on a new, empty database. Restore the newest archive then (see
+below), or move the old archives away if a new database is really intended.
+Without the option, a missing database is always an error.
 
 The host needs `docker` (with the Compose plugin), `zstd`, `tar`,
 `sha256sum`, `flock`, and `sqlite3` or `python3`; `rclone` only for the
@@ -103,7 +122,9 @@ the log file must be writable by that user.
 Configure an rclone remote for the user that runs the backups
 (`rclone config`), then set `BACKUP_RCLONE_REMOTE=<remote>:<path>` in `.env`.
 If the copy fails, the script exits with an error, but the local archive is
-kept.
+kept. Before a deployment (label `pre-deploy-…`), a failed copy is only a
+warning in the deployment log, and the deployment continues. The next daily
+backup copies its own archive again.
 
 ## Before every deployment
 
@@ -132,24 +153,32 @@ sudo -u deploy-feedback /usr/local/lib/training-feedback/restore.sh \
 
 It:
 
-1. checks the archive: zstd integrity, the database checksum from the
+1. takes the lock of the deploy script (`<deploy dir>/.deploy.lock`), so it
+   never runs during a deployment and no deployment starts during the
+   restore; then selects the image (see below) and checks that it is on the
+   host;
+2. checks the archive: zstd integrity, the database checksum from the
    manifest, and `PRAGMA integrity_check`, and prints the manifest;
-2. backs up the current database with the label `pre-restore` (skip this
+3. backs up the current database with the label `pre-restore` (skip this
    with `--no-safety-backup`, for example when the current database is
-   damaged);
-3. stops `nginx` and `app`;
-4. writes the database into the volume through a one-off `app` container,
+   damaged, or on a new server whose volume is still empty while the
+   backup directory already holds archives);
+4. stops `nginx` and `app`;
+5. writes the database into the volume through a one-off `app` container,
    checks its checksum there, removes `feedback.db-wal`, `feedback.db-shm`
    and `feedback.db-journal`, and moves the new file into place;
-5. runs `alembic upgrade head` of the configured image, so an older backup
+6. runs `alembic upgrade head` of the selected image, so an older backup
    is brought to the current schema;
-6. starts the stack with `docker compose up --detach --wait` and checks
+7. starts the stack with `docker compose up --detach --wait` and checks
    `/healthz`.
 
-The image is the one Docker Compose resolves: `IMAGE_TAG` from the
-environment or from `.env`, otherwise `latest`. To roll back to an earlier
-release together with the backup taken before a later deployment, give the
-commit of that release:
+The image is `IMAGE_TAG` from the environment, else the image of the
+existing app container (the release that runs now), else `IMAGE_TAG` from
+`.env`, else the deployed commit (`git rev-parse HEAD` in the deployment
+directory); never `latest`. To roll back to an earlier release together
+with the backup taken before a later deployment, give the commit of that
+release (its image must be on the host; see “Rolling back” in
+[deployment-setup.md](deployment-setup.md)):
 
 ```sh
 sudo -u deploy-feedback env IMAGE_TAG=<commit sha> /usr/local/lib/training-feedback/restore.sh \
@@ -161,7 +190,7 @@ image does not know), `alembic upgrade head` fails and the app stays
 stopped. Choose a matching image and run the restore again. If a step fails
 after the app was stopped, fix the cause and run the restore again, or start
 the old state with `docker compose up --detach --wait` (the live database is
-replaced only by the final `mv` in step 4).
+replaced only by the final `mv` in step 5).
 
 ### Manual restore
 
@@ -169,6 +198,7 @@ Without the script, the same steps are:
 
 ```sh
 cd /opt/feedback
+export IMAGE_TAG="$(git rev-parse HEAD)"     # the deployed image, never latest
 mkdir -m 700 /tmp/restore
 zstd -dc <archive> | tar -C /tmp/restore -xf -
 cat /tmp/restore/manifest.txt
@@ -178,7 +208,7 @@ docker compose stop nginx app
 docker compose run --rm --no-deps -T app sh -c \
   'cat > /data/feedback.db.restoring && rm -f /data/feedback.db-wal /data/feedback.db-shm && mv /data/feedback.db.restoring /data/feedback.db' \
   < /tmp/restore/feedback.db
-docker compose run --rm app alembic upgrade head
+docker compose run --rm -T app alembic upgrade head
 docker compose up --detach --wait
 rm -rf /tmp/restore
 ```

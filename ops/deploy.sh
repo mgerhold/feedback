@@ -4,17 +4,21 @@
 # This script is the forced command of the deploy user on the server, so it
 # is the only thing that user can run over SSH:
 #
-#   command="/usr/local/lib/training-feedback/deploy.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty <public-key>
+#   restrict,command="/usr/local/lib/training-feedback/deploy.sh" <public-key>
+#
+# (`restrict` turns off port, agent and X11 forwarding, the PTY, and every
+# other permission that a future OpenSSH version may add.)
 #
 # The GitHub workflow passes the commit to deploy as the SSH command and a
 # short-lived GitHub token on stdin. The token is used to fetch the
 # repository and to pull the image, and it expires when the workflow job
 # ends. It never appears on a command line, and the registry login is kept
-# in a temporary directory that is removed on exit.
+# in a temporary directory in memory (/dev/shm) that is removed on exit.
 #
 # The script fetches compose.yaml and ops/ of that commit into the deployment
 # directory, pulls the image built from it, backs up the database, runs the
-# database migrations, and restarts the stack. The database is never reset
+# database migrations, restarts the stack, and applies the Nginx
+# configuration of the commit. The database is never reset
 # or seeded, and the volume is never removed.
 #
 # The scripts themselves (this one, backup.sh, restore.sh) are installed by
@@ -63,20 +67,20 @@ cd "$DEPLOY_DIR"
 
 # Two deployments must never update the stack at the same time. The workflow
 # already runs one deployment at a time; this also covers a manual run.
+# ops/restore.sh takes the same lock.
 exec 9> "$DEPLOY_DIR/.deploy.lock"
-flock --nonblock 9 || die "Another deployment is running."
+flock --nonblock 9 || die "Another deployment or a restore is running."
 
 echo "Deploying $commit."
 
-# The registry login lives in a temporary Docker configuration directory,
-# preferably in memory, and is removed on every exit. Plugins such as
-# `docker compose` are still found in the system plugin directories; a
-# user-level plugin directory is linked in.
-temp_root="${TMPDIR:-/tmp}"
-if [[ -d /dev/shm && -w /dev/shm ]]; then
-    temp_root="/dev/shm"
-fi
-docker_config="$(mktemp -d "$temp_root/feedback-deploy.XXXXXXXX")"
+# The registry login lives in a temporary Docker configuration directory in
+# memory and is removed on every exit. It is never written to a disk, so the
+# script stops when /dev/shm cannot be used. Plugins such as `docker compose`
+# are still found in the system plugin directories; a user-level plugin
+# directory is linked in.
+[[ -d /dev/shm && -w /dev/shm ]] \
+    || die "/dev/shm is not writable; the registry login would have to be stored on disk."
+docker_config="$(mktemp -d /dev/shm/feedback-deploy.XXXXXXXX)"
 cleanup() {
     docker logout "$REGISTRY" > /dev/null 2>&1 || true
     rm -rf "$docker_config"
@@ -124,8 +128,31 @@ docker compose pull --quiet
 # with this archive. Stops the deployment if the backup fails.
 "$SCRIPT_DIR/backup.sh" --deploy-dir "$DEPLOY_DIR" --label "pre-deploy-$commit" --skip-if-no-database
 
-docker compose run --rm app alembic upgrade head
+# -T and </dev/null: the migration must not read the SSH session's stdin.
+docker compose run --rm -T app alembic upgrade head < /dev/null
 docker compose up --detach --wait --remove-orphans
+
+# Apply the Nginx configuration of this commit. `up` does not recreate the
+# nginx container when only its mounted files changed, and nginx reads them
+# only at start and on reload. First check the new files in a one-off
+# container (it sees the files as they are now, and the app is running, so
+# its host name resolves); an invalid configuration stops the deployment
+# while the running nginx keeps its old configuration. The checkout replaces
+# changed files with new ones, and the single-file mount of nginx.conf keeps
+# showing the old file, so a changed nginx.conf needs a new container. The
+# directories conf.d/ and snippets/ show the new files, so a reload is
+# enough for them.
+echo "Checking the Nginx configuration."
+docker compose run --rm --no-deps -T --entrypoint nginx nginx -t -q < /dev/null \
+    || die "The Nginx configuration of $commit is invalid; nginx keeps its old configuration."
+if docker compose exec -T nginx cat /etc/nginx/nginx.conf < /dev/null \
+    | cmp --silent - ops/nginx/nginx.conf; then
+    echo "Reloading nginx."
+    docker compose exec -T nginx nginx -s reload < /dev/null
+else
+    echo "nginx.conf changed; recreating the nginx container."
+    docker compose up --detach --wait --no-deps --force-recreate nginx
+fi
 
 # Removes old images of this project that no container uses any more.
 docker image prune --all --force --filter "label=org.opencontainers.image.source=$IMAGE_SOURCE"

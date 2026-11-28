@@ -11,9 +11,16 @@
 # the database in the volume and remove its -wal/-shm files, apply the
 # migrations of the configured image, start the stack and check /healthz.
 #
-# The image is the one Docker Compose resolves (IMAGE_TAG from the
-# environment or `.env`, otherwise latest). To restore together with an
-# older release, run it as `IMAGE_TAG=<commit> ops/restore.sh ...`.
+# The image for the migrations and the restarted stack is IMAGE_TAG from the
+# environment, else the image of the existing app container (the release
+# that runs now), else IMAGE_TAG from `.env`, else the deployed commit
+# (`git rev-parse HEAD` in the deployment directory). It must be on the
+# host; the script checks this before it changes anything. To restore
+# together with an older release, run it as
+# `IMAGE_TAG=<commit> ops/restore.sh ...`.
+#
+# The restore takes the lock of ops/deploy.sh (`.deploy.lock` in the
+# deployment directory), so a deployment and a restore never overlap.
 # See ops/backup-restore.md.
 set -Eeuo pipefail
 
@@ -65,13 +72,50 @@ umask 077
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
-# Prevent overlapping restores.
-exec 9>"${deploy_dir}/.restore.lock"
-flock -n 9 || die "another restore is running"
+# Prevent overlapping restores and deployments: ops/deploy.sh holds the same
+# lock while it changes the stack.
+exec 9>"${deploy_dir}/.deploy.lock"
+flock -n 9 || die "a deployment or another restore is running"
 
+# Run from the deployment directory, so that Docker Compose also loads a
+# compose.override.yaml there, as it does for the deploy script.
 compose() {
-  docker compose --project-directory "$deploy_dir" --file "${deploy_dir}/compose.yaml" "$@"
+  (cd "$deploy_dir" && docker compose "$@")
 }
+
+# Selects the image for one-off containers and checks that it is on this
+# host, before anything is changed. Order: IMAGE_TAG from the environment,
+# the image of the existing app container (running or stopped), IMAGE_TAG
+# from `.env`, the deployed commit (`git rev-parse HEAD` in the deployment
+# directory). Never falls back to `latest`, which is not pulled on the
+# server. Exports IMAGE_TAG for all later Docker Compose commands.
+select_image() {
+  if [[ -z "${IMAGE_TAG:-}" ]]; then
+    local container configured="" resolved
+    container="$(compose ps --all --quiet app | head -n 1)"
+    if [[ -n "$container" ]]; then
+      configured="$(docker inspect --format '{{.Config.Image}}' "$container")"
+    fi
+    # Without IMAGE_TAG in the environment, Compose takes it from `.env`.
+    resolved="$(compose config --images app | head -n 1)"
+    if [[ "$configured" =~ :([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})$ ]]; then
+      IMAGE_TAG="${BASH_REMATCH[1]}"
+    elif [[ "$resolved" != *:latest ]]; then
+      IMAGE_TAG="${resolved##*:}"
+    else
+      IMAGE_TAG="$(git -C "$deploy_dir" rev-parse --verify --quiet HEAD 2>/dev/null || true)"
+    fi
+    [[ -n "$IMAGE_TAG" ]] || die "cannot tell which image to use; set IMAGE_TAG=<commit sha>"
+  fi
+  export IMAGE_TAG
+  local image
+  image="$(compose config --images app | head -n 1)"
+  docker image inspect "$image" >/dev/null 2>&1 \
+    || die "the image ${image} is not on this host; pull it first, or choose another one with IMAGE_TAG=<commit sha>"
+  echo "[*] Using the image ${image} for one-off containers."
+}
+
+select_image
 
 # --- Verify the archive ---
 echo "[*] Verifying ${archive}..."
@@ -100,7 +144,8 @@ sed 's/^/    /' "${WORK_DIR}/manifest.txt"
 # --- Safety backup of the current database ---
 if [[ "$safety_backup" == "true" ]]; then
   echo "[*] Backing up the current database first..."
-  "${SCRIPT_DIR}/backup.sh" --deploy-dir "$deploy_dir" --label pre-restore --skip-if-no-database
+  "${SCRIPT_DIR}/backup.sh" --deploy-dir "$deploy_dir" --label pre-restore --skip-if-no-database \
+    || die "the safety backup failed. If the volume is empty on purpose (for example on a new server), run the restore again with --no-safety-backup"
 fi
 
 # --- Replace the database in the volume ---

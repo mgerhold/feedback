@@ -23,13 +23,13 @@ server {
   ssl_session_cache shared:TLS:10m;
   ssl_session_tickets off;
 
+  # The shared proxy settings and security headers. No HSTS header here:
+  # the application sends Strict-Transport-Security itself when
+  # PUBLIC_BASE_URL starts with https://, and a second one would conflict.
   include snippets/proxy.conf;
-  # add_header in this block replaces the inherited ones, so the shared
-  # headers are included again above, and HSTS is added here.
-  add_header Strict-Transport-Security "max-age=31536000" always;
 
   location /e/ {
-    limit_req zone=public burst=100 nodelay;
+    limit_req zone=public burst=400 nodelay;
     proxy_pass http://app;
   }
 
@@ -39,7 +39,8 @@ server {
   }
 
   location /static/ {
-    limit_req zone=general burst=200 nodelay;
+    limit_req zone=static burst=600 nodelay;
+    gzip on;
     proxy_pass http://app;
   }
 

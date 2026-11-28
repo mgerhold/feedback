@@ -5,10 +5,22 @@
 # For local development, see compose.dev.yaml.
 name: training-feedback
 
+# Docker keeps container logs until the container is removed. Rotate them, so
+# that they stay small and short-lived: at most 3 files of 10 MB per
+# container. The logs contain no client addresses and no public tokens (see
+# app/logging_setup.py and ops/nginx/nginx.conf), but upstream errors of
+# nginx can still contain a request line.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   app:
     image: ghcr.io/mgerhold/feedback:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    logging: *logging
     env_file: [.env]
     environment:
       # Always the path on the volume, whatever `.env` says.
@@ -36,9 +48,14 @@ services:
   nginx:
     image: nginx:1.29-alpine
     restart: unless-stopped
+    logging: *logging
     # Only the reverse proxy of the host talks to this port, so it is bound
     # to the loopback interface by default.
     ports: ["${NGINX_BIND_ADDRESS:-127.0.0.1}:${NGINX_PORT:-8080}:80"]
+    # A deployment replaces these files. A file mount keeps showing the old
+    # file, and nginx reads its configuration only at start and on reload, so
+    # ops/deploy.sh checks the new configuration and then reloads nginx, or
+    # recreates the container when nginx.conf itself changed.
     volumes:
       - ./ops/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./ops/nginx/conf.d:/etc/nginx/conf.d:ro

@@ -8,7 +8,9 @@ long-lived GitHub credential.
 
 1. A push to `main` (in practice, a merged pull request) runs
    `.github/workflows/deploy.yml`. It can also be started by hand
-   (**Actions → Deploy → Run workflow**).
+   (**Actions → Deploy → Run workflow**), but only on `main`: every job
+   checks the branch, and the GitHub environment `production`, which holds
+   the deploy secrets, allows only `main`.
 2. The first job checks that the deploy secrets exist. If one is missing,
    the workflow writes a notice and skips all other jobs, so that pushes stay
    green until the server is set up.
@@ -24,12 +26,18 @@ long-lived GitHub credential.
    `ops/` of exactly that commit into `/opt/feedback`, logs in to GHCR with
    the token, pulls the SHA-tagged image, backs up the database, runs the
    migrations, and starts the stack. `docker compose up --wait` returns only
-   after the health checks pass. The script then removes old images of this
-   project and logs out of GHCR.
+   after the health checks pass. The script then checks the Nginx
+   configuration of the commit (`nginx -t` in a one-off container) and
+   applies it: it reloads nginx, or recreates the nginx container when
+   `nginx.conf` itself changed. An invalid configuration fails the
+   deployment, and the running nginx keeps its old configuration. Finally
+   the script removes old images of this project and logs out of GHCR.
 
 Deployments run one at a time: a newer run waits for the running one and
 never cancels it. If several pushes wait, GitHub keeps only the newest
-waiting run. The deployment never deletes the database volume and never
+waiting run. On the server, the deploy script and `restore.sh` take the same
+lock (`/opt/feedback/.deploy.lock`), so a deployment never runs during a
+restore. The deployment never deletes the database volume and never
 seeds or resets the database.
 
 ### Runner minutes
@@ -37,6 +45,8 @@ seeds or resets the database.
 The workflow is built to use few GitHub Actions minutes:
 
 - Without the deploy secrets, only the secrets check runs (a few seconds).
+  It reads the secrets of the `production` environment without creating a
+  deployment there.
   This is a deliberate exception to “checks first”: when nothing can be
   deployed, the checks are skipped too. Pull requests are still checked by
   `ci.yml`. When the secrets exist, the checks always run before the build.
@@ -76,7 +86,15 @@ All commands in the server setup are run as `root` unless noted.
 ```sh
 useradd --system --create-home --shell /bin/bash deploy-feedback
 usermod -aG docker deploy-feedback
+# No password, but not locked: OpenSSH refuses key logins to a locked
+# account (password `!`) on some configurations, for example with
+# `UsePAM no`.
+usermod -p '*' deploy-feedback
 ```
+
+`useradd --system` creates the account with a locked password. `*` is not a
+valid password hash either, so nobody can log in with a password, but the
+account is no longer locked and SSH accepts its key.
 
 Membership in the `docker` group is effectively root access. The account is
 used only for this deployment, and its only SSH key is restricted to the
@@ -120,8 +138,7 @@ and set at least these values in `/opt/feedback/.env`:
 PUBLIC_BASE_URL=https://feedback.example.com
 SESSION_SECRET=<the generated secret>
 # The host reverse proxy and the bundled Nginx both append to
-# X-Forwarded-For. Empty also means 2 in compose.yaml; never leave the
-# value 0 from .env.example in production.
+# X-Forwarded-For. Empty also means 2 (compose.yaml).
 TRUSTED_PROXY_COUNT=2
 # A free port on the loopback interface for the host reverse proxy.
 NGINX_BIND_ADDRESS=127.0.0.1
@@ -134,6 +151,42 @@ Check that the port is free (`ss -ltn`). Other applications on the same
 server may already use 8080 or 8081. Also set `DISPLAY_TIMEZONE`,
 `DEFAULT_LANGUAGE`, and the SMTP settings if needed. `DATABASE_PATH` is
 ignored: `compose.yaml` always uses the path on the volume.
+
+#### Optional: your own privacy information
+
+`PRIVACY_TEXT_FILE_EN` and `PRIVACY_TEXT_FILE_DE` are paths **inside the
+app container**. Put the files on the server and mount them into the
+container with a `compose.override.yaml` in `/opt/feedback` (Docker Compose
+loads it automatically, also in the deploy and backup scripts, and a
+deployment never overwrites it):
+
+```sh
+install -d -m 755 /etc/feedback
+# Write /etc/feedback/privacy-en.txt and /etc/feedback/privacy-de.txt
+# (plain UTF-8 text, blank lines between paragraphs), readable by everyone:
+chmod 644 /etc/feedback/privacy-*.txt
+cat > /opt/feedback/compose.override.yaml <<'EOF'
+services:
+  app:
+    volumes:
+      - /etc/feedback/privacy-en.txt:/config/privacy-en.txt:ro
+      - /etc/feedback/privacy-de.txt:/config/privacy-de.txt:ro
+EOF
+chown deploy-feedback:deploy-feedback /opt/feedback/compose.override.yaml
+```
+
+and in `/opt/feedback/.env`:
+
+```dotenv
+PRIVACY_TEXT_FILE_EN=/config/privacy-en.txt
+PRIVACY_TEXT_FILE_DE=/config/privacy-de.txt
+```
+
+The application runs as a non-root user, so the files must be readable by
+everyone. It reads them at startup and refuses to start if one is missing.
+After a change, restart the app (`docker compose up --detach --wait
+--force-recreate app` with `IMAGE_TAG` set as shown under “Create the first
+administrator”).
 
 ### 4. Install the scripts
 
@@ -175,14 +228,18 @@ complete single line from `deploy-feedback.pub`:
 home=/home/deploy-feedback
 install -d -m 700 -o deploy-feedback -g deploy-feedback "$home/.ssh"
 
-echo 'command="/usr/local/lib/training-feedback/deploy.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty <public-key>' \
+echo 'restrict,command="/usr/local/lib/training-feedback/deploy.sh" <public-key>' \
   > "$home/.ssh/authorized_keys"
 chown deploy-feedback:deploy-feedback "$home/.ssh/authorized_keys"
 chmod 600 "$home/.ssh/authorized_keys"
 ```
 
 The forced command prevents this key from opening a shell or running another
-program. A test connection without a commit must fail with
+program. `restrict` turns off port, agent and X11 forwarding, the PTY, and
+any other permission that a future OpenSSH version adds. (Very old OpenSSH
+versions before 7.2 do not know `restrict`; there, use
+`command="…",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty`
+instead.) A test connection without a commit must fail with
 `Expected a full commit SHA`. That confirms that the restriction works:
 
 ```sh
@@ -201,6 +258,10 @@ ssh-keyscan -t ed25519 <server-hostname> > deploy-known-hosts
 ssh-keygen -lf deploy-known-hosts
 ```
 
+If the SSH server listens on another port than 22, add `-p <port>` to
+`ssh-keyscan`; the line then starts with `[<server-hostname>]:<port>`, which
+is what `ssh` looks up for that port.
+
 Before trusting it, compare that fingerprint with the real host key
 fingerprint, read directly on the server:
 
@@ -210,12 +271,21 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 
 The fingerprints must match. The workflow uses strict host key checking, so
 a man-in-the-middle server can never receive the deployment token. The
-workflow connects to port 22.
+workflow connects to port 22, or to the port in the optional secret
+`DEPLOY_PORT`.
 
-### 7. Configure the GitHub secrets
+### 7. Create the `production` environment and its secrets
 
-Add these under **Repository settings → Secrets and variables → Actions →
-Repository secrets**:
+The deploy secrets are secrets of the GitHub environment `production`, not
+repository secrets, so that only the deployment of `main` can read them.
+
+1. **Repository settings → Environments → New environment**, name
+   `production`. (If a workflow run created it already, open it.)
+2. Under **Deployment branches and tags**, choose **Selected branches and
+   tags** and add the branch rule `main`. Runs on other branches then
+   cannot use the environment or its secrets. Do not add required
+   reviewers or a wait timer: every push to `main` deploys automatically.
+3. Under **Environment secrets**, add:
 
 | Secret | Value |
 | --- | --- |
@@ -223,14 +293,16 @@ Repository secrets**:
 | `DEPLOY_USER` | `deploy-feedback` |
 | `DEPLOY_SSH_KEY` | Complete private key from step 5 (`deploy-feedback`) |
 | `DEPLOY_KNOWN_HOSTS` | Verified known-hosts line from step 6 |
+| `DEPLOY_PORT` | Optional: the SSH port, if it is not 22 |
 
-Then delete the private key from the local machine. The workflow supplies
+If these secrets exist as repository secrets from an earlier setup, delete
+them there. Then delete the private key from the local machine. The workflow supplies
 `GITHUB_TOKEN` automatically, with `contents: read` and `packages: read`
 for the deploy job. No GitHub token or registry password is stored on the
 server, and the image may stay private.
 
-The workflow deploys as soon as all four secrets exist. Set them last, after
-the other steps.
+The workflow deploys as soon as the four required secrets exist. Set them
+last, after the other steps.
 
 ### 8. Configure the host reverse proxy
 
@@ -248,6 +320,10 @@ location / {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
     client_max_body_size 1m;
+    # No access log here: it would store client addresses and the public
+    # links /e/<slug>/<token>. The bundled Nginx already logs every request
+    # without them.
+    access_log off;
 }
 ```
 
@@ -255,7 +331,54 @@ With Plesk: create the domain, get a Let’s Encrypt certificate for it, and
 turn on **Permanent SEO-safe 301 redirect from HTTP to HTTPS**. Then put the
 `location` block above into **Apache & nginx Settings → Additional nginx
 directives**, written as `location ~ ^/ { … }`, because Plesk defines
-`location /` itself. Let the proxy send `Strict-Transport-Security`.
+`location /` itself.
+
+**HSTS:** the application sends `Strict-Transport-Security` itself when
+`PUBLIC_BASE_URL` starts with `https://`. Do not add the header in the host
+proxy as well (in Plesk, leave HSTS off in **SSL/TLS Certificates** or the
+SSL It! extension), because browsers then receive two of them.
+
+#### The access log of the host proxy
+
+The host proxy sees every request before the bundled Nginx, so its access
+log would store what the application deliberately never logs: the client
+address, the user agent, and the full path, which contains the token of the
+public feedback link (`/e/<slug>/<token>`). Turn it off, or log anonymized
+lines only.
+
+- **Nginx on the host:** `access_log off;` in the `location` (as above) or
+  in the `server` block of this host name. To keep a log, define a format
+  without `$remote_addr`, `$http_user_agent`, `$http_referer` and
+  `$request_uri`/`$request`, and with the token replaced, at the `http`
+  level, for example in `/etc/nginx/conf.d/feedback-log-format.conf`, and
+  use it in the `server` block:
+
+  ```nginx
+  map $uri $feedback_redacted_path {
+      "~^(?<prefix>/e/[^/]+/)[^/]+(?<rest>.*)$" "${prefix}<token>${rest}";
+      default $uri;
+  }
+  log_format feedback_privacy '[$time_iso8601] "$request_method $feedback_redacted_path" '
+                              '$status $body_bytes_sent $request_time';
+  ```
+
+  ```nginx
+  access_log /var/log/nginx/feedback.access.log feedback_privacy;
+  ```
+
+- **Plesk:** Plesk writes the access log of a domain from its own `server`
+  block (`/var/www/vhosts/system/<domain>/logs/proxy_access_ssl_log`).
+  `access_log off;` inside the `location ~ ^/ { … }` block above turns it off
+  for all requests to the application, because they are all handled by that
+  location. Apache does not see these requests, so it logs nothing. Then
+  delete the old log files, and under **Logs → Log Rotation** (or **Log
+  Settings**) rotate daily and keep few files, because the error log can
+  still contain a client address and a request line. The web statistics of
+  the domain (AWStats, Webalizer) then stay empty, which is intended.
+
+Error logs of the host proxy can still contain the client address and the
+request line, including a token, for example when the application is down.
+Keep the error log level at `error` or higher and rotate the logs quickly.
 
 Keep the Nginx port on the loopback interface. `TRUSTED_PROXY_COUNT=2`
 matches this setup: the host proxy and the bundled Nginx both append to
@@ -301,7 +424,19 @@ curl --fail https://feedback.example.com/healthz
 ```
 
 Both services should be `healthy`. A failed fetch, pull, backup, migration,
-start, or health check fails the deploy job.
+start, health check, or Nginx configuration check fails the deploy job.
+
+Docker keeps the logs of both containers (`docker compose logs`) in at most
+three files of 10 MB each per container (`logging` in `compose.yaml`), so
+they never grow without limit.
+
+If the first deployment finds no database but `/var/backups/feedback`
+already holds archives (for example after moving to a new server, or with a
+wrong deployment directory), the pre-deployment backup fails on purpose and
+nothing starts on an empty database. Restore the newest archive with
+`restore.sh --no-safety-backup` (see [backup-restore.md](backup-restore.md))
+and run the deployment again, or move the old archives away if a new, empty
+database is really intended.
 
 ### Create the first administrator
 
@@ -325,27 +460,32 @@ manual commands. Then sign in at `https://feedback.example.com/admin`.
 ## Rolling back
 
 `main` always deploys its newest commit, so the lasting fix is a new commit
-on `main`, for example `git revert` of the bad change in a pull request. To
-go back quickly before that:
+on `main`, for example `git revert` of the bad change in a pull request.
+
+**First, pause the deployments**, so that no push to `main` deploys the bad
+commit again (and, after a migration, migrates the restored database again)
+while you roll back: **Actions → Deploy → ⋯ → Disable workflow**, or
+`gh workflow disable deploy.yml`. A run that is already waiting still
+starts; cancel it on its run page.
+
+Then go back quickly:
 
 **Without a new migration** (the bad commit did not change the database
-schema), deploy an earlier commit again:
+schema), deploy an earlier commit again by running the deploy script by
+hand on the server. (Re-running the old Deploy workflow run would also
+work, but only while the workflow is enabled, when a new push could deploy
+in between.) The script needs a GitHub token that can read the repository
+and the package, for example a classic personal access token with
+`read:packages` (and `repo` if the repository is private) and a short
+expiry. The token is read without echo and given on stdin:
 
-- Re-run the Deploy workflow run of that commit (**Actions → Deploy → the
-  run → Re-run all jobs**; GitHub allows this for 30 days). It deploys the
-  SHA of that run. The `latest` tag then also points to that commit.
-- Or run the deploy script by hand on the server. It needs a GitHub token
-  that can read the repository and the package, for example a classic
-  personal access token with `read:packages` (and `repo` if the repository
-  is private) and a short expiry. The token is read without echo and given on stdin:
-
-  ```sh
-  read -rs token
-  printf '%s\n' "$token" \
-    | sudo -u deploy-feedback env SSH_ORIGINAL_COMMAND=<commit sha> \
-        /usr/local/lib/training-feedback/deploy.sh
-  unset token
-  ```
+```sh
+read -rs token
+printf '%s\n' "$token" \
+  | sudo -u deploy-feedback env SSH_ORIGINAL_COMMAND=<commit sha> \
+      /usr/local/lib/training-feedback/deploy.sh
+unset token
+```
 
 **After a migration** (the bad deployment already ran a new migration), the
 older image cannot use the newer schema, and its `alembic upgrade head`
@@ -374,7 +514,9 @@ with the image of the earlier commit. Changes made after that deployment
    exit
    ```
 
-3. Restore the archive with that image:
+3. Restore the archive with that image. `IMAGE_TAG` is required here:
+   without it, `restore.sh` uses the image of the running app container,
+   which is the bad release.
 
    ```sh
    sudo -u deploy-feedback env IMAGE_TAG=<earlier commit sha> \
@@ -384,15 +526,28 @@ with the image of the earlier commit. Changes made after that deployment
      --yes-replace-the-database
    ```
 
-4. Revert the bad commit on `main`. The revert has the earlier schema, so
-   its deployment finds the database up to date. Until then, do not re-run
-   a deployment of the bad commit: it would migrate the database again.
+4. Revert the bad commit on `main` (a pull request with `git revert`). The
+   revert has the earlier schema. While the workflow is disabled, merging it
+   deploys nothing. Never re-run a deployment of the bad commit: it would
+   migrate the database again.
+
+**Last, resume the deployments** once the revert (or another fix) is on
+`main`: **Actions → Deploy → Enable workflow**, or
+`gh workflow enable deploy.yml`. Enabling does not start a run, so start
+**Actions → Deploy → Run workflow** on `main`. It deploys the newest commit
+of `main`, which then finds the database at its schema.
 
 ## Changing the setup
 
 - **New settings:** edit `/opt/feedback/.env`, then start the workflow again
   (or run `docker compose up --detach --wait` with `IMAGE_TAG` set as above).
+- **Nginx configuration:** a deployment applies the files in `ops/nginx/` of
+  the deployed commit (check, then reload or recreate). After a manual
+  change on the server, run `docker compose exec nginx nginx -t` and
+  `docker compose exec nginx nginx -s reload`.
 - **New deploy key:** repeat steps 5 and 7.
 - **New server host key:** repeat steps 6 and 7.
-- **Stop deploying:** delete one of the deploy secrets. Pushes to `main`
-  then stay green and deploy nothing.
+- **Pause deploying:** disable the Deploy workflow (see “Rolling back”).
+- **Stop deploying for good:** delete one of the deploy secrets of the
+  `production` environment. Pushes to `main` then stay green and deploy
+  nothing.

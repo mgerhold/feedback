@@ -14,19 +14,32 @@ The `nginx` service in `compose.yaml` mounts these files:
 
 ## What the configuration does
 
-- **Client address.** `X-Forwarded-For` is trusted only from private
-  networks (the host proxy reaches the container through the Docker
-  gateway). Nginx passes the header on and appends its own peer, so set
-  `TRUSTED_PROXY_COUNT` to the number of proxies in front of the app: 2 with
-  a host proxy plus this Nginx (the default in `compose.yaml`), 1 with this
-  Nginx alone.
+- **Client address.** `X-Forwarded-For` is trusted only from loopback and
+  private networks (`set_real_ip_from` in `nginx.conf`; the host proxy
+  reaches the container through the Docker gateway). Nginx passes the
+  header on and appends its own peer, so set `TRUSTED_PROXY_COUNT` to the
+  number of proxies in front of the app: 2 with a host proxy plus this Nginx
+  (the default in `compose.yaml`), 1 with this Nginx alone.
+
+  The trust covers *every* peer with a private address, not only the host
+  proxy: other containers, and machines in the local network if
+  `NGINX_BIND_ADDRESS` publishes the port beyond the loopback interface.
+  Such a peer can set the address that the Nginx rate limits count, and so
+  evade them. With the default binding to `127.0.0.1`, the only such peer
+  is the host proxy. If untrusted peers can reach the port, replace the
+  `set_real_ip_from` lines with the address of the host proxy (the gateway
+  of the Docker network, see
+  `docker network inspect training-feedback_default`).
 - **Access log.** Time, method, path, status, size, and duration only. No
   client address, user agent, referrer, or query string. Public tokens are
   replaced: `/e/my-training/<token>`. Uvicorn’s own access log is turned off.
-- **Rate limits** per client address: generous for `/e/` (10 requests per
-  second, bursts of 100), because a whole classroom often shares one NAT
-  address; strict for `/admin/login` (10 per minute, bursts of 10); 20 per
-  second for everything else. Excess requests get status 429.
+- **Rate limits** per client address: generous for `/e/` (20 requests per
+  second, bursts of 400), because a whole classroom often shares one NAT
+  address: about 100 participants can open the form at the same moment and
+  submit it together later. `/static/` has its own zone (50 per second,
+  bursts of 600), because each page loads several files. Strict for
+  `/admin/login` (10 per minute, bursts of 10); 20 per second for
+  everything else. Excess requests get status 429.
 - **Body size.** `client_max_body_size 1m` matches the default
   `MAX_REQUEST_BODY_BYTES`. Change both together.
 - **Security headers.** `X-Content-Type-Options`, `Referrer-Policy`,
@@ -35,7 +48,19 @@ The `nginx` service in `compose.yaml` mounts these files:
   send them, so they never conflict with the app’s own headers. The Content
   Security Policy comes from the app.
 - **Static files** (`/static/`) are compressed with gzip and cached for one
-  day, unless the app sets its own `Cache-Control`.
+  day, unless the app sets its own `Cache-Control`. Pages are never
+  compressed: they contain CSRF tokens next to reflected input, and
+  compression over TLS would allow BREACH attacks. (Nginx compresses
+  `text/html` whenever gzip is on, so gzip is on only in `/static/`.)
+- **Applying changes.** Nginx reads its configuration only at start and on
+  reload. The deploy script checks the configuration of each deployed
+  commit with `nginx -t` and then reloads nginx, or recreates the container
+  when `nginx.conf` changed (a single-file bind mount keeps showing the old
+  file after the checkout replaced it). After a manual change, run
+  `docker compose exec nginx nginx -t` and
+  `docker compose exec nginx nginx -s reload`.
+- **Container logs** are rotated by Docker (`logging` in `compose.yaml`:
+  three files of 10 MB at most).
 
 ## HTTPS
 
@@ -54,7 +79,10 @@ TRUSTED_PROXY_COUNT=2
 ```
 
 The host proxy manages the certificates, for example with Let’s Encrypt.
-Let it also send `Strict-Transport-Security`.
+Do not let it add `Strict-Transport-Security`: the app sends that header
+itself when `PUBLIC_BASE_URL` starts with `https://`. Turn off the access log
+of the host proxy for this site, or make it anonymous (see “Configure the
+host reverse proxy” in [../deployment-setup.md](../deployment-setup.md)).
 
 ### Option 2: TLS in the bundled Nginx
 
@@ -133,6 +161,8 @@ Then run `docker compose up --detach --wait app`. Set
 - limit the request body to at least `MAX_REQUEST_BODY_BYTES`,
 - not log client addresses, user agents, query strings, or the token in
   `/e/<slug>/<token>` paths,
+- not compress HTML responses (BREACH),
+- not add `Strict-Transport-Security` (the app sends it),
 - rate limit `/admin/login` strictly and `/e/` generously.
 
 Residual case: Nginx logs upstream errors (for example when the app is down)

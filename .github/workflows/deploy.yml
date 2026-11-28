@@ -1,6 +1,9 @@
 name: Deploy
 
-# Every push to `main` goes to production. There is only one environment.
+# Every push to `main` goes to production. There is only one environment,
+# the GitHub environment `production`, which holds the deploy secrets and
+# allows only the branch `main`. Every job also checks the branch itself, so
+# a manual run on another branch deploys nothing.
 # See ops/deployment-setup.md.
 on:
   push:
@@ -27,8 +30,14 @@ jobs:
   # stays green without paying for checks and an image build that nobody
   # deploys. Pull requests are checked by ci.yml either way.
   secrets:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    # Reads the environment secrets of `production`, but does not create a
+    # deployment: only the deploy job below does.
+    environment:
+      name: production
+      deployment: false
     outputs:
       configured: ${{ steps.check.outputs.configured }}
     steps:
@@ -55,7 +64,7 @@ jobs:
   # `just check` and `just test` in one job, so the setup is paid only once.
   checks:
     needs: secrets
-    if: needs.secrets.outputs.configured == 'true'
+    if: github.ref == 'refs/heads/main' && needs.secrets.outputs.configured == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -71,6 +80,7 @@ jobs:
 
   build:
     needs: checks
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -105,8 +115,12 @@ jobs:
 
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The deploy secrets are secrets of this environment, which allows only
+    # the branch `main` (see ops/deployment-setup.md).
+    environment: production
     # The server uses this token to fetch the repository and pull the image.
     # It expires when the job ends.
     permissions:
@@ -119,6 +133,8 @@ jobs:
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          # Optional; 22 when it is not set.
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           install -m 700 -d ~/.ssh
@@ -133,6 +149,7 @@ jobs:
                 -o IdentitiesOnly=yes \
                 -o StrictHostKeyChecking=yes \
                 -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+                -p "${DEPLOY_PORT:-22}" \
                 -o ConnectTimeout=30 \
                 -o ServerAliveInterval=30 \
                 "$DEPLOY_USER@$DEPLOY_HOST" "$GITHUB_SHA"

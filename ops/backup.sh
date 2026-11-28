@@ -18,6 +18,22 @@
 # then the defaults below. The deployment directory may also be given as
 # FEEDBACK_DEPLOY_DIR in the environment. See ops/backup-restore.md.
 #
+# --skip-if-no-database: succeed without a backup when the volume holds no
+# database yet (the first deployment). This is allowed only while the backup
+# directory holds no archive yet: a missing database after earlier backups
+# points to a wrong volume or path, and the script fails loudly instead of
+# letting the application start on an empty database.
+#
+# When the app is not running, the one-off container uses the image of
+# IMAGE_TAG from the environment, else the image of the existing app
+# container, else IMAGE_TAG from `.env`, else the deployed commit
+# (`git rev-parse HEAD` in the deployment directory). The image must be on
+# the host; it is never pulled.
+#
+# With a label that starts with `pre-deploy-`, a failed off-site copy is only
+# a warning, so that an rclone outage does not block deployments; the local
+# archive exists either way.
+#
 # Exits with a nonzero status on any failure.
 set -Eeuo pipefail
 
@@ -70,6 +86,8 @@ fi
 # --- Read the backup settings from .env safely (no sourcing, nothing exported) ---
 # Only the BACKUP_* keys are read. Other keys stay untouched, so that, for
 # example, an IMAGE_TAG exported by the deploy script keeps its value.
+# Values are parsed like Docker Compose does: optional quotes, and an
+# unquoted value ends before " #" (an inline comment).
 env_backup_dir=""
 env_keep_days=""
 env_rclone_remote=""
@@ -83,9 +101,19 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     # Trim surrounding whitespace from the value only (not inner spaces).
     val="${val#"${val%%[![:space:]]*}"}"
     val="${val%"${val##*[![:space:]]}"}"
-    # Remove optional surrounding single or double quotes.
-    if [[ "$val" =~ ^\"(.*)\"$ ]]; then val="${BASH_REMATCH[1]}"; fi
-    if [[ "$val" =~ ^\'(.*)\'$ ]]; then val="${BASH_REMATCH[1]}"; fi
+    if [[ "$val" =~ ^\"([^\"]*)\"([[:space:]]+#.*)?$ ]]; then
+      # Double-quoted, optionally followed by a comment.
+      val="${BASH_REMATCH[1]}"
+    elif [[ "$val" =~ ^\'([^\']*)\'([[:space:]]+#.*)?$ ]]; then
+      # Single-quoted, optionally followed by a comment.
+      val="${BASH_REMATCH[1]}"
+    else
+      # Unquoted: an inline comment starts at whitespace followed by '#'
+      # (`KEY= # comment` is empty; the leading space was trimmed above).
+      if [[ "$val" == \#* ]]; then val=""; fi
+      val="${val%%[[:space:]]#*}"
+      val="${val%"${val##*[![:space:]]}"}"
+    fi
     case "$key" in
       BACKUP_DIR) env_backup_dir="$val" ;;
       BACKUP_KEEP_DAYS) env_keep_days="$val" ;;
@@ -122,14 +150,49 @@ WORK_DIR="$(mktemp -d)"
 # `set -e` abort can leak them.
 trap 'rm -rf "$WORK_DIR" "$PARTIAL"' EXIT
 
-# Prevent overlapping runs.
+# Prevent overlapping runs. Wait for a running backup (for example the daily
+# one during a deployment) instead of failing at once.
 exec 9>"${BACKUP_DIR}/.backup.lock"
-flock -n 9 || die "another backup is running"
+flock -w 600 9 || die "another backup is still running after 10 minutes"
 
 [[ ! -e "$ARCHIVE" ]] || die "the archive exists already: ${ARCHIVE}"
 
+# Run from the deployment directory, so that Docker Compose also loads a
+# compose.override.yaml there, as it does for the deploy script.
 compose() {
-  docker compose --project-directory "$deploy_dir" --file "${deploy_dir}/compose.yaml" "$@"
+  (cd "$deploy_dir" && docker compose "$@")
+}
+
+# Selects the image for one-off containers and checks that it is on this
+# host, before anything is changed. Order: IMAGE_TAG from the environment,
+# the image of the existing app container (running or stopped), IMAGE_TAG
+# from `.env`, the deployed commit (`git rev-parse HEAD` in the deployment
+# directory). Never falls back to `latest`, which is not pulled on the
+# server. Exports IMAGE_TAG for all later Docker Compose commands.
+select_image() {
+  if [[ -z "${IMAGE_TAG:-}" ]]; then
+    local container configured="" resolved
+    container="$(compose ps --all --quiet app | head -n 1)"
+    if [[ -n "$container" ]]; then
+      configured="$(docker inspect --format '{{.Config.Image}}' "$container")"
+    fi
+    # Without IMAGE_TAG in the environment, Compose takes it from `.env`.
+    resolved="$(compose config --images app | head -n 1)"
+    if [[ "$configured" =~ :([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})$ ]]; then
+      IMAGE_TAG="${BASH_REMATCH[1]}"
+    elif [[ "$resolved" != *:latest ]]; then
+      IMAGE_TAG="${resolved##*:}"
+    else
+      IMAGE_TAG="$(git -C "$deploy_dir" rev-parse --verify --quiet HEAD 2>/dev/null || true)"
+    fi
+    [[ -n "$IMAGE_TAG" ]] || die "cannot tell which image to use; set IMAGE_TAG=<commit sha>"
+  fi
+  export IMAGE_TAG
+  local image
+  image="$(compose config --images app | head -n 1)"
+  docker image inspect "$image" >/dev/null 2>&1 \
+    || die "the image ${image} is not on this host; pull it first, or choose another one with IMAGE_TAG=<commit sha>"
+  echo "[*] Using the image ${image} for one-off containers."
 }
 
 # --- Run commands in the app container: the running one, or a one-off one ---
@@ -142,7 +205,8 @@ if [[ -n "$app_container" ]]; then
 else
   echo "[*] The app is not running; using a one-off container."
   in_app() { compose run --rm --no-deps -T app "$@"; }
-  image="$(compose config --images app 2>/dev/null | head -n 1)"
+  select_image
+  image="$(compose config --images app | head -n 1)"
   image_id="$image"
 fi
 revision="$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image_id" 2>/dev/null || true)"
@@ -168,7 +232,14 @@ echo "[*] Copying the database with SQLite's backup API..."
 status=0
 in_app sh -c "$container_script" backup "$CONTAINER_DATABASE" > "$DB_COPY" || status=$?
 if [[ "$status" -eq 3 && "$skip_if_no_database" == "true" ]]; then
-  echo "[*] There is no database yet (first deployment); nothing to back up."
+  # Without earlier archives this is the first deployment. With them, the
+  # volume or the path is wrong, and the application must not start on a new,
+  # empty database.
+  earlier="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name "${ARCHIVE_PREFIX}*.tar.zst" -print -quit)"
+  if [[ -n "$earlier" ]]; then
+    die "there is no database in the volume, but ${BACKUP_DIR} holds earlier backups (for example ${earlier}). Is the volume or the deployment directory wrong? Restore a backup with ops/restore.sh, or move the old archives away if a new, empty database is intended."
+  fi
+  echo "[*] There is no database yet and no earlier backup (first deployment); nothing to back up."
   exit 0
 fi
 [[ "$status" -eq 0 ]] || die "the database copy failed (exit status ${status})"
@@ -229,7 +300,13 @@ find "$BACKUP_DIR" -maxdepth 1 -type f -name "${ARCHIVE_PREFIX}*.tar.zst" -mtime
 # --- Off-site copy with rclone (only when configured) ---
 if [[ -n "$RCLONE_REMOTE" ]]; then
   echo "[*] Copying the archive to ${RCLONE_REMOTE}..."
-  rclone copy "$ARCHIVE" "$RCLONE_REMOTE"
+  if ! rclone copy "$ARCHIVE" "$RCLONE_REMOTE"; then
+    if [[ "$label" == pre-deploy-* ]]; then
+      echo "WARNING: the off-site copy to ${RCLONE_REMOTE} failed; the local archive ${ARCHIVE} exists. The deployment continues." >&2
+    else
+      die "the off-site copy to ${RCLONE_REMOTE} failed; the local archive ${ARCHIVE} exists"
+    fi
+  fi
 fi
 
 echo "[*] Done: ${ARCHIVE}"
