@@ -61,7 +61,7 @@ jobs:
             echo "configured=false" >> "$GITHUB_OUTPUT"
           fi
 
-  # `just check`, `just test` and `just nginx-check` in one job, so the setup
+  # `just check`, `just test`, `just nginx-check` and `just smoke` in one job, so the setup
   # is paid only once. The runner has Docker for the Nginx check.
   checks:
     needs: secrets
@@ -82,6 +82,8 @@ jobs:
       - run: just i18n-check
 
       - run: just nginx-check
+
+      - run: just smoke
 
   build:
     needs: checks

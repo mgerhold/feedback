@@ -179,6 +179,7 @@ session secret. Every setting is documented in that file.
 | `just i18n-update` | Update the `de` and `en` catalogs |
 | `just i18n-check` | Fail if catalogs miss texts or German translations |
 | `just nginx-check` | Check the Nginx configuration with `nginx -t` (needs Docker) |
+| `just smoke` | Smoke test of the real Docker stack (app + Nginx) over HTTP, in its own Compose project on port 18080 (`SMOKE_PORT`); needs Docker |
 | `just init-ci` | Install locked dependencies in CI |
 
 ## Dependencies

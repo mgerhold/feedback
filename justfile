@@ -57,6 +57,10 @@ nginx-check:
         -v ./ops/nginx/snippets:/etc/nginx/snippets:ro \
         --entrypoint nginx nginx:1.29-alpine -t -q
 
+# Smoke test: builds the image and walks the main flow over HTTP through the real Docker stack (app + Nginx) in its own Compose project `training-feedback-smoke` on port 18080 (override with SMOKE_PORT). Needs Docker; never touches `just up`; not part of `just check`.
+smoke:
+    uv run python scripts/smoke_test.py --port "${SMOKE_PORT:-18080}"
+
 # Applies all database migrations.
 migrate: env-file
     uv run alembic upgrade head
