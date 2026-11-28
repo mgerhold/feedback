@@ -1,0 +1,37 @@
+{% extends "admin/layout.html" %}
+{#
+  Analytics of one event. Variables: `event`, `analytics` (EventAnalytics), and the helpers of the router.
+  Charts: Chart.js from static/vendor, configured by static/js/analytics-charts.js from `data-chart` attributes.
+#}
+{% import "admin/events/analytics_results.html" as results with context %}
+{% from "components/ui.html" import page_header, link_button, alert, empty_state %}
+{% block title %}{{ _("Analytics") }}: {{ event.title }} · {{ app_name }}{% endblock %}
+{% block admin_head %}
+<link rel="stylesheet" href="{{ url_for('static', path='css/analytics.css').path }}">
+<script src="{{ url_for('static', path='vendor/chartjs/chart.umd.min.js').path }}" defer></script>
+<script src="{{ url_for('static', path='js/analytics-charts.js').path }}" defer></script>
+{% endblock %}
+{% block content %}
+{% set path = "/admin/events/" ~ event.id %}
+{% call page_header(_("Analytics"), event.title) %}
+  {{ link_button(_("Individual submissions"), path ~ "/submissions", "secondary") }}
+  {{ link_button(_("Print view"), path ~ "/analytics/print", "secondary") }}
+  {{ link_button(_("Back to the event"), path, "ghost") }}
+{% endcall %}
+
+{% if analytics.unreadable_submissions %}
+  {% call alert("warning") %}{{ ngettext("%(count)s submission could not be read and is left out of the question results.", "%(count)s submissions could not be read and are left out of the question results.", analytics.unreadable_submissions, count=analytics.unreadable_submissions | number) }}{% endcall %}
+{% endif %}
+
+<section aria-labelledby="general-title">
+  <h2 id="general-title">{{ _("General statistics") }}</h2>
+  {{ results.general(analytics.general) }}
+</section>
+
+{% if analytics.general.responses == 0 %}
+  {{ empty_state(_("No responses yet"), _("The results appear here as soon as participants submit feedback.")) }}
+{% else %}
+  {% if analytics.overall_satisfaction %}{{ results.overall(analytics.overall_satisfaction) }}{% endif %}
+  {{ results.all_questions(analytics, true) }}
+{% endif %}
+{% endblock %}

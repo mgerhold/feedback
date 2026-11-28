@@ -1,0 +1,81 @@
+{% extends "admin/layout.html" %}
+{#
+  One anonymous submission, read-only, against the published snapshot.
+  Variables: `event`, `snapshot` (Questionnaire), `submission` (SubmissionDetail), and the helpers of the router.
+  "Not applicable" and a missing answer look different on purpose.
+#}
+{% from "components/ui.html" import page_header, link_button, alert, data_table %}
+{% block title %}{{ _("Submission %(number)s", number=submission.number | number) }}: {{ event.title }} · {{ app_name }}{% endblock %}
+{% block admin_head %}<link rel="stylesheet" href="{{ url_for('static', path='css/analytics.css').path }}">{% endblock %}
+
+{% macro na_badge() %}<span class="answer-badge answer-na">{{ _("Not applicable") }}</span>{% endmacro %}
+{% macro missing_badge() %}<span class="answer-badge answer-missing">{{ _("No answer") }}</span>{% endmacro %}
+{% macro invalid_badge() %}<span class="answer-badge answer-missing">{{ _("The answer does not fit the question") }}</span>{% endmacro %}
+
+{% macro scale_value(scale, value) %}
+<strong>{{ value }}</strong>{% set label = scale_value_label(scale, value) %}{% if label %} <span class="text-muted">({{ label }})</span>{% endif %}
+{% endmacro %}
+
+{% macro answer(q, a) %}
+{% if a is none or not a.answered %}
+  {{ missing_badge() }}
+{% elif a.not_applicable %}
+  {{ na_badge() }}
+{% elif q.type == "rating_scale" and a.value is not none %}
+  {{ scale_value(q.scale, a.value) }}
+{% elif q.type in ("bipolar_scale", "single_choice") and a.option is not none %}
+  {{ option_label(q.options, a.option) }}
+{% elif q.type == "multiple_choice" and a.options is not none %}
+  <ul class="plain-list">{% for option_id in a.options %}<li>{{ option_label(q.options, option_id) }}</li>{% endfor %}</ul>
+{% elif q.type == "free_text" and a.text is not none %}
+  <p class="preserve-lines">{{ a.text }}</p>
+{% elif q.type == "rating_matrix" and a.items is not none %}
+  {% call data_table([_("Item"), _("Rating")], caption=q.text.text()) %}
+    {% for item in q.items %}
+    {% set item_answer = a.items.get(item.id) %}
+    <tr>
+      <th scope="row">{{ item.label.text() }}</th>
+      <td>
+        {% if item_answer is none %}{{ missing_badge() }}
+        {% elif item_answer.not_applicable %}{{ na_badge() }}
+        {% else %}{{ scale_value(q.scale, item_answer.value) }}{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+{% else %}
+  {{ invalid_badge() }}
+{% endif %}
+{% endmacro %}
+
+{% block content %}
+{% set path = "/admin/events/" ~ event.id %}
+{% call page_header(_("Submission %(number)s of %(total)s", number=submission.number | number, total=submission.total | number), event.title) %}
+  {{ link_button(_("All submissions"), path ~ "/submissions", "secondary") }}
+{% endcall %}
+<p class="text-muted">{{ _("Submitted on %(date)s", date=submission.submitted_at | datetime("long")) }}</p>
+
+<nav class="pager" aria-label="{{ _('Other submissions') }}">
+  {% if submission.previous_id %}<a class="button button-secondary" rel="prev" href="{{ path }}/submissions/{{ submission.previous_id }}">{{ _("Previous submission") }}</a>{% endif %}
+  {% if submission.next_id %}<a class="button button-secondary" rel="next" href="{{ path }}/submissions/{{ submission.next_id }}">{{ _("Next submission") }}</a>{% endif %}
+</nav>
+
+{% if submission.answers is none %}
+  {% call alert("error") %}{{ _("The stored answers of this submission cannot be read.") }}{% endcall %}
+{% else %}
+  {% for element in snapshot.elements %}
+    {% if element.type == "section" %}
+      {% if element.heading %}<h2 class="submission-section">{{ element.heading.text() }}</h2>{% endif %}
+    {% elif element.type != "information" %}
+      {% set a = submission.answers.get(element.id) %}
+      <article class="submission-answer">
+        <h3>{{ element.text.text() }}</h3>
+        <div class="answer-value">{{ answer(element, a) }}</div>
+        {% if a is not none and a.comment %}
+        <div class="answer-comment"><span class="entry-time">{{ _("Additional comment") }}</span><span class="preserve-lines">{{ a.comment }}</span></div>
+        {% endif %}
+      </article>
+    {% endif %}
+  {% endfor %}
+{% endif %}
+{% endblock %}

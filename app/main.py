@@ -30,6 +30,7 @@ from app.errors import CsrfTokenInvalid
 from app.logging_setup import configure_logging
 from app.routers import admin
 from app.routers import authentication
+from app.routers import event_analytics
 from app.routers import event_exports
 from app.routers import event_sharing
 from app.routers import events
@@ -171,6 +172,7 @@ def create_app(
     app.include_router(robots.ROUTER)
     app.include_router(events.ROUTER)
     app.include_router(event_sharing.ROUTER)
+    app.include_router(event_analytics.ROUTER)
     app.include_router(event_exports.ROUTER)
     app.include_router(public.ROUTER)
     app.include_router(question_library.ROUTER)

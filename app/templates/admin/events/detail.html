@@ -93,8 +93,23 @@
 {% call card(_("Responses")) %}
   <p>{{ ngettext("%(count)d response", "%(count)d responses", responses, count=responses) }}
     {%- if rate is not none %} · {{ _("Response rate: %(rate)s", rate=rate | percent) }}{% endif %}</p>
-  {% block event_analytics %}{% endblock %}
-  {% block event_submissions %}{% endblock %}
+  {% block event_analytics %}
+    {% if event.status.value != "draft" %}
+    <p class="field-help">{{ _("Charts and statistics for every question, with a print view that you can save as a PDF.") }}</p>
+    <div class="button-row">
+      <a class="button button-primary" href="/admin/events/{{ event.id }}/analytics">{{ _("Analytics") }}</a>
+      <a class="button button-secondary" href="/admin/events/{{ event.id }}/analytics/print">{{ _("Print view") }}</a>
+    </div>
+    {% endif %}
+  {% endblock %}
+  {% block event_submissions %}
+    {% if event.status.value != "draft" %}
+    <p class="field-help">{{ _("Read every anonymous response in full, one by one.") }}</p>
+    <div class="button-row">
+      <a class="button button-secondary" href="/admin/events/{{ event.id }}/submissions">{{ _("Individual submissions") }}</a>
+    </div>
+    {% endif %}
+  {% endblock %}
   {% block event_exports %}
     {% if event.status.value != "draft" %}
     <div class="button-row">

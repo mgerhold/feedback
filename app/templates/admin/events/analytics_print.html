@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{#
+  Print view of the analytics: no navigation, tables instead of charts. Print it or save it as a PDF from the browser.
+  Variables: `event`, `analytics`, `generated_at`.
+#}
+{% import "admin/events/analytics_results.html" as results with context %}
+{% block title %}{{ _("Analytics") }}: {{ event.title }} · {{ app_name }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', path='css/analytics.css').path }}">
+<script src="{{ url_for('static', path='js/print.js').path }}" defer></script>
+{% endblock %}
+{% block body_class %}layout-print{% endblock %}
+{% block body %}
+<main id="main" class="print-page">
+  <div class="print-toolbar">
+    <button type="button" class="button button-primary" data-print hidden>{{ _("Print or save as PDF") }}</button>
+    <a class="button button-ghost" href="/admin/events/{{ event.id }}/analytics">{{ _("Back to the analytics") }}</a>
+  </div>
+  <header class="print-header">
+    <h1>{{ event.title }}</h1>
+    <p class="text-muted">
+      {% if event.customer_name %}{{ event.customer_name }} · {% endif %}
+      {%- if event.starts_on %}{{ event.starts_on | date }}{% if event.ends_on and event.ends_on != event.starts_on %} – {{ event.ends_on | date }}{% endif %} · {% endif %}
+      {{ _("Generated on %(date)s", date=generated_at | datetime) }}
+    </p>
+  </header>
+  {% if analytics.unreadable_submissions %}
+  <p>{{ ngettext("%(count)s submission could not be read and is left out of the question results.", "%(count)s submissions could not be read and are left out of the question results.", analytics.unreadable_submissions, count=analytics.unreadable_submissions | number) }}</p>
+  {% endif %}
+  <section aria-labelledby="general-title">
+    <h2 id="general-title">{{ _("General statistics") }}</h2>
+    {{ results.general(analytics.general) }}
+  </section>
+  {% if analytics.general.responses == 0 %}
+    <p>{{ _("No responses yet") }}</p>
+  {% else %}
+    {% if analytics.overall_satisfaction %}{{ results.overall(analytics.overall_satisfaction) }}{% endif %}
+    {{ results.all_questions(analytics, false, true) }}
+  {% endif %}
+</main>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "admin/layout.html" %}
+{#
+  The individual submissions of an event, oldest first. Variables: `event`, `submissions` (SubmissionPage).
+#}
+{% from "components/ui.html" import page_header, link_button, data_table, empty_state %}
+{% block title %}{{ _("Individual submissions") }}: {{ event.title }} · {{ app_name }}{% endblock %}
+{% block admin_head %}<link rel="stylesheet" href="{{ url_for('static', path='css/analytics.css').path }}">{% endblock %}
+{% block content %}
+{% set path = "/admin/events/" ~ event.id %}
+{% call page_header(_("Individual submissions"), event.title) %}
+  {{ link_button(_("Analytics"), path ~ "/analytics", "secondary") }}
+  {{ link_button(_("Back to the event"), path, "ghost") }}
+{% endcall %}
+{% if not submissions.total %}
+  {{ empty_state(_("No responses yet"), _("The results appear here as soon as participants submit feedback.")) }}
+{% else %}
+  <p class="text-muted">{{ ngettext("%(count)s response", "%(count)s responses", submissions.total, count=submissions.total | number) }}</p>
+  {% call data_table(["#", _("Submitted"), _("Answers"), _("View")], caption=_("Individual submissions")) %}
+    {% for row in submissions.rows %}
+    <tr>
+      <td class="numeric">{{ row.number | number }}</td>
+      <td>{{ row.submitted_at | datetime }}</td>
+      <td>{% if row.answer_count is none %}<span class="text-muted">{{ _("Unreadable") }}</span>{% else %}{{ row.answer_count | number }}{% endif %}</td>
+      <td><a href="{{ path }}/submissions/{{ row.id }}">{{ _("View") }}<span class="visually-hidden"> {{ _("Submission %(number)s", number=row.number | number) }}</span></a></td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {% if submissions.pages > 1 %}
+  <nav class="pager" aria-label="{{ _('Pages') }}">
+    {% if submissions.page > 1 %}<a class="button button-secondary" rel="prev" href="{{ path }}/submissions?page={{ submissions.page - 1 }}">{{ _("Previous page") }}</a>{% endif %}
+    <span>{{ _("Page %(page)s of %(pages)s", page=submissions.page | number, pages=submissions.pages | number) }}</span>
+    {% if submissions.page < submissions.pages %}<a class="button button-secondary" rel="next" href="{{ path }}/submissions?page={{ submissions.page + 1 }}">{{ _("Next page") }}</a>{% endif %}
+  </nav>
+  {% endif %}
+{% endif %}
+{% endblock %}

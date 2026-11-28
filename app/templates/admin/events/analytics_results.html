@@ -1,0 +1,181 @@
+{#
+  Result blocks of the analytics page and its print view. Import with context:
+    {% import "admin/events/analytics_results.html" as results with context %}
+  `interactive` is true on the screen page (charts with Chart.js; the data tables stay as their text
+  alternative) and false in the print view (tables only).
+  Chart data goes in a `data-chart` attribute (JSON, single quoted) and is read by static/js/analytics-charts.js.
+#}
+{% from "components/ui.html" import data_table %}
+
+{% macro chart(spec, interactive) %}
+{% if interactive %}
+<div class="chart-box"><canvas role="img" aria-label="{{ spec.title }}" data-chart='{{ spec | tojson }}'></canvas></div>
+{% endif %}
+{% endmacro %}
+
+{# Answers, "Not applicable", and missing answers of one question, kept apart. #}
+{% macro counts(answered, not_applicable, missing) %}
+<ul class="answer-counts">
+  <li>{{ ngettext("%(count)s answer", "%(count)s answers", answered, count=answered | number) }}</li>
+  {% if not_applicable is not none %}<li>{{ _("Not applicable: %(count)s", count=not_applicable | number) }}</li>{% endif %}
+  <li>{{ _("No answer: %(count)s", count=missing | number) }}</li>
+</ul>
+{% endmacro %}
+
+{% macro scale_block(stats, scale, title, interactive) %}
+{{ counts(stats.answered, stats.not_applicable, stats.missing) }}
+{% if stats.answered %}
+<ul class="answer-counts answer-summary">
+  <li>{{ _("Mean: %(value)s", value=mean_text(stats.mean)) }}</li>
+  <li>{{ _("Median: %(value)s", value=mean_text(stats.median)) }}</li>
+</ul>
+{% endif %}
+{{ chart(scale_chart(stats, title), interactive) }}
+{% call data_table([_("Value"), _("Meaning"), _("Answers"), _("Share")], caption=_("Distribution: %(title)s", title=title)) %}
+  {% for entry in stats.distribution %}
+  <tr>
+    <th scope="row">{{ entry.value }}</th>
+    <td>{{ scale_value_label(scale, entry.value) }}</td>
+    <td class="numeric">{{ entry.count | number }}</td>
+    <td class="numeric">{{ percent_text(entry.percentage) }}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{% endmacro %}
+
+{% macro option_table(options, distribution, title, desired_id=none) %}
+{% call data_table([_("Answer"), _("Answers"), _("Share")], caption=_("Distribution: %(title)s", title=title)) %}
+  {% for entry in distribution %}
+  <tr>
+    <th scope="row">{{ option_label(options, entry.option_id) }}
+      {%- if desired_id and entry.option_id == desired_id %} <span class="desired-mark">{{ _("(desired answer)") }}</span>{% endif %}</th>
+    <td class="numeric">{{ entry.count | number }}</td>
+    <td class="numeric">{{ percent_text(entry.percentage) }}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{% endmacro %}
+
+{% macro comments(entries) %}
+{% if entries %}
+<div class="comments">
+  <h4>{{ ngettext("Additional comment (%(count)s)", "Additional comments (%(count)s)", entries | length, count=entries | length | number) }}</h4>
+  <ul class="text-entries">
+    {% for entry in entries %}
+    <li><span class="entry-time">{{ entry.submitted_at | datetime }}</span><span class="preserve-lines">{{ entry.text }}</span></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro ignored_note(count) %}
+{% if count %}<p class="field-help">{{ ngettext("%(count)s answer does not fit the questionnaire and is left out.", "%(count)s answers do not fit the questionnaire and are left out.", count, count=count | number) }}</p>{% endif %}
+{% endmacro %}
+
+{# One question with its result; `r` is an item of `analytics.questions`. #}
+{% macro question(r, interactive) %}
+{% set q = r.question %}
+{% set title = q.text.text() %}
+<article class="result" aria-labelledby="result-{{ q.id }}">
+  <h3 id="result-{{ q.id }}">{{ title }}</h3>
+  {% if q.description %}<p class="text-muted">{{ q.description.text() }}</p>{% endif %}
+  {% if q.type == "rating_scale" %}
+    {{ scale_block(r.stats, q.scale, title, interactive) }}
+  {% elif q.type == "bipolar_scale" %}
+    {{ counts(r.answered, r.not_applicable, r.missing) }}
+    {% if r.answered %}
+    <p class="answer-summary">{{ _("Chose the desired answer (“%(label)s”): %(share)s", label=option_label(q.options, r.desired_option_id), share=percent_text(r.desired_percentage)) }}</p>
+    {% endif %}
+    {{ chart(options_chart(q.options, r.distribution, title, r.desired_option_id), interactive) }}
+    {{ option_table(q.options, r.distribution, title, r.desired_option_id) }}
+  {% elif q.type == "single_choice" %}
+    {{ counts(r.answered, r.not_applicable, r.missing) }}
+    {{ chart(options_chart(q.options, r.distribution, title), interactive) }}
+    {{ option_table(q.options, r.distribution, title) }}
+  {% elif q.type == "multiple_choice" %}
+    {{ counts(r.answered, r.not_applicable, r.missing) }}
+    <p class="field-help">{{ _("Respondents could choose several options, so the percentages can add up to more than 100%%.") }}</p>
+    {{ chart(options_chart(q.options, r.distribution, title), interactive) }}
+    {{ option_table(q.options, r.distribution, title) }}
+  {% elif q.type == "rating_matrix" %}
+    {{ counts(r.answered, r.not_applicable, r.missing) }}
+    <h4>{{ _("Comparison of the items") }}</h4>
+    {{ chart(comparison_chart(q.items, r.comparison, q.scale, title), interactive) }}
+    {% call data_table([_("Item"), _("Answers"), _("Mean")], caption=_("Mean per item: %(title)s", title=title)) %}
+      {% for entry in r.comparison %}
+      <tr>
+        <th scope="row">{{ option_label(q.items, entry.item_id) }}</th>
+        <td class="numeric">{{ entry.answered | number }}</td>
+        <td class="numeric">{{ mean_text(entry.mean) }}</td>
+      </tr>
+      {% endfor %}
+    {% endcall %}
+    {% for item in r.items %}
+      {% set item_title = option_label(q.items, item.item_id) %}
+      <section class="matrix-item" aria-labelledby="result-{{ q.id }}-{{ item.item_id }}">
+        <h4 id="result-{{ q.id }}-{{ item.item_id }}">{{ item_title }}</h4>
+        {{ scale_block(item.stats, q.scale, title ~ " – " ~ item_title, interactive) }}
+      </section>
+    {% endfor %}
+  {% elif q.type == "free_text" %}
+    <ul class="answer-counts">
+      <li>{{ ngettext("%(count)s response", "%(count)s responses", r.count, count=r.count | number) }}</li>
+      <li>{{ _("No answer: %(count)s", count=r.missing | number) }}</li>
+    </ul>
+    {% if r.responses %}
+    <ul class="text-entries">
+      {% for entry in r.responses %}
+      <li><span class="entry-time">{{ entry.submitted_at | datetime }}</span><span class="preserve-lines">{{ entry.text }}</span></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  {% endif %}
+  {{ ignored_note(r.ignored) }}
+  {% if q.type != "free_text" %}{{ comments(r.comments) }}{% endif %}
+</article>
+{% endmacro %}
+
+{# General statistics as tiles. #}
+{% macro general(g) %}
+<div class="stat-grid">
+  <div class="stat-tile"><span class="stat-value">{{ g.responses | number }}</span><span class="stat-label">{{ _("Responses") }}</span></div>
+  <div class="stat-tile"><span class="stat-value">{{ g.expected_participants | number if g.expected_participants else "–" }}</span><span class="stat-label">{{ _("Expected participants") }}</span></div>
+  <div class="stat-tile"><span class="stat-value">{{ percent_text(g.response_rate) }}</span><span class="stat-label">{{ _("Response rate") }}</span></div>
+  <div class="stat-tile"><span class="stat-value stat-value-small">{{ g.first_submission_at | datetime if g.first_submission_at else "–" }}</span><span class="stat-label">{{ _("First submission") }}</span></div>
+  <div class="stat-tile"><span class="stat-value stat-value-small">{{ g.last_submission_at | datetime if g.last_submission_at else "–" }}</span><span class="stat-label">{{ _("Latest submission") }}</span></div>
+</div>
+{% endmacro %}
+
+{# Overall satisfaction, only when the questionnaire designates a question for it. #}
+{% macro overall(r) %}
+<section class="overall" aria-labelledby="overall-title">
+  <h2 id="overall-title">{{ _("Overall satisfaction") }}</h2>
+  <p class="text-muted">{{ r.question.text.text() }}</p>
+  <div class="stat-grid">
+    <div class="stat-tile"><span class="stat-value">{{ mean_text(r.stats.mean) }}</span><span class="stat-label">{{ _("Mean") }}</span></div>
+    <div class="stat-tile"><span class="stat-value">{{ mean_text(r.stats.median) }}</span><span class="stat-label">{{ _("Median") }}</span></div>
+    <div class="stat-tile"><span class="stat-value">{{ r.stats.answered | number }}</span><span class="stat-label">{{ _("Answers") }}</span></div>
+  </div>
+</section>
+{% endmacro %}
+
+{# All questions grouped by section. `print_breaks` starts every section on a new printed page. #}
+{% macro all_questions(analytics, interactive, print_breaks=false) %}
+{% set ns = namespace(section=none, started=false, open=false) %}
+{% for r in analytics.questions %}
+  {% if not ns.started or r.section is not none and (ns.section is none or r.section.id != ns.section.id) %}
+    {% if ns.open %}</section>{% endif %}
+    {% set ns.section = r.section %}
+    {% set ns.started = true %}
+    {% set ns.open = true %}
+    <section class="result-section{% if print_breaks %} print-break{% endif %}"{% if r.section and r.section.heading %} aria-labelledby="section-{{ r.section.id }}"{% endif %}>
+    {% if r.section and r.section.heading %}
+      <h2 id="section-{{ r.section.id }}">{{ r.section.heading.text() }}</h2>
+      {% if r.section.description %}<p class="text-muted">{{ r.section.description.text() }}</p>{% endif %}
+    {% endif %}
+  {% endif %}
+  {{ question(r, interactive) }}
+{% endfor %}
+{% if ns.open %}</section>{% endif %}
+{% endmacro %}

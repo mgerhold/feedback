@@ -1,0 +1,263 @@
+/* Analytics page, individual submissions, and the print view. */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.stat-tile {
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.stat-value {
+  display: block;
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+
+.stat-value-small {
+  font-size: 1rem;
+  padding-block: 0.5rem;
+}
+
+.stat-label {
+  color: var(--text-muted);
+}
+
+.result-section {
+  margin-bottom: var(--space-6);
+}
+
+.result {
+  margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.result h3 {
+  margin-top: 0;
+}
+
+.result h4 {
+  margin-block: var(--space-4) var(--space-2);
+}
+
+.matrix-item {
+  margin-top: var(--space-4);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.answer-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+}
+
+.answer-summary {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.chart-box {
+  position: relative;
+  height: 15rem;
+  margin-block: var(--space-3);
+}
+
+.desired-mark {
+  font-weight: 400;
+  color: var(--success);
+}
+
+.text-entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.text-entries li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.text-entries .preserve-lines,
+.answer-comment .preserve-lines,
+.answer-value .preserve-lines {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.entry-time {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.comments {
+  margin-top: var(--space-4);
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+}
+
+.submission-section {
+  margin-top: var(--space-6);
+}
+
+.submission-answer {
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.submission-answer h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.answer-comment {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--border-strong);
+}
+
+.plain-list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+/* "Not applicable" and "no answer" differ in shape and wording, not only in color. */
+.answer-badge {
+  display: inline-block;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+
+.answer-na {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.answer-missing {
+  border: 1px dashed var(--border-strong);
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* Print view */
+
+.print-page {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: var(--space-5);
+}
+
+.print-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+@media print {
+  :root:root:root {
+    color-scheme: light;
+    --bg: #fff;
+    --surface: #fff;
+    --surface-muted: #eee;
+    --text: #000;
+    --text-muted: #333;
+    --border: #999;
+    --border-strong: #666;
+    --success: #000;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+    font-size: 11pt;
+  }
+
+  .print-toolbar,
+  .skip-link {
+    display: none;
+  }
+
+  .print-page {
+    max-width: none;
+    padding: 0;
+  }
+
+  .print-break {
+    break-before: page;
+  }
+
+  .print-break:first-of-type {
+    break-before: auto;
+  }
+
+  .result,
+  .stat-tile,
+  tr {
+    break-inside: avoid;
+  }
+
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+
+  .result {
+    border: 0;
+    border-bottom: 1px solid #999;
+    border-radius: 0;
+    padding-inline: 0;
+  }
+
+  .table-wrap {
+    overflow: visible;
+    box-shadow: none;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+/* Row headers of the data tables are plain text, not column-header style. */
+.result .table tbody th {
+  background: none;
+  color: var(--text);
+  font-size: inherit;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: normal;
+}
