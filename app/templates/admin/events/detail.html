@@ -1,0 +1,106 @@
+{% extends "admin/layout.html" %}
+{#
+  The details page of a training event. Variables: `event`, `responses` (count), `rate` (or none),
+  `question_count` (questions in the snapshot, or none for a draft), `public_url` (none for a draft),
+  `formatted_token`.
+
+  Extension points for later features: each feature fills its own block below (in this file, or in a
+  child template that the router renders instead) and links only to pages that exist:
+    event_sharing        QR code and presentation view, next to the public link
+    event_analytics      analytics summary and link to the full analytics page
+    event_submissions    individual submissions
+    event_exports        data exports
+    event_notifications  notification settings of the event
+  The blocks are empty until then, so the page never shows links to missing features.
+#}
+{% from "components/ui.html" import page_header, button, link_button, card, alert, status_badge %}
+{% block title %}{{ event.title }} · {{ app_name }}{% endblock %}
+{% block admin_head %}<script src="{{ url_for('static', path='js/copy.js').path }}" defer></script>{% endblock %}
+{% block content %}
+{% set path = "/admin/events/" ~ event.id %}
+{% call page_header(event.title, event.customer_name) %}
+  {{ status_badge(event.status.value) }}
+  {{ link_button(_("Edit details"), path ~ "/edit", "secondary") }}
+  <form class="inline-form" method="post" action="{{ path }}/duplicate">
+    {{ csrf_input() }}
+    {{ button(_("Duplicate"), "secondary") }}
+  </form>
+  {{ link_button(_("Delete"), path ~ "/delete", "ghost") }}
+{% endcall %}
+
+{% call card(_("Status")) %}
+  {% if event.status.value == "draft" %}
+    <p>{{ _("This event is a draft. Participants cannot give feedback yet. Edit the questionnaire, preview it, and publish the event when it is ready.") }}</p>
+    <div class="form-actions">
+      {{ link_button(_("Publish…"), path ~ "/publish") }}
+    </div>
+  {% elif event.status.value == "published" %}
+    <p>{{ _("Published on %(date)s. Participants can give feedback.", date=event.published_at | datetime) }}</p>
+    <form method="post" action="{{ path }}/close" class="form-actions">
+      {{ csrf_input() }}
+      {{ button(_("Close feedback"), "secondary") }}
+    </form>
+  {% else %}
+    <p>{{ _("Closed on %(date)s. New feedback is not accepted; collected feedback stays available.", date=event.closed_at | datetime) }}</p>
+    <form method="post" action="{{ path }}/reopen" class="form-actions">
+      {{ csrf_input() }}
+      {{ button(_("Reopen"), "secondary") }}
+    </form>
+  {% endif %}
+{% endcall %}
+
+{% call card(_("Public link")) %}
+  {% if public_url %}
+    <div class="copy-row">
+      <input class="input" id="public-url" type="text" value="{{ public_url }}" readonly aria-label="{{ _('Public link') }}">
+      <button type="button" class="button button-secondary" data-copy-target="public-url" data-copied-label="{{ _('Copied') }}" hidden>{{ _("Copy") }}</button>
+    </div>
+    <p class="field-help">{{ _("Anyone with this link can give feedback while the event is published. The link never changes.") }}</p>
+  {% else %}
+    <p class="text-muted">{{ _("The public link is shown once the event is published. It never changes afterwards.") }}</p>
+  {% endif %}
+  {% block event_sharing %}{% endblock %}
+{% endcall %}
+
+{% call card(_("Questionnaire")) %}
+  {% if event.status.value == "draft" %}
+    <p>{{ ngettext("The draft has %(count)d element.", "The draft has %(count)d elements.", event.draft_questionnaire.get("elements", []) | length, count=event.draft_questionnaire.get("elements", []) | length) }}</p>
+    <div class="form-actions">
+      {{ link_button(_("Edit questionnaire"), path ~ "/questionnaire") }}
+      {{ link_button(_("Preview"), path ~ "/questionnaire/preview", "secondary") }}
+    </div>
+  {% else %}
+    <p>{{ ngettext("The published questionnaire has %(count)d question. It cannot be changed.", "The published questionnaire has %(count)d questions. It cannot be changed.", question_count, count=question_count) }}</p>
+    <div class="form-actions">
+      {{ link_button(_("View published questionnaire"), path ~ "/published-questionnaire", "secondary") }}
+    </div>
+  {% endif %}
+{% endcall %}
+
+{% call card(_("Responses")) %}
+  <p>{{ ngettext("%(count)d response", "%(count)d responses", responses, count=responses) }}
+    {%- if rate is not none %} · {{ _("Response rate: %(rate)s", rate=rate | percent) }}{% endif %}</p>
+  {% block event_analytics %}{% endblock %}
+  {% block event_submissions %}{% endblock %}
+  {% block event_exports %}{% endblock %}
+{% endcall %}
+
+{% block event_notifications %}{% endblock %}
+
+{% call card(_("Details")) %}
+  <dl class="detail-list">
+    <dt>{{ _("Date") }}</dt>
+    <dd>{% if event.starts_on %}{{ event.starts_on | date }}{% if event.ends_on and event.ends_on != event.starts_on %} – {{ event.ends_on | date }}{% endif %}{% else %}–{% endif %}</dd>
+    <dt>{{ _("Customer or organization") }}</dt>
+    <dd>{{ event.customer_name or "–" }}</dd>
+    <dt>{{ _("Expected participants") }}</dt>
+    <dd>{{ event.expected_participants | number if event.expected_participants else "–" }}</dd>
+    <dt>{{ _("Description") }}</dt>
+    <dd class="preserve-lines">{{ event.description or "–" }}</dd>
+    <dt>{{ _("Internal notes") }}</dt>
+    <dd class="preserve-lines">{{ event.internal_notes or "–" }}</dd>
+    <dt>{{ _("Created") }}</dt>
+    <dd>{{ event.created_at | datetime }}</dd>
+  </dl>
+{% endcall %}
+{% endblock %}

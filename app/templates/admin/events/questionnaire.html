@@ -1,0 +1,5 @@
+{% extends "admin/builder/builder.html" %}
+{% from "components/ui.html" import alert %}
+{% block container_settings %}
+{% call alert("info") %}{{ _("This is the draft questionnaire of the event. Publishing the event freezes it; after that it cannot be changed.") }}{% endcall %}
+{% endblock %}

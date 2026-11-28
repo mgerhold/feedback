@@ -8,6 +8,7 @@ reordering, the library picker, the preview) is the same for every container.
 """
 
 from collections.abc import Callable
+from collections.abc import Generator
 from collections.abc import Mapping
 from dataclasses import dataclass
 from dataclasses import field
@@ -33,6 +34,7 @@ from app.context import ClockDep
 from app.context import SessionDep
 from app.context import SettingsDep
 from app.errors import ElementNotFound
+from app.errors import ElementsLocked
 from app.errors import InvalidReorder
 from app.schemas.questionnaire import Element
 from app.schemas.questionnaire import InformationBlock
@@ -174,15 +176,22 @@ def create_builder_router(prefix: str, resolve: BuilderResolver) -> APIRouter:
     """Create the builder routes below `prefix`, which must contain the path parameter `{container_id:int}`.
 
     `resolve(session, container_id)` returns the `BuilderTarget` or `None`
-    (404). Like every administration router, the routes require a signed-in
+    (404). When the container cannot be edited any more, `resolve` or the
+    container raises `ElementsLocked` (409). Like every administration router, the routes require a signed-in
     administrator and a CSRF token for writes.
     """
 
-    def target_for(session: SessionDep, container_id: int) -> BuilderTarget:
-        target: Final = resolve(session, container_id)
-        if target is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND)
-        return target
+    def target_for(session: SessionDep, container_id: int) -> Generator[BuilderTarget]:
+        # A container that cannot be changed any more (`ElementsLocked`, raised
+        # by `resolve` or by the container inside the write transaction) gives
+        # 409 Conflict.
+        try:
+            target: Final = resolve(session, container_id)
+            if target is None:
+                raise HTTPException(status.HTTP_404_NOT_FOUND)
+            yield target
+        except ElementsLocked:
+            raise HTTPException(status.HTTP_409_CONFLICT) from None
 
     target_dep: Final = Depends(target_for)
 

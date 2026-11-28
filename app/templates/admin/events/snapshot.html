@@ -1,0 +1,21 @@
+{% extends "public/layout.html" %}
+{#
+  The published questionnaire of an event as participants see it, read-only.
+  Variables: `event`, `elements` (from the snapshot).
+#}
+{% from "components/questionnaire.html" import questionnaire %}
+{% from "components/ui.html" import link_button %}
+{% block title %}{{ _("Published questionnaire") }}: {{ event.title }} · {{ app_name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', path='css/questionnaire.css').path }}">{% endblock %}
+{% block content %}
+<div class="preview-banner" role="note">
+  <p class="preview-title">{{ _("Published questionnaire") }}</p>
+  <p>{{ _("This questionnaire was frozen when the event was published. Nothing can be submitted here.") }}</p>
+  <p class="preview-actions">{{ link_button(_("Back to the event"), "/admin/events/" ~ event.id, "secondary", "sm") }}</p>
+</div>
+<h1>{{ event.title }}</h1>
+<fieldset class="preview-form" disabled>
+  <legend class="visually-hidden">{{ _("Preview of the questionnaire") }}</legend>
+  {{ questionnaire(elements) }}
+</fieldset>
+{% endblock %}

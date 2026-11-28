@@ -1,0 +1,18 @@
+{#
+  The metadata fields of a training event. `fields` maps field names to the entered values (strings),
+  `errors` maps field names to messages.
+#}
+{% from "components/ui.html" import text_field, textarea_field %}
+{% macro event_fields(fields, errors) %}
+{{ text_field("title", "title", _("Title"), fields.title, required=true, maxlength=200, error=errors.get("title")) }}
+{{ textarea_field("description", "description", _("Description"), fields.description, rows=3, maxlength=5000, error=errors.get("description")) }}
+<div class="field-pair">
+  {{ text_field("starts_on", "starts_on", _("Start date"), fields.starts_on, type="date", error=errors.get("starts_on")) }}
+  {{ text_field("ends_on", "ends_on", _("End date"), fields.ends_on, type="date", error=errors.get("ends_on")) }}
+</div>
+<div class="field-pair">
+  {{ text_field("customer_name", "customer_name", _("Customer or organization"), fields.customer_name, maxlength=200, error=errors.get("customer_name")) }}
+  {{ text_field("expected_participants", "expected_participants", _("Expected participants"), fields.expected_participants, type="number", inputmode="numeric", help=_("Used to show the response rate."), error=errors.get("expected_participants")) }}
+</div>
+{{ textarea_field("internal_notes", "internal_notes", _("Internal notes"), fields.internal_notes, rows=3, maxlength=10000, help=_("Only visible to administrators."), error=errors.get("internal_notes")) }}
+{% endmacro %}

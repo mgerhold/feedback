@@ -36,3 +36,15 @@
   .element-position { text-align: left; }
   .element-actions { justify-content: flex-start; }
 }
+
+/* Training event details. */
+.detail-list { display: grid; grid-template-columns: minmax(10rem, max-content) 1fr; gap: var(--space-2, 0.5rem) var(--space-4, 1rem); margin: 0; }
+.detail-list dt { font-weight: 600; }
+.detail-list dd { margin: 0; overflow-wrap: anywhere; }
+.preserve-lines { white-space: pre-line; }
+.copy-row { display: flex; gap: var(--space-2, 0.5rem); align-items: center; }
+.copy-row .input { flex: 1; min-width: 0; font-family: ui-monospace, monospace; }
+@media (max-width: 40rem) {
+  .detail-list { grid-template-columns: 1fr; }
+  .detail-list dd { margin-bottom: var(--space-2, 0.5rem); }
+}

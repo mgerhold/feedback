@@ -1,0 +1,18 @@
+{% extends "admin/layout.html" %}
+{% from "components/ui.html" import page_header, select_field, button, link_button, card %}
+{% from "admin/events/fields.html" import event_fields %}
+{% block title %}{{ _("New event") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{% call page_header(_("New event"), _("You can edit the questionnaire until you publish the event.")) %}{% endcall %}
+{% call card() %}
+  <form method="post" action="/admin/events/new" novalidate>
+    {{ csrf_input() }}
+    {{ select_field("template", "template", _("Questionnaire"), template_choices, selected_template, required=true, help=_("The elements of the template are copied. Later changes to the template do not change this event."), error=errors.get("template")) }}
+    {{ event_fields(fields, errors) }}
+    <div class="form-actions">
+      {{ button(_("Create event")) }}
+      {{ link_button(_("Cancel"), "/admin/events", "secondary") }}
+    </div>
+  </form>
+{% endcall %}
+{% endblock %}

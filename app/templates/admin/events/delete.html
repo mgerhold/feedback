@@ -1,0 +1,20 @@
+{% extends "admin/layout.html" %}
+{% from "components/ui.html" import page_header, button, link_button, card, alert, checkbox_field %}
+{% block title %}{{ _("Delete event") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{% call page_header(_("Delete event")) %}{% endcall %}
+{% call card() %}
+  <blockquote class="quoted-text">{{ event.title }}</blockquote>
+  {% call alert("warning", _("This cannot be undone.")) %}
+    <p>{{ ngettext("The event and its %(count)d response will be deleted permanently. The public link stops working.", "The event and all %(count)d responses will be deleted permanently. The public link stops working.", responses, count=responses) }}</p>
+  {% endcall %}
+  <form method="post" action="/admin/events/{{ event.id }}/delete" novalidate>
+    {{ csrf_input() }}
+    {{ checkbox_field("confirm", "confirm", _("Yes, delete this event and all its feedback permanently."), value="yes", error=error) }}
+    <div class="form-actions">
+      {{ button(_("Delete permanently"), "danger") }}
+      {{ link_button(_("Cancel"), "/admin/events/" ~ event.id, "secondary") }}
+    </div>
+  </form>
+{% endcall %}
+{% endblock %}

@@ -182,3 +182,41 @@ class ElementNotFound(QuestionnaireBuilderError):
 @final
 class InvalidReorder(QuestionnaireBuilderError):
     """A new element order does not list every element exactly once."""
+
+
+@final
+class ElementsLocked(QuestionnaireBuilderError):
+    """The element list cannot be changed any more, for example because the event was published."""
+
+
+class EventError(DomainError):
+    """A request for a training event cannot be carried out."""
+
+
+@final
+class EventNotFound(EventError):
+    """There is no training event with the id."""
+
+
+@final
+class InvalidEventTransition(EventError):
+    """The event is not in a status that allows the requested change, for example closing a draft."""
+
+    def __init__(self, current_status: str, action: str) -> None:
+        super().__init__(f"cannot {action} an event in status {current_status}")
+        self.current_status: Final = current_status
+        self.action: Final = action
+
+
+@final
+class QuestionnaireNotPublishable(EventError):
+    """The draft questionnaire is invalid or has no question. The message is meant for the user."""
+
+
+@final
+class InvalidEventDetails(EventError):
+    """Event metadata failed validation. `errors` maps field names to messages meant for the user."""
+
+    def __init__(self, errors: dict[str, str]) -> None:
+        super().__init__("the event details are not valid")
+        self.errors: Final = errors

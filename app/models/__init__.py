@@ -8,6 +8,7 @@ from app.models.base import JsonValue
 from app.models.base import UtcDateTime
 from app.models.events import EventStatus
 from app.models.events import TrainingEvent
+from app.models.published_questions import PublishedQuestion
 from app.models.submissions import FeedbackSubmission
 from app.models.templates import QuestionnaireTemplate
 from app.models.templates import QuestionTemplate
@@ -21,6 +22,7 @@ __all__ = [
     "FeedbackSubmission",
     "JsonObject",
     "JsonValue",
+    "PublishedQuestion",
     "QuestionTemplate",
     "QuestionType",
     "QuestionnaireTemplate",

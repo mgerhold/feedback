@@ -1,0 +1,36 @@
+{% extends "admin/layout.html" %}
+{% from "components/ui.html" import page_header, data_table, text_field, select_field, button, link_button, empty_state, status_badge %}
+{% block title %}{{ _("Training events") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{% call page_header(_("Training events"), _("Each event collects feedback with its own questionnaire and public link.")) %}
+  {{ link_button(_("New event"), "/admin/events/new") }}
+{% endcall %}
+<form method="get" action="/admin/events" class="filter-form" role="search">
+  {{ text_field("q", "q", _("Search"), search, help=_("Title or customer")) }}
+  {{ select_field("status", "status", _("Status"), status_choices, selected_status, placeholder=_("All statuses")) }}
+  <div class="filter-actions">{{ button(_("Filter"), "secondary") }}</div>
+</form>
+{% if rows %}
+  {% call data_table([_("Title"), _("Date"), _("Status"), _("Responses"), _("Expected"), _("Response rate")], _("Training events")) %}
+    {% for row in rows %}
+      {% set event = row.event %}
+      <tr>
+        <td><a href="/admin/events/{{ event.id }}">{{ event.title }}</a>
+          {%- if event.customer_name %}<br><span class="text-muted">{{ event.customer_name }}</span>{% endif %}</td>
+        <td>
+          {%- if event.starts_on %}{{ event.starts_on | date }}{% if event.ends_on and event.ends_on != event.starts_on %} – {{ event.ends_on | date }}{% endif %}
+          {%- else %}<span class="text-muted">–</span>{% endif -%}
+        </td>
+        <td>{{ status_badge(event.status.value) }}</td>
+        <td class="numeric">{{ row.responses | number }}</td>
+        <td class="numeric">{% if event.expected_participants %}{{ event.expected_participants | number }}{% else %}<span class="text-muted">–</span>{% endif %}</td>
+        <td class="numeric">{% if row.response_rate is not none %}{{ row.response_rate | percent }}{% else %}<span class="text-muted">–</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+  {% endcall %}
+{% elif filtered %}
+  {{ empty_state(_("No matching events"), _("Try another search or another status.")) }}
+{% else %}
+  {% call empty_state(_("No training events yet"), _("Create your first event.")) %}{{ link_button(_("New event"), "/admin/events/new") }}{% endcall %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "admin/layout.html" %}
+{% from "components/ui.html" import page_header, button, link_button, card, alert %}
+{% block title %}{{ _("Publish event") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{% call page_header(_("Publish event"), event.title) %}{% endcall %}
+{% call card() %}
+  {% call alert("warning", _("The questionnaire cannot be changed after publishing.")) %}
+    <p>{{ _("Publishing freezes the questionnaire and opens the public feedback form. You can still edit the event details, close the event, and reopen it.") }}</p>
+  {% endcall %}
+  <form method="post" action="/admin/events/{{ event.id }}/publish" class="form-actions">
+    {{ csrf_input() }}
+    {{ button(_("Publish now")) }}
+    {{ link_button(_("Preview the questionnaire"), "/admin/events/" ~ event.id ~ "/questionnaire/preview", "secondary") }}
+    {{ link_button(_("Cancel"), "/admin/events/" ~ event.id, "ghost") }}
+  </form>
+{% endcall %}
+{% endblock %}

@@ -63,7 +63,11 @@ is generated and must not be edited or committed.
   public pages), `client_ip.py` (`client_address()`: the client address behind
   `TRUSTED_PROXY_COUNT` proxies), `flash.py` (one-time messages),
   `question_library.py` (question templates: list, create, new version,
-  delete), `question_forms.py` (question form data and its validation).
+  delete), `question_forms.py` (question form data and its validation),
+  `events.py` (training events: create, edit, duplicate, delete, list, and
+  the lifecycle publish/close/reopen; `EventDraftElements` is the builder
+  container for drafts and raises `ElementsLocked` once an event is no draft,
+  which the builder routes answer with 409).
 - `app/security.py` — ASGI middleware: security headers (CSP, HSTS for an
   https base URL, `X-Robots-Tag`, `Cache-Control: no-store` below `/admin`
   and `/e/`), the request body limit (413), and the rate limit for everything
@@ -109,7 +113,12 @@ is generated and must not be edited or committed.
   Submissions store `answers` as JSON keyed by the snapshot’s element ids,
   and are validated and evaluated only against the snapshot. Database
   triggers make `published_questionnaire` and `public_token` immutable once
-  set (they live in the initial migration).
+  set (they live in the initial migration). Publishing also writes one
+  `published_questions` row per question (element id, question key and
+  version, library template id, type, position); a trigger makes those rows
+  immutable except that deleting the library question clears
+  `question_template_id`. Metadata stays editable in every status; the slug
+  follows the title only while the event is a draft.
 - **Migrations** run in one `BEGIN IMMEDIATE` transaction with foreign keys
   switched off (otherwise a batch-mode table rebuild would cascade-delete
   rows), and `PRAGMA foreign_key_check` must pass before the commit. A

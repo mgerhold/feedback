@@ -63,14 +63,14 @@ def test_error_pages_use_the_layout(client: TestClient) -> None:
 
 
 def test_admin_layout(app: FastAPI) -> None:
-    @app.get("/admin/events")
+    @app.get("/admin/events/layout-test")
     def admin_page(request: Request) -> HTMLResponse:
         return render(request, "admin/layout.html")
 
     with TestClient(app) as client:
-        response: Final = client.get("/admin/events?page=2", headers={"Accept-Language": "de"})
+        response: Final = client.get("/admin/events/layout-test?page=2", headers={"Accept-Language": "de"})
     assert '<html lang="de">' in response.text
     assert 'class="layout-admin"' in response.text
-    assert 'href="/language/en?next=/admin/events%3Fpage%3D2"' in response.text
+    assert 'href="/language/en?next=/admin/events/layout-test%3Fpage%3D2"' in response.text
     assert '<a href="/admin/events" aria-current="page">' in response.text
     assert '<a href="/admin" aria-current' not in response.text

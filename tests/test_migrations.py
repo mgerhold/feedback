@@ -148,3 +148,11 @@ def test_migration_leaving_broken_foreign_keys_is_rolled_back(tmp_path: Path) ->
     assert _count(path, "feedback_submissions") == 0
     with closing(sqlite3.connect(path)) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone() != ("test_extra",)
+
+
+def test_published_questions_trigger_exists(database_path: Path) -> None:
+    with closing(sqlite3.connect(database_path)) as connection:
+        names: Final = {
+            str(row[0]) for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'")
+        }
+    assert "trg_published_questions_immutable" in names

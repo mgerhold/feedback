@@ -1,0 +1,20 @@
+{% extends "admin/layout.html" %}
+{% from "components/ui.html" import page_header, button, link_button, card, alert %}
+{% from "admin/events/fields.html" import event_fields %}
+{% block title %}{{ _("Edit event") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{% call page_header(_("Edit event"), event.title) %}{% endcall %}
+{% call card() %}
+  {% if event.status.value != "draft" %}
+    {% call alert("info") %}{{ _("Changing these details does not change the published questionnaire, the public link, or the collected feedback.") }}{% endcall %}
+  {% endif %}
+  <form method="post" action="/admin/events/{{ event.id }}/edit" novalidate>
+    {{ csrf_input() }}
+    {{ event_fields(fields, errors) }}
+    <div class="form-actions">
+      {{ button(_("Save")) }}
+      {{ link_button(_("Cancel"), "/admin/events/" ~ event.id, "secondary") }}
+    </div>
+  </form>
+{% endcall %}
+{% endblock %}
