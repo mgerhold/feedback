@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Training Feedback\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 18:49+0100\n"
+"POT-Creation-Date: 2026-11-28 20:59+0100\n"
 "PO-Revision-Date: 2026-11-28 16:06+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -518,20 +518,32 @@ msgstr "Benutzername"
 msgid "Password"
 msgstr "Passwort"
 
-msgid "Scale value"
-msgstr "Skalenwert"
+msgid "Option"
+msgstr "Option"
+
+msgid "Item"
+msgstr "Punkt"
+
+msgid "Scale label"
+msgstr "Skalenbeschriftung"
+
+#, python-format
+msgid "%(kind)s: scale value"
+msgstr "%(kind)s: Skalenwert"
 
 msgid "Value"
 msgstr "Wert"
 
-msgid "Text (English)"
-msgstr "Text (Englisch)"
+#, python-format
+msgid "%(kind)s: text (English)"
+msgstr "%(kind)s: Text (Englisch)"
 
 msgid "English"
 msgstr "Englisch"
 
-msgid "Text (German)"
-msgstr "Text (Deutsch)"
+#, python-format
+msgid "%(kind)s: text (German)"
+msgstr "%(kind)s: Text (Deutsch)"
 
 msgid "German"
 msgstr "Deutsch"
@@ -750,6 +762,12 @@ msgstr "Alle Typen"
 msgid "Filter"
 msgstr "Filtern"
 
+msgid "Already in this questionnaire"
+msgstr "Bereits im Fragebogen enthalten"
+
+msgid "Add again"
+msgstr "Erneut hinzufügen"
+
 msgid "Add"
 msgstr "Hinzufügen"
 
@@ -817,12 +835,12 @@ msgstr "Nach unten"
 msgid "Edit"
 msgstr "Bearbeiten"
 
-msgid "Delete"
-msgstr "Löschen"
-
 #, python-format
 msgid "Delete: %(text)s"
 msgstr "Löschen: %(text)s"
+
+msgid "Delete"
+msgstr "Löschen"
 
 msgid "No elements yet"
 msgstr "Noch keine Elemente"
@@ -833,6 +851,15 @@ msgid ""
 msgstr ""
 "Fügen Sie Fragen aus der Fragenbibliothek, neue Fragen, Abschnitte oder "
 "Informationsblöcke hinzu."
+
+msgid "Delete element"
+msgstr "Element löschen"
+
+msgid "Do you want to remove this element from the questionnaire?"
+msgstr "Möchten Sie dieses Element aus dem Fragebogen entfernen?"
+
+msgid "Cancel"
+msgstr "Abbrechen"
 
 msgid "Edit element"
 msgstr "Element bearbeiten"
@@ -849,11 +876,25 @@ msgstr "Überschrift (Englisch, optional)"
 msgid "Heading (German, optional)"
 msgstr "Überschrift (Deutsch, optional)"
 
+msgid "Text (English)"
+msgstr "Text (Englisch)"
+
+msgid "Text (German)"
+msgstr "Text (Deutsch)"
+
 msgid "Save"
 msgstr "Speichern"
 
-msgid "Cancel"
-msgstr "Abbrechen"
+msgid "Questionnaire is frozen"
+msgstr "Fragebogen ist eingefroren"
+
+msgid ""
+"The questionnaire was frozen when the event was published, so that all "
+"answers refer to the same questions. It cannot be edited any more."
+msgstr "Der Fragebogen wurde beim Veröffentlichen der Schulung eingefroren, damit sich alle Antworten auf dieselben Fragen beziehen. Er kann nicht mehr bearbeitet werden."
+
+msgid "View published questionnaire"
+msgstr "Veröffentlichten Fragebogen ansehen"
 
 msgid ""
 "This is how participants will see the questionnaire. Nothing can be "
@@ -966,7 +1007,7 @@ msgstr[1] ""
 "berücksichtigt."
 
 #, python-format
-msgid "Chose the desired answer (“%(label)s”): %(share)s"
+msgid "Selected the desired answer (“%(label)s”): %(share)s"
 msgstr "Haben die gewünschte Antwort („%(label)s“) gewählt: %(share)s"
 
 #, python-format
@@ -979,9 +1020,6 @@ msgstr ""
 
 msgid "Comparison of the items"
 msgstr "Vergleich der Punkte"
-
-msgid "Item"
-msgstr "Punkt"
 
 #, python-format
 msgid "Mean per item: %(title)s"
@@ -1119,9 +1157,6 @@ msgstr[0] ""
 msgstr[1] ""
 "Der veröffentlichte Fragebogen hat %(count)d Fragen. Er kann nicht mehr "
 "geändert werden."
-
-msgid "View published questionnaire"
-msgstr "Veröffentlichten Fragebogen ansehen"
 
 #, python-format
 msgid "%(count)d response"
@@ -1296,6 +1331,9 @@ msgstr ""
 msgid "Create event"
 msgstr "Schulung anlegen"
 
+msgid "Back to event"
+msgstr "Zurück zur Schulung"
+
 msgid ""
 "Scan the code and tell us what you think. It takes only a few minutes and"
 " is anonymous."
@@ -1414,9 +1452,6 @@ msgstr "Wählen Sie zuerst den Fragetyp aus."
 
 msgid "Question type"
 msgstr "Fragetyp"
-
-msgid "Continue"
-msgstr "Weiter"
 
 msgid "Delete question"
 msgstr "Frage löschen"
@@ -1668,6 +1703,9 @@ msgid "Your feedback for this training was received from this browser. Thank you
 msgstr ""
 "Ihr Feedback zu dieser Schulung wurde von diesem Browser aus empfangen. "
 "Vielen Dank!"
+
+msgid "Submit another response"
+msgstr "Weitere Rückmeldung abgeben"
 
 msgid "Your answers have not been sent yet."
 msgstr "Ihre Antworten wurden noch nicht gesendet."
