@@ -1,5 +1,6 @@
 """Database models. Importing this package registers all tables on `Base.metadata`."""
 
+from app.models.admin_sessions import AdminSession
 from app.models.admin_users import AdminUser
 from app.models.base import Base
 from app.models.base import JsonObject
@@ -13,6 +14,7 @@ from app.models.templates import QuestionTemplate
 from app.models.templates import QuestionType
 
 __all__ = [
+    "AdminSession",
     "AdminUser",
     "Base",
     "EventStatus",

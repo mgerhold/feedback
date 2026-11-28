@@ -1,0 +1,10 @@
+{% extends "admin/layout.html" %}
+{% block title %}{{ _("Administration") }} · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>{{ _("Administration") }}</h1>
+<p>{{ _("Signed in as %(username)s.", username=admin.username) }}</p>
+<form method="post" action="{{ url_for('logout').path }}">
+  {{ csrf_input() }}
+  <button type="submit">{{ _("Sign out") }}</button>
+</form>
+{% endblock %}

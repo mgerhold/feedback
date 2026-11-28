@@ -1,23 +1,35 @@
 """Command-line interface for operating the application, run as `python -m app.cli` or `training-feedback`."""
 
 import argparse
+import getpass
 import sqlite3
 import sys
 from collections.abc import Callable
+from collections.abc import Generator
 from collections.abc import Sequence
 from contextlib import closing
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Final
 from typing import Optional
 
+from sqlalchemy.orm import Session
+
 from app.clock import SystemClock
+from app.config import SUPPORTED_LANGUAGES
+from app.config import Language
 from app.config import get_settings
 from app.database import create_database_engine
 from app.database import create_session_factory
 from app.database import ensure_database_is_migrated
 from app.errors import BackupSourceMissing
 from app.errors import BackupTargetExists
+from app.errors import DatabaseNotMigrated
 from app.errors import DomainError
+from app.errors import PasswordMismatch
+from app.services.authentication import create_admin
+from app.services.authentication import reset_password
+from app.services.authentication import validate_new_password
 from app.services.builtin_content import ensure_builtin_content
 
 type Command = Callable[[argparse.Namespace], int]
@@ -65,6 +77,59 @@ def _run_seed_builtin(arguments: argparse.Namespace) -> int:
     return 0
 
 
+@contextmanager
+def _database_session() -> Generator[Session]:
+    """Open the configured database, which must exist and be migrated."""
+    path: Final = get_settings().database_path
+    if not path.is_file():
+        message: Final = f"database file not found: {path}; run `alembic upgrade head` (or `just migrate`) first"
+        raise DatabaseNotMigrated(message)
+    engine: Final = create_database_engine(path)
+    try:
+        ensure_database_is_migrated(engine, path)
+        with create_session_factory(engine)() as session:
+            yield session
+    finally:
+        engine.dispose()
+
+
+def _read_new_password(from_stdin: bool) -> str:
+    """Read the password from the first line of standard input, or ask for it twice on the terminal."""
+    if from_stdin:
+        return validate_new_password(sys.stdin.readline().removesuffix("\n").removesuffix("\r"))
+    password: Final = validate_new_password(getpass.getpass("New password: "))
+    if getpass.getpass("Repeat the new password: ") != password:
+        raise PasswordMismatch("the passwords do not match")
+    return password
+
+
+def _run_create_admin(arguments: argparse.Namespace) -> int:
+    username: Final[str] = arguments.username
+    language: Final[Language] = arguments.language or get_settings().default_language
+    password: Final = _read_new_password(arguments.password_stdin)
+    with _database_session() as session:
+        user: Final = create_admin(session, SystemClock(), username, password, language)
+    print(f"Created the administrator {user.username!r}")
+    return 0
+
+
+def _run_reset_password(arguments: argparse.Namespace) -> int:
+    username: Final[str] = arguments.username
+    password: Final = _read_new_password(arguments.password_stdin)
+    with _database_session() as session:
+        reset_password(session, SystemClock(), username, password)
+    print(f"Changed the password of {username.strip()!r} and ended all of its sessions")
+    return 0
+
+
+def _add_password_stdin_argument(parser: argparse.ArgumentParser) -> None:
+    _ = parser.add_argument(
+        "--password-stdin",
+        action="store_true",
+        help="read the password from the first line of standard input instead of asking for it, for scripts",
+    )
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser: Final = argparse.ArgumentParser(prog="training-feedback", description=__doc__)
     commands: Final = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
@@ -81,6 +146,24 @@ def _build_parser() -> argparse.ArgumentParser:
 
     seed: Final = commands.add_parser("seed-builtin", help="create missing built-in templates")
     seed.set_defaults(handler=_run_seed_builtin)
+    create: Final = commands.add_parser("create-admin", help="create an administrator account")
+    _ = create.add_argument("username", help="the login name of the new administrator")
+    _ = create.add_argument(
+        "--language",
+        choices=SUPPORTED_LANGUAGES,
+        default=None,
+        help="language of the emails to this administrator (default: DEFAULT_LANGUAGE)",
+    )
+    _add_password_stdin_argument(create)
+    create.set_defaults(handler=_run_create_admin)
+
+    reset: Final = commands.add_parser(
+        "reset-password",
+        help="set a new password for an administrator and end all of its sessions",
+    )
+    _ = reset.add_argument("username", help="the login name of the administrator")
+    _add_password_stdin_argument(reset)
+    reset.set_defaults(handler=_run_reset_password)
 
     return parser
 

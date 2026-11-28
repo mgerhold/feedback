@@ -1,0 +1,6 @@
+{% extends "public/layout.html" %}
+{% block title %}{{ _("Form expired") }} · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>{{ _("Form expired") }}</h1>
+<p>{{ _("The form could not be accepted because it is too old or was not sent from this page. Please go back, reload the page, and try again.") }}</p>
+{% endblock %}

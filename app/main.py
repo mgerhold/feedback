@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from fastapi import Request
 from fastapi import status
 from fastapi.responses import HTMLResponse
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -24,13 +25,21 @@ from app.context import app_context
 from app.database import create_database_engine
 from app.database import create_session_factory
 from app.database import ensure_database_is_migrated
+from app.errors import AuthenticationRequired
+from app.errors import CsrfTokenInvalid
+from app.routers import admin
+from app.routers import authentication
 from app.routers import health
 from app.routers import home
 from app.routers import language
+from app.services.authentication import delete_session_cookie
+from app.services.authentication import login_url
+from app.services.authentication import session_token
 from app.services.builtin_content import ensure_builtin_content
 from app.services.localization import LanguageMiddleware
 from app.services.localization import request_language
 from app.services.localization import use_language
+from app.services.rate_limiting import LoginRateLimiter
 from app.templating import create_templates
 from app.templating import render
 
@@ -82,6 +91,26 @@ async def _internal_error_page(request: Request, exc: Exception) -> HTMLResponse
         return render(request, "errors/500.html", status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+async def _login_required(request: Request, exc: Exception) -> RedirectResponse:
+    """Send a visitor of an admin page without a valid session to the login page.
+
+    After the login, a GET request returns to the page it came from.
+    """
+    settings: Final = app_context(request.app).settings
+    next_path: Final = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+    response: Final = RedirectResponse(
+        login_url(next_path if request.method in {"GET", "HEAD"} else None),
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+    if session_token(request, settings) is not None:
+        delete_session_cookie(response, settings)
+    return response
+
+
+async def _csrf_error_page(request: Request, exc: Exception) -> HTMLResponse:
+    return render(request, "errors/csrf.html", status_code=status.HTTP_403_FORBIDDEN)
+
+
 def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = None) -> FastAPI:
     """Create the application. Tests pass their own settings and clock."""
     settings = settings or get_settings()
@@ -89,19 +118,25 @@ def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = Non
     logging.getLogger("app").setLevel(settings.log_level)
 
     engine: Final = create_database_engine(settings.database_path)
+    clock = clock or SystemClock()
     app: Final = FastAPI(title=settings.app_name, lifespan=_lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.context = AppContext(
         settings=settings,
         engine=engine,
         session_factory=create_session_factory(engine),
         templates=create_templates(settings),
-        clock=clock or SystemClock(),
+        clock=clock,
+        login_rate_limiter=LoginRateLimiter(clock),
     )
     app.add_middleware(LanguageMiddleware, default_language=settings.default_language)
     app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
     app.include_router(health.ROUTER)
     app.include_router(home.ROUTER)
     app.include_router(language.ROUTER)
+    app.include_router(authentication.ROUTER)
+    app.include_router(admin.ROUTER)
+    app.add_exception_handler(AuthenticationRequired, _login_required)
+    app.add_exception_handler(CsrfTokenInvalid, _csrf_error_page)
     app.add_exception_handler(StarletteHTTPException, _http_error_page)
     app.add_exception_handler(Exception, _internal_error_page)
     return app

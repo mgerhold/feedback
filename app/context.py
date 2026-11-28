@@ -16,6 +16,7 @@ from starlette.templating import Jinja2Templates
 
 from app.clock import Clock
 from app.config import Settings
+from app.services.rate_limiting import LoginRateLimiter
 
 
 @final
@@ -28,6 +29,7 @@ class AppContext:
     session_factory: sessionmaker[Session]
     templates: Jinja2Templates
     clock: Clock
+    login_rate_limiter: LoginRateLimiter
 
 
 def app_context(app: Starlette) -> AppContext:
@@ -50,6 +52,10 @@ def get_clock(connection: HTTPConnection) -> Clock:
     return get_app_context(connection).clock
 
 
+def get_login_rate_limiter(connection: HTTPConnection) -> LoginRateLimiter:
+    return get_app_context(connection).login_rate_limiter
+
+
 def get_session(connection: HTTPConnection) -> Generator[Session]:
     """Yield a session for one request. Writes go through `write_transaction()`."""
     with get_app_context(connection).session_factory() as session:
@@ -59,3 +65,4 @@ def get_session(connection: HTTPConnection) -> Generator[Session]:
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 ClockDep = Annotated[Clock, Depends(get_clock)]
 SessionDep = Annotated[Session, Depends(get_session)]
+LoginRateLimiterDep = Annotated[LoginRateLimiter, Depends(get_login_rate_limiter)]

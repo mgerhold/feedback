@@ -1,0 +1,24 @@
+{% extends "public/layout.html" %}
+{% block title %}{{ _("Sign in") }} · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>{{ _("Sign in to the administration") }}</h1>
+{% if error %}
+<p class="form-error" role="alert">{{ error }}</p>
+{% endif %}
+<form method="post" action="{{ url_for('login').path }}">
+  {{ csrf_input() }}
+  <input type="hidden" name="next" value="{{ next_path }}">
+  <p>
+    <label for="username">{{ _("Username") }}</label>
+    <input id="username" name="username" type="text" value="{{ username }}" required
+           maxlength="{{ max_username_length }}" autocomplete="username" autocapitalize="none" spellcheck="false"
+           {% if not username %}autofocus{% endif %}>
+  </p>
+  <p>
+    <label for="password">{{ _("Password") }}</label>
+    <input id="password" name="password" type="password" required maxlength="{{ max_password_length }}"
+           autocomplete="current-password" {% if username %}autofocus{% endif %}>
+  </p>
+  <p><button type="submit">{{ _("Sign in") }}</button></p>
+</form>
+{% endblock %}

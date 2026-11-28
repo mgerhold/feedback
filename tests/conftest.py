@@ -65,8 +65,12 @@ def app(settings: Settings, clock: ManualClock) -> Generator[FastAPI]:
 
 @pytest.fixture
 def client(app: FastAPI) -> Generator[TestClient]:
-    """A client for the app with its lifespan running."""
-    with TestClient(app, base_url="http://testserver") as test_client:
+    """A client for the app with its lifespan running.
+
+    It uses HTTPS like `TEST_BASE_URL`, so that it sends back the `Secure`
+    cookies of the app.
+    """
+    with TestClient(app, base_url="https://testserver") as test_client:
         yield test_client
 
 

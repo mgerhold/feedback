@@ -4,6 +4,7 @@ Pydantic validators wrap any exception into a `ValidationError`, so these
 derive from `ValueError` to keep that behaviour.
 """
 
+from typing import Final
 from typing import final
 
 
@@ -72,3 +73,51 @@ class BackupSourceMissing(BackupError):
 @final
 class BackupTargetExists(BackupError):
     """The backup target file exists already and would be overwritten."""
+
+
+class AuthenticationError(DomainError):
+    """An administrator could not be authenticated or managed."""
+
+
+@final
+class AuthenticationRequired(AuthenticationError):
+    """A request to an administrator page has no valid session."""
+
+
+@final
+class LoginRateLimited(AuthenticationError):
+    """Too many failed login attempts came from one address or for one username."""
+
+    def __init__(self, retry_after_seconds: int) -> None:
+        super().__init__("too many failed login attempts")
+        self.retry_after_seconds: Final = retry_after_seconds
+
+
+@final
+class InvalidUsername(AuthenticationError):
+    """A username is empty, too long, or contains whitespace or control characters."""
+
+
+@final
+class InvalidPassword(AuthenticationError):
+    """A new password does not meet the length requirements."""
+
+
+@final
+class AdminUserExists(AuthenticationError):
+    """An administrator with the username exists already."""
+
+
+@final
+class AdminUserNotFound(AuthenticationError):
+    """No administrator has the username."""
+
+
+@final
+class PasswordMismatch(AuthenticationError):
+    """The password and its confirmation differ."""
+
+
+@final
+class CsrfTokenInvalid(DomainError):
+    """A state-changing request has no valid CSRF token."""

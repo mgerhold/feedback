@@ -1,5 +1,6 @@
 """Helpers shared by the tests."""
 
+import re
 import sqlite3
 from contextlib import closing
 from datetime import UTC
@@ -10,19 +11,29 @@ from typing import Final
 from typing import final
 
 from alembic import command
+from fastapi.testclient import TestClient
+from httpx import Response
+from sqlalchemy.orm import Session
 
+from app.clock import Clock
 from app.config import Settings
 from app.database import alembic_config
 from app.errors import NaiveDatetime
+from app.models import AdminUser
 from app.models import EventStatus
 from app.models import FeedbackSubmission
 from app.models import TrainingEvent
+from app.services.authentication import create_admin
 from app.services.tokens import generate_public_token
 from app.services.tokens import slugify
 
-_TEST_SESSION_SECRET = "test-session-secret-that-is-long-enough-0123456789"
-_TEST_BASE_URL = "https://feedback.example.com"
+TEST_SESSION_SECRET = "test-session-secret-that-is-long-enough-0123456789"
+TEST_BASE_URL = "https://feedback.example.com"
 TEST_START_TIME = datetime(2026, 3, 2, 9, 0, tzinfo=UTC)
+TEST_ADMIN_USERNAME = "admin"
+TEST_ADMIN_PASSWORD = "correct horse battery staple"
+
+_CSRF_INPUT_PATTERN = re.compile(r'name="csrf_token" value="([^"]+)"')
 
 
 @final
@@ -72,8 +83,8 @@ def migrate(database_path: Path) -> None:
 def make_settings(database_path: Path, **overrides: object) -> Settings:
     """Build settings for a test without reading the developer’s `.env` file."""
     values: Final[dict[str, object]] = {
-        "public_base_url": _TEST_BASE_URL,
-        "session_secret": _TEST_SESSION_SECRET,
+        "public_base_url": TEST_BASE_URL,
+        "session_secret": TEST_SESSION_SECRET,
         "database_path": database_path,
         **overrides,
     }
@@ -105,4 +116,36 @@ def new_submission(
         client_submission_id=client_submission_id,
         submitted_at=now,
         answers={},
+    )
+
+
+def new_admin(
+    session: Session,
+    clock: Clock,
+    username: str = TEST_ADMIN_USERNAME,
+    password: str = TEST_ADMIN_PASSWORD,
+) -> AdminUser:
+    """Store an administrator account."""
+    return create_admin(session, clock, username, password, "en")
+
+
+def csrf_token_in(html: str) -> str:
+    """Return the CSRF token of the first form in a page."""
+    match: Final = _CSRF_INPUT_PATTERN.search(html)
+    assert match is not None, "the page has no CSRF token"
+    return match.group(1)
+
+
+def log_in(
+    client: TestClient,
+    username: str = TEST_ADMIN_USERNAME,
+    password: str = TEST_ADMIN_PASSWORD,
+    next_path: str = "",
+) -> Response:
+    """Sign in through the login form, without following the redirect."""
+    token: Final = csrf_token_in(client.get("/admin/login").text)
+    return client.post(
+        "/admin/login",
+        data={"username": username, "password": password, "next": next_path, "csrf_token": token},
+        follow_redirects=False,
     )

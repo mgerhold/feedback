@@ -1,13 +1,23 @@
+import getpass
+import io
 import sqlite3
+import sys
+from collections.abc import Generator
 from contextlib import closing
 from pathlib import Path
 from typing import Final
+from typing import Optional
 
 import pytest
+from sqlalchemy import select
 
 from app.cli import backup_database
 from app.cli import main
 from app.config import get_settings
+from app.database import create_database_engine
+from app.database import create_session_factory
+from app.models import AdminUser
+from app.services.authentication import verify_password
 
 
 def _make_wal_database(path: Path) -> sqlite3.Connection:
@@ -80,3 +90,160 @@ def test_a_command_is_required(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit):
         _ = main([])
     assert "COMMAND" in capsys.readouterr().err
+
+
+@pytest.fixture
+def configured_database(database_path: Path, monkeypatch: pytest.MonkeyPatch) -> Generator[Path]:
+    """Point the CLI at the migrated test database."""
+    monkeypatch.setenv("DATABASE_PATH", str(database_path))
+    monkeypatch.setenv("DEFAULT_LANGUAGE", "de")
+    get_settings.cache_clear()
+    yield database_path
+    get_settings.cache_clear()
+
+
+def _admin(database_path: Path, username: str) -> Optional[AdminUser]:
+    engine: Final = create_database_engine(database_path)
+    try:
+        with create_session_factory(engine)() as session:
+            return session.scalars(select(AdminUser).where(AdminUser.username == username)).one_or_none()
+    finally:
+        engine.dispose()
+
+
+def _answer_prompts(monkeypatch: pytest.MonkeyPatch, *answers: str) -> list[str]:
+    prompts: Final[list[str]] = []
+    remaining: Final = list(answers)
+
+    def fake_getpass(prompt: str = "Password: ") -> str:
+        prompts.append(prompt)
+        return remaining.pop(0)
+
+    monkeypatch.setattr(getpass, "getpass", fake_getpass)
+    return prompts
+
+
+def test_create_admin_asks_for_the_password_twice(
+    configured_database: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    prompts: Final = _answer_prompts(monkeypatch, "a long enough password", "a long enough password")
+    assert main(["create-admin", "anna"]) == 0
+    assert len(prompts) == 2
+    assert "Created the administrator 'anna'" in capsys.readouterr().out
+    user: Final = _admin(configured_database, "anna")
+    assert user is not None
+    assert user.preferred_language == "de"
+    assert verify_password(user.password_hash, "a long enough password")
+
+
+def test_create_admin_rejects_a_mismatched_confirmation(
+    configured_database: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _ = _answer_prompts(monkeypatch, "a long enough password", "a different password")
+    assert main(["create-admin", "anna"]) == 1
+    assert "do not match" in capsys.readouterr().err
+    assert _admin(configured_database, "anna") is None
+
+
+def test_create_admin_reads_the_password_from_stdin(
+    configured_database: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(sys, "stdin", io.StringIO("password from a script\nignored\n"))
+    assert main(["create-admin", "anna", "--language", "en", "--password-stdin"]) == 0
+    user: Final = _admin(configured_database, "anna")
+    assert user is not None
+    assert user.preferred_language == "en"
+    assert verify_password(user.password_hash, "password from a script")
+
+
+def test_create_admin_rejects_a_short_password(
+    configured_database: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(sys, "stdin", io.StringIO("short\n"))
+    assert main(["create-admin", "anna", "--password-stdin"]) == 1
+    assert "the password must have 12 to 1024 characters" in capsys.readouterr().err
+    assert _admin(configured_database, "anna") is None
+
+
+def test_create_admin_refuses_an_existing_username(
+    configured_database: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(sys, "stdin", io.StringIO("a long enough password\n"))
+    assert main(["create-admin", "anna", "--password-stdin"]) == 0
+    monkeypatch.setattr(sys, "stdin", io.StringIO("another long password\n"))
+    assert main(["create-admin", "anna", "--password-stdin"]) == 1
+    assert "exists already" in capsys.readouterr().err
+
+
+def test_reset_password(
+    configured_database: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(sys, "stdin", io.StringIO("a long enough password\n"))
+    assert main(["create-admin", "anna", "--password-stdin"]) == 0
+    _ = _answer_prompts(monkeypatch, "the new password!", "the new password!")
+    assert main(["reset-password", "anna"]) == 0
+    assert "ended all of its sessions" in capsys.readouterr().out
+    user: Final = _admin(configured_database, "anna")
+    assert user is not None
+    assert verify_password(user.password_hash, "the new password!")
+
+
+def test_reset_password_of_an_unknown_admin(
+    configured_database: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(sys, "stdin", io.StringIO("a long enough password\n"))
+    assert main(["reset-password", "nobody", "--password-stdin"]) == 1
+    assert "no administrator named 'nobody'" in capsys.readouterr().err
+
+
+def test_password_is_not_accepted_as_an_argument(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        _ = main(["create-admin", "anna", "--password", "secret"])
+    assert "unrecognized arguments" in capsys.readouterr().err
+
+
+def test_admin_commands_need_an_existing_database(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    missing: Final = tmp_path / "missing.db"
+    monkeypatch.setenv("DATABASE_PATH", str(missing))
+    monkeypatch.setattr(sys, "stdin", io.StringIO("a long enough password\n"))
+    get_settings.cache_clear()
+    try:
+        assert main(["create-admin", "anna", "--password-stdin"]) == 1
+    finally:
+        get_settings.cache_clear()
+    assert "database file not found" in capsys.readouterr().err
+    assert not missing.exists()
+
+
+def test_admin_commands_need_a_migrated_database(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    empty: Final = tmp_path / "empty.db"
+    sqlite3.connect(empty).close()
+    monkeypatch.setenv("DATABASE_PATH", str(empty))
+    monkeypatch.setattr(sys, "stdin", io.StringIO("a long enough password\n"))
+    get_settings.cache_clear()
+    try:
+        assert main(["create-admin", "anna", "--password-stdin"]) == 1
+    finally:
+        get_settings.cache_clear()
+    assert "not migrated" in capsys.readouterr().err

@@ -15,6 +15,8 @@ from starlette.templating import Jinja2Templates
 
 from app.config import Settings
 from app.context import get_app_context
+from app.services.csrf import install_csrf
+from app.services.csrf import set_new_csrf_cookie
 from app.services.localization import current_language
 from app.services.localization import install_i18n
 
@@ -32,6 +34,7 @@ def create_templates(settings: Settings) -> Jinja2Templates:
         lstrip_blocks=True,
     )
     install_i18n(environment, settings.timezone)
+    install_csrf(environment)
 
     def common_context(_request: Request) -> dict[str, object]:
         return {"app_name": settings.app_name, "current_language": current_language}
@@ -45,6 +48,11 @@ def render(
     context: Optional[Mapping[str, object]] = None,
     status_code: int = 200,
 ) -> HTMLResponse:
-    """Render a template of the application into an HTML response. `request` is available in the template."""
+    """Render a template of the application into an HTML response. `request` is available in the template.
+
+    A CSRF cookie that the template created for its forms is sent along.
+    """
     templates: Final = get_app_context(request).templates
-    return templates.TemplateResponse(request, name, dict(context or {}), status_code=status_code)
+    response: Final = templates.TemplateResponse(request, name, dict(context or {}), status_code=status_code)
+    set_new_csrf_cookie(request, response)
+    return response

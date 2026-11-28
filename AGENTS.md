@@ -25,6 +25,12 @@ Run inside the Nix dev shell (`nix develop`, or direnv auto-activates it).
   `just i18n-check` fails if the catalogs are out of date
 - `uv run training-feedback backup <path>` (or `python -m app.cli`) — copy
   the database with SQLite’s backup API
+- `uv run training-feedback create-admin <username> [--language de]` and
+  `uv run training-feedback reset-password <username>` — ask for the password
+  twice on the terminal; with `--password-stdin` they read it from the first
+  line of standard input instead (for scripts). A password is never a
+  command-line argument, and there are no default credentials. Resetting a
+  password ends all sessions of that administrator.
 
 Pre-commit hooks (ruff on Python) run automatically on `git commit`.
 They are defined in `flake.nix` via git-hooks.nix; `.pre-commit-config.yaml`
@@ -49,14 +55,17 @@ is generated and must not be edited or committed.
 - `app/models/` — SQLAlchemy 2 models (typed dataclass models).
 - `app/routers/` — HTTP routes, one module per area, each with a `ROUTER`.
 - `app/services/` — business logic: `tokens.py` (public tokens, slugs, public
-  URLs), `localization.py` (translations, language negotiation, formatting).
+  URLs), `localization.py` (translations, language negotiation, formatting),
+  `authentication.py` (Argon2id hashes, admin accounts, sessions, `AdminDep`),
+  `csrf.py` (CSRF tokens, `verify_csrf`), `rate_limiting.py` (client address
+  behind proxies, login rate limit).
 - `app/templating.py` — Jinja2 environment and `render()`.
 - `app/templates/`, `app/static/`, `app/locales/` — templates, assets,
   gettext catalogs.
 - `app/cli.py` — command-line interface (argparse subcommands).
 - `migrations/` — Alembic; `alembic.ini` is at the repository root.
 - `tests/` — pytest; `conftest.py` has the fixtures, `helpers.py` has
-  `ManualClock`, `make_settings()`, and model factories.
+  `ManualClock`, `make_settings()`, model factories, and login helpers.
 
 ## Architecture decisions
 
@@ -102,6 +111,37 @@ is generated and must not be edited or committed.
   (`format_public_token()`); incoming tokens go through
   `normalize_public_token()`. Build public URLs only with
   `public_event_url()` and `PUBLIC_BASE_URL`, never from the Host header.
+- **Administrator sessions** are server-side: the cookie (`admin_session`,
+  `__Host-admin_session` when `PUBLIC_BASE_URL` is https; HttpOnly,
+  SameSite=Lax, `Max-Age` from `SESSION_LIFETIME_HOURS`) holds a random token,
+  and the `admin_sessions` table stores only its SHA-256 hash with a fixed
+  expiry. Every login issues a new token and deletes the previous session
+  (no session fixation); logout deletes the row; a password reset deletes all
+  sessions of the account. Admin routes get the user from `AdminDep`
+  (`require_admin`); without a valid session, `AuthenticationRequired` makes
+  `create_app()` redirect to `/admin/login`, with `next` set to the requested
+  path for GET requests. `next` is only followed through `safe_next_path()`,
+  which accepts paths below `/admin` only. New admin routers use
+  `APIRouter(dependencies=[Depends(require_admin), Depends(verify_csrf)])`
+  like `app/routers/admin.py`, in that order, so an expired session leads to
+  the login page rather than a CSRF error. Pages for a signed-in administrator
+  set `Cache-Control: no-store`. `OptionalAdminDep` gives the administrator or
+  `None` on pages that do not require a login.
+- **CSRF protection** covers every state-changing request, admin and public.
+  Every form contains `{{ csrf_input() }}` (or uses `{{ csrf_token() }}`, for
+  example for the `X-CSRF-Token` header of a `fetch()` call), and its route or
+  router has `dependencies=[Depends(verify_csrf)]`, which checks all methods
+  except GET, HEAD, OPTIONS, and TRACE. The token is an HMAC of a random
+  per-browser cookie (`csrf` / `__Host-csrf`) and of the admin session cookie,
+  so it works for anonymous visitors and still binds to the session after a
+  login. `render()` sends the CSRF cookie when a template created it, so pages
+  must be rendered with `render()`. A rejected request gets the 403 page
+  `errors/csrf.html`. GET routes must never change state.
+- **Login rate limiting** is in memory (`LoginRateLimiter` in `AppContext`,
+  using the app clock): at most 5 failures per username and 20 per client
+  address within 15 minutes, then 429 with `Retry-After`. The client address
+  comes from `client_address()`, which honours `TRUSTED_PROXY_COUNT`; use it
+  for other rate limits too, and never log or store the address.
 - **Translations.** Python code uses `gettext()`/`_()`, `ngettext()`,
   `pgettext()` from `app.services.localization`; templates use `_()` and
   `{% trans %}`. The language comes from a context variable that
@@ -125,7 +165,10 @@ is generated and must not be edited or committed.
 - **Tests** get a fresh copy of a once-migrated database per test (never
   `create_all()`), the app from `create_app(settings, clock)` with a
   `ManualClock`, and a `TestClient` with the lifespan running. Settings in
-  tests never read `.env` (`make_settings()`).
+  tests never read `.env` (`make_settings()`). The `client` fixture uses
+  `https://testserver`, like `TEST_BASE_URL`, so `Secure` cookies are sent
+  back. `tests/helpers.py` has `new_admin()`, `log_in(client)`, and
+  `csrf_token_in(html)` for tests of admin pages and forms.
 - `typings/httpx2/` is a type stub that maps Starlette’s `httpx2` import to
   `httpx`, which Starlette uses at runtime when `httpx2` is not installed.
 
