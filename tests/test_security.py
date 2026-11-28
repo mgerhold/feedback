@@ -145,6 +145,7 @@ def test_chunked_body_over_limit_is_rejected(limited_app: FastAPI) -> None:
         response: Final = client.post("/echo-length", content=chunks())
     assert response.status_code == 413
     assert "content-length" not in response.request.headers
+    assert response.headers["connection"] == "close"
     assert 'class="layout-public"' in response.text
 
 

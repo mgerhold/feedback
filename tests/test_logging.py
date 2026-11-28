@@ -1,4 +1,5 @@
 import logging
+import sys
 from typing import Final
 
 import pytest
@@ -75,3 +76,18 @@ def test_configure_logging_sets_level_and_filters(caplog: pytest.LogCaptureFixtu
     assert "198.51.100.1" not in caplog.text
     assert _TOKEN not in caplog.text
     configure_logging("INFO")
+
+
+def test_exception_text_has_tokens_and_addresses_redacted() -> None:
+    message: Final = f"upstream failed for 203.0.113.7 GET /e/event/{_TOKEN} from 2001:db8::1"
+    try:
+        raise RuntimeError(message)  # noqa: TRY301
+    except RuntimeError:
+        record: Final = logging.LogRecord("app.example", logging.ERROR, __file__, 1, "failed", None, sys.exc_info())
+    assert PrivacyLogFilter().filter(record)
+    text: Final = logging.Formatter().format(record)
+    assert "RuntimeError" in text
+    assert "203.0.113.7" not in text
+    assert "2001:db8" not in text
+    assert _TOKEN not in text
+    assert "/e/[redacted]" in text

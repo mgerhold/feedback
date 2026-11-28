@@ -135,5 +135,9 @@ Then run `docker compose up --detach --wait app`. Set
   `/e/<slug>/<token>` paths,
 - rate limit `/admin/login` strictly and `/e/` generously.
 
+Residual case: Nginx logs upstream errors (for example when the app is down)
+at level `error`, and these messages can still contain the client address and
+the request line, including a public token. Keep Nginx logs short-lived.
+
 The app has its own login rate limit and body size limit, so these are
 defense in depth.

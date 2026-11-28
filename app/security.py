@@ -94,7 +94,7 @@ class RequestBodyTooLarge(HTTPException):
     """The request body is larger than the configured limit."""
 
     def __init__(self) -> None:
-        super().__init__(status_code=413)
+        super().__init__(status_code=413, headers={"Connection": "close"})
 
 
 @final
