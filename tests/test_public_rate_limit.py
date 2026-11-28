@@ -18,7 +18,7 @@ from app.services.public_rate_limit import retry_after_seconds
 from tests.helpers import ManualClock
 from tests.helpers import make_settings
 
-_TOKEN_PATH: Final = "/e/rust-embedded-linux/7km4-9w3d-x8nf-2j6r-p5tc"
+_TOKEN_PATH = "/e/rust-embedded-linux/7km4-9w3d-x8nf-2j6r-p5tc"
 
 
 @pytest.fixture

@@ -24,13 +24,13 @@ from app.context import get_app_context
 from app.errors import CsrfTokenInvalid
 from app.services.authentication import session_cookie_name
 
-CSRF_FIELD: Final = "csrf_token"
-CSRF_HEADER: Final = "x-csrf-token"
+CSRF_FIELD = "csrf_token"
+CSRF_HEADER = "x-csrf-token"
 
-_SAFE_METHODS: Final = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
-_COOKIE_PATTERN: Final = re.compile(r"^[A-Za-z0-9_-]{43}$")
-_STATE_COOKIE: Final = "csrf_cookie"
-_STATE_COOKIE_IS_NEW: Final = "csrf_cookie_is_new"
+_SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
+_COOKIE_PATTERN = re.compile(r"^[A-Za-z0-9_-]{43}$")
+_STATE_COOKIE = "csrf_cookie"
+_STATE_COOKIE_IS_NEW = "csrf_cookie_is_new"
 
 
 def csrf_cookie_name(settings: Settings) -> str:

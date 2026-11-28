@@ -34,7 +34,7 @@ class _Operations(Protocol):
     def execute(self, sqltext: str) -> object: ...
 
 
-TRAINING_EVENTS_PUBLISHED_QUESTIONNAIRE_IMMUTABLE: Final = """
+TRAINING_EVENTS_PUBLISHED_QUESTIONNAIRE_IMMUTABLE = """
     CREATE TRIGGER trg_training_events_published_questionnaire_immutable
     BEFORE UPDATE OF published_questionnaire ON training_events
     WHEN OLD.published_questionnaire IS NOT NULL
@@ -44,7 +44,7 @@ TRAINING_EVENTS_PUBLISHED_QUESTIONNAIRE_IMMUTABLE: Final = """
     END
     """
 
-TRAINING_EVENTS_PUBLIC_TOKEN_IMMUTABLE: Final = """
+TRAINING_EVENTS_PUBLIC_TOKEN_IMMUTABLE = """
     CREATE TRIGGER trg_training_events_public_token_immutable
     BEFORE UPDATE OF public_token ON training_events
     WHEN NEW.public_token IS NOT OLD.public_token
@@ -53,7 +53,7 @@ TRAINING_EVENTS_PUBLIC_TOKEN_IMMUTABLE: Final = """
     END
     """  # noqa: S105 (trigger SQL, not a password)
 
-PUBLISHED_QUESTIONS_IMMUTABLE: Final = """
+PUBLISHED_QUESTIONS_IMMUTABLE = """
     CREATE TRIGGER trg_published_questions_immutable
     BEFORE UPDATE ON published_questions
     WHEN NEW.id IS NOT OLD.id
@@ -69,7 +69,7 @@ PUBLISHED_QUESTIONS_IMMUTABLE: Final = """
     END
     """
 
-PUBLISHED_QUESTIONS_NOT_DELETABLE: Final = """
+PUBLISHED_QUESTIONS_NOT_DELETABLE = """
     CREATE TRIGGER trg_published_questions_not_deletable
     BEFORE DELETE ON published_questions
     WHEN EXISTS (SELECT 1 FROM training_events WHERE id = OLD.event_id)
@@ -78,7 +78,7 @@ PUBLISHED_QUESTIONS_NOT_DELETABLE: Final = """
     END
     """
 
-PUBLISHED_QUESTIONS_MATCH_SNAPSHOT: Final = """
+PUBLISHED_QUESTIONS_MATCH_SNAPSHOT = """
     CREATE TRIGGER trg_published_questions_match_snapshot
     BEFORE INSERT ON published_questions
     WHEN NOT EXISTS (
@@ -94,7 +94,7 @@ PUBLISHED_QUESTIONS_MATCH_SNAPSHOT: Final = """
     END
     """
 
-FEEDBACK_SUBMISSIONS_EVENT_PUBLISHED: Final = """
+FEEDBACK_SUBMISSIONS_EVENT_PUBLISHED = """
     CREATE TRIGGER trg_feedback_submissions_event_published
     BEFORE INSERT ON feedback_submissions
     WHEN (SELECT status FROM training_events WHERE id = NEW.event_id) <> 'published'
@@ -104,23 +104,23 @@ FEEDBACK_SUBMISSIONS_EVENT_PUBLISHED: Final = """
     """
 
 # The triggers on `training_events` itself.
-TRAINING_EVENTS_TRIGGERS: Final = (
+TRAINING_EVENTS_TRIGGERS = (
     TRAINING_EVENTS_PUBLISHED_QUESTIONNAIRE_IMMUTABLE,
     TRAINING_EVENTS_PUBLIC_TOKEN_IMMUTABLE,
 )
 # The triggers on `published_questions` itself.
-PUBLISHED_QUESTIONS_TRIGGERS: Final = (
+PUBLISHED_QUESTIONS_TRIGGERS = (
     PUBLISHED_QUESTIONS_IMMUTABLE,
     PUBLISHED_QUESTIONS_NOT_DELETABLE,
     PUBLISHED_QUESTIONS_MATCH_SNAPSHOT,
 )
 # The triggers of other tables whose body refers to `training_events`.
-TRIGGERS_REFERRING_TO_TRAINING_EVENTS: Final = (
+TRIGGERS_REFERRING_TO_TRAINING_EVENTS = (
     PUBLISHED_QUESTIONS_NOT_DELETABLE,
     PUBLISHED_QUESTIONS_MATCH_SNAPSHOT,
     FEEDBACK_SUBMISSIONS_EVENT_PUBLISHED,
 )
-ALL_TRIGGERS: Final = (
+ALL_TRIGGERS = (
     *TRAINING_EVENTS_TRIGGERS,
     PUBLISHED_QUESTIONS_IMMUTABLE,
     *TRIGGERS_REFERRING_TO_TRAINING_EVENTS,

@@ -70,14 +70,14 @@ from app.templating import render
 
 # The login check comes first, so that an expired session leads to the login
 # page instead of a CSRF error.
-ROUTER: Final = APIRouter(
+ROUTER = APIRouter(
     prefix="/admin/events",
     dependencies=[Depends(require_admin), Depends(verify_csrf)],
     include_in_schema=False,
 )
 
-EVENTS_PATH: Final = "/admin/events"
-_DETAIL_FIELDS: Final = (
+EVENTS_PATH = "/admin/events"
+_DETAIL_FIELDS = (
     "title",
     "description",
     "starts_on",
@@ -86,8 +86,8 @@ _DETAIL_FIELDS: Final = (
     "expected_participants",
     "internal_notes",
 )
-_BLANK: Final = "blank"
-_NOTIFICATION_FIELDS: Final = ("enabled", "interval_minutes", "recipients")
+_BLANK = "blank"
+_NOTIFICATION_FIELDS = ("enabled", "interval_minutes", "recipients")
 
 
 async def _form_data(request: Request) -> FormData:

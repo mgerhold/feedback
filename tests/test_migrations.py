@@ -50,7 +50,7 @@ _RENAME_AND_BACK = """
     op.rename_table("training_events", "renamed_events")
     op.rename_table("renamed_events", "training_events")
 """
-_SNAPSHOT: Final[JsonObject] = {"elements": [{"id": "q1", "type": "free_text"}]}
+_SNAPSHOT: JsonObject = {"elements": [{"id": "q1", "type": "free_text"}]}
 _ORPHAN_SUBMISSION = """
     op.execute(
         "INSERT INTO feedback_submissions (event_id, client_submission_id, submitted_at, answers) "

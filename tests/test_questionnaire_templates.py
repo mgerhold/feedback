@@ -420,7 +420,7 @@ def test_builder_page_lists_elements_with_controls(admin_client: TestClient, ses
 # ---------- Preview ----------
 
 
-_ALL_TYPES: Final = [
+_ALL_TYPES = [
     {"type": "section", "id": "s1", "heading": {"en": "Part one"}, "description": {"en": "About part one"}},
     {"type": "information", "id": "i1", "text": {"en": "Please answer honestly"}},
     {

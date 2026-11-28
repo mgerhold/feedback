@@ -6,13 +6,13 @@ from typing import Final
 import segno
 
 # Quality Q (about 25 % recoverable) tolerates dirty or badly lit projections.
-_ERROR_LEVEL: Final = "q"
+_ERROR_LEVEL = "q"
 # The specification requires a quiet zone of at least four modules.
-QUIET_ZONE_MODULES: Final = 4
-_SVG_SCALE: Final = 10
-_PNG_SCALE: Final = 16
-_DARK: Final = "#000000"
-_LIGHT: Final = "#ffffff"
+QUIET_ZONE_MODULES = 4
+_SVG_SCALE = 10
+_PNG_SCALE = 16
+_DARK = "#000000"
+_LIGHT = "#ffffff"
 
 
 def make_qr(url: str) -> segno.QRCode:

@@ -21,7 +21,7 @@ from app.services.exports import export_csv
 from app.services.exports import export_filename
 from app.services.exports import export_json
 
-ROUTER: Final = APIRouter(
+ROUTER = APIRouter(
     prefix="/admin/events",
     dependencies=[Depends(require_admin)],
     include_in_schema=False,

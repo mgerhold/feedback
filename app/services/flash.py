@@ -26,7 +26,7 @@ type Flash = tuple[str, str]
 
 _MAX_MESSAGES = 5
 _MAX_AGE_SECONDS = 300
-_KINDS: Final = frozenset({"info", "success", "warning", "error"})
+_KINDS = frozenset({"info", "success", "warning", "error"})
 
 
 def flash_cookie_name(settings: Settings) -> str:

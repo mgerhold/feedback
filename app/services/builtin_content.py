@@ -86,7 +86,7 @@ def _free_text(text: dict[str, str], description: Optional[dict[str, str]] = Non
 _POOR = _t("Poor", "Schlecht")
 _EXCELLENT = _t("Excellent", "Ausgezeichnet")
 
-_QUESTIONS: Final[dict[str, _Question]] = {
+_QUESTIONS: dict[str, _Question] = {
     "overall_satisfaction": _rating(
         _t("Overall, how satisfied are you with the training?", "Wie zufrieden sind Sie insgesamt mit der Schulung?"),
         _t("Very dissatisfied", "Sehr unzufrieden"),
@@ -231,7 +231,7 @@ _QUESTIONS: Final[dict[str, _Question]] = {
     ),
 }
 
-_STRUCTURE: Final[list[tuple[dict[str, str], list[str]]]] = [
+_STRUCTURE: list[tuple[dict[str, str], list[str]]] = [
     (_t("Overall impression", "Gesamteindruck"), ["overall_satisfaction", "recommendation"]),
     (
         _t("Trainer", "Trainerin bzw. Trainer"),

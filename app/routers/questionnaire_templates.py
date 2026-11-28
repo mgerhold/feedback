@@ -43,13 +43,13 @@ from app.templating import render
 
 # The login check comes first, so that an expired session leads to the login
 # page instead of a CSRF error.
-ROUTER: Final = APIRouter(
+ROUTER = APIRouter(
     prefix="/admin/templates",
     dependencies=[Depends(require_admin), Depends(verify_csrf)],
     include_in_schema=False,
 )
 
-TEMPLATES_PATH: Final = "/admin/templates"
+TEMPLATES_PATH = "/admin/templates"
 
 
 async def _form_data(request: Request) -> FormData:

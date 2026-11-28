@@ -21,9 +21,9 @@ from app.services.localization import gettext as _
 
 type ChartSpec = dict[str, object]
 
-_PERCENT_DECIMALS: Final = 1
-_MEAN_DECIMALS: Final = 2
-_HORIZONTAL_FROM_OPTIONS: Final = 6
+_PERCENT_DECIMALS = 1
+_MEAN_DECIMALS = 2
+_HORIZONTAL_FROM_OPTIONS = 6
 
 
 def percent_text(percentage: Optional[float]) -> str:

@@ -20,9 +20,9 @@ type _KeyKind = Literal["address", "pair", "username", "device"]
 type _Key = tuple[_KeyKind, bytes]
 
 # Keys are hashed to this many bytes, so long usernames or addresses take no extra memory.
-_KEY_DIGEST_SIZE: Final = 16
+_KEY_DIGEST_SIZE = 16
 # An IPv6 client usually gets a whole /64 network, so its addresses count together.
-_IPV6_GROUP_PREFIX: Final = 64
+_IPV6_GROUP_PREFIX = 64
 
 
 def _address_group(address: str) -> str:

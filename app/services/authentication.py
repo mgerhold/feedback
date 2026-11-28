@@ -40,18 +40,18 @@ from app.errors import InvalidUsername
 from app.models import AdminSession
 from app.models import AdminUser
 
-MIN_PASSWORD_LENGTH: Final = 12
+MIN_PASSWORD_LENGTH = 12
 # Longer input is rejected before hashing, so it cannot be used to tie up the server.
-MAX_PASSWORD_LENGTH: Final = 1024
-MAX_USERNAME_LENGTH: Final = 64
+MAX_PASSWORD_LENGTH = 1024
+MAX_USERNAME_LENGTH = 64
 # Normalization can shorten a username, so a login may type a few more characters than are stored.
 _MAX_TYPED_USERNAME_LENGTH = 4 * MAX_USERNAME_LENGTH
 
-ADMIN_HOME_PATH: Final = "/admin"
-LOGIN_PATH: Final = "/admin/login"
+ADMIN_HOME_PATH = "/admin"
+LOGIN_PATH = "/admin/login"
 
 # argon2-cffi uses Argon2id with the parameters recommended by RFC 9106.
-_HASHER: Final = PasswordHasher()
+_HASHER = PasswordHasher()
 
 _DEVICE_COOKIE_LIFETIME = timedelta(days=180)
 _DEVICE_COOKIE_PATTERN = re.compile(r"^([A-Za-z0-9_-]{22})\.([0-9]{1,10})\.([0-9a-f]{64})$")

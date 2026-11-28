@@ -69,14 +69,14 @@ from app.schemas.questionnaire import RatingScaleQuestion
 from app.schemas.questionnaire import questionnaire_to_json
 from app.services.localization import gettext as _
 
-EXPORT_FORMAT: Final = "training-feedback-export"
-EXPORT_FORMAT_VERSION: Final = 1
-NOT_APPLICABLE: Final = "N/A"
-BYTE_ORDER_MARK: Final = "﻿"
+EXPORT_FORMAT = "training-feedback-export"
+EXPORT_FORMAT_VERSION = 1
+NOT_APPLICABLE = "N/A"
+BYTE_ORDER_MARK = "﻿"
 
 # Leading characters that make a spreadsheet treat a cell as a formula,
 # including their full-width forms, which some spreadsheets normalize.
-_FORMULA_PREFIXES: Final = ("=", "+", "-", "@", "\t", "\r", "\n", "＝", "＋", "－", "＠")
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n", "＝", "＋", "－", "＠")
 
 type Cell = str | int
 

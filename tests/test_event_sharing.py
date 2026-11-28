@@ -25,8 +25,8 @@ from tests.helpers import ManualClock
 from tests.helpers import log_in
 from tests.helpers import new_admin
 
-_PNG_MAGIC: Final = b"\x89PNG\r\n\x1a\n"
-_URL: Final = "https://feedback.example.com/e/rust/7km4-9w3d-x8nf-2j6r-p5tc"
+_PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+_URL = "https://feedback.example.com/e/rust/7km4-9w3d-x8nf-2j6r-p5tc"
 
 
 @pytest.fixture(autouse=True)

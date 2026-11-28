@@ -41,9 +41,9 @@ ROBOTS_VALUE = "noindex, nofollow"
 PUBLIC_FORM_PREFIX = "/e/"
 # Pages that must never be stored by a browser or a proxy cache: they hold
 # answers, administrator data, or capability URLs.
-_NO_STORE_PREFIXES: Final = ("/admin", PUBLIC_FORM_PREFIX)
+_NO_STORE_PREFIXES = ("/admin", PUBLIC_FORM_PREFIX)
 
-_BASE_HEADERS: Final = {
+_BASE_HEADERS = {
     "Content-Security-Policy": CONTENT_SECURITY_POLICY,
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",

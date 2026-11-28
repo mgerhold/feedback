@@ -37,7 +37,7 @@ def admin_client(client: TestClient, session: Session, clock: ManualClock) -> Te
     return client
 
 
-FIRST: Final[JsonObject] = {
+FIRST: JsonObject = {
     "rating": {"value": 4, "comment": "Clear <b>structure</b>"},
     "pace": {"option": "right"},
     "single": {"option": "x"},
@@ -46,19 +46,19 @@ FIRST: Final[JsonObject] = {
     "long": {"text": "Line one\nLine <i>two</i>"},
     "matrix": {"items": {"i1": {"value": 2}, "i2": {"not_applicable": True}}},
 }
-SECOND: Final[JsonObject] = {
+SECOND: JsonObject = {
     "rating": {"not_applicable": True},
     "pace": {"option": "slow"},
     "multi": {"not_applicable": True},
     "matrix": {"items": {"i1": {"value": 3}, "i2": {"value": 1}}},
 }
-THIRD: Final[JsonObject] = {
+THIRD: JsonObject = {
     "rating": {"value": 5},
     "pace": {"option": "right"},
     "single": {"not_applicable": True},
     "matrix": {"not_applicable": True},
 }
-ANALYTICS_PAGES: Final = ("analytics", "analytics/print", "submissions")
+ANALYTICS_PAGES = ("analytics", "analytics/print", "submissions")
 
 
 def _add(session: Session, event: TrainingEvent, clock: ManualClock, *answers: JsonObject) -> list[int]:

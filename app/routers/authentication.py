@@ -38,9 +38,9 @@ from app.services.localization import gettext as _
 from app.services.localization import ngettext
 from app.templating import render
 
-ROUTER: Final = APIRouter(dependencies=[Depends(verify_csrf)])
+ROUTER = APIRouter(dependencies=[Depends(verify_csrf)])
 
-_LOGGER: Final = logging.getLogger(__name__)
+_LOGGER = logging.getLogger(__name__)
 
 
 def _login_page(

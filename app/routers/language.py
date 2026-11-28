@@ -13,9 +13,9 @@ from app.context import SettingsDep
 from app.services.localization import LANGUAGE_COOKIE
 from app.services.localization import as_language
 
-ROUTER: Final = APIRouter()
+ROUTER = APIRouter()
 
-_COOKIE_MAX_AGE_SECONDS: Final = 365 * 24 * 60 * 60
+_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60
 
 
 def local_redirect_target(value: str) -> str:

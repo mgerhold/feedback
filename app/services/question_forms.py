@@ -313,7 +313,7 @@ class QuestionForm:
                     self.general_errors.append(message)
 
 
-_FIELD_KEYS: Final = frozenset({
+_FIELD_KEYS = frozenset({
     "text",
     "description",
     "required",

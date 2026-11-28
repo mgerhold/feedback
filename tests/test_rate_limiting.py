@@ -18,7 +18,7 @@ from tests.helpers import ManualClock
 from tests.helpers import log_in
 from tests.helpers import new_admin
 
-_DEVICE_COOKIE: Final = "__Host-login_device"
+_DEVICE_COOKIE = "__Host-login_device"
 
 
 def _connection(peer: str, *forwarded_for: str) -> HTTPConnection:

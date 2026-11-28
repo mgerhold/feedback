@@ -25,7 +25,7 @@ from tests.helpers import log_in
 from tests.helpers import make_settings
 from tests.helpers import new_admin
 
-SESSION_COOKIE: Final = "__Host-admin_session"
+SESSION_COOKIE = "__Host-admin_session"
 
 
 def _set_cookie_header(response: Response, name: str) -> str:

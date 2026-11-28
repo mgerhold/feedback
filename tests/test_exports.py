@@ -33,7 +33,7 @@ def admin_client(client: TestClient, session: Session, clock: ManualClock) -> Te
     return client
 
 
-FULL: Final[JsonObject] = {
+FULL: JsonObject = {
     "rating": {"value": 4, "comment": '=HYPERLINK("http://x")'},
     "pace": {"option": "right"},
     "single": {"not_applicable": True},
@@ -42,7 +42,7 @@ FULL: Final[JsonObject] = {
     "long": {"text": "Zeile 1\nZeile 2 – äöü"},
     "matrix": {"items": {"i1": {"value": 2}, "i2": {"not_applicable": True}}},
 }
-SPARSE: Final[JsonObject] = {
+SPARSE: JsonObject = {
     "rating": {"not_applicable": True},
     "multi": {"not_applicable": True},
     "short": {"text": "@SUM(A1)"},

@@ -8,7 +8,7 @@ from app.logging_setup import PrivacyLogFilter
 from app.logging_setup import configure_logging
 from app.logging_setup import redact_public_paths
 
-_TOKEN: Final = "7km4-9w3d-x8nf-2j6r-p5tc"
+_TOKEN = "7km4-9w3d-x8nf-2j6r-p5tc"
 
 
 def _record(name: str, message: str, *args: object) -> logging.LogRecord:

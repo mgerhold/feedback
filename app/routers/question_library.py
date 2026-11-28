@@ -41,13 +41,13 @@ from app.templating import render
 
 # The login check comes first, so that an expired session leads to the login
 # page instead of a CSRF error.
-ROUTER: Final = APIRouter(
+ROUTER = APIRouter(
     prefix="/admin/questions",
     dependencies=[Depends(require_admin), Depends(verify_csrf)],
     include_in_schema=False,
 )
 
-LIBRARY_PATH: Final = "/admin/questions"
+LIBRARY_PATH = "/admin/questions"
 
 type KeyPath = Annotated[str, Path(pattern=r"^[a-z0-9_]{1,64}$")]
 

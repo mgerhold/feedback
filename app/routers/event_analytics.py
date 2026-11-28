@@ -1,5 +1,6 @@
 """Analytics of an event, its print view, and the individual submissions (administrators only)."""
 
+from typing import Annotated
 from typing import Final
 
 from fastapi import APIRouter
@@ -24,13 +25,13 @@ from app.services.submission_browser import get_submission_detail
 from app.services.submission_browser import list_submissions
 from app.templating import render
 
-ROUTER: Final = APIRouter(
+ROUTER = APIRouter(
     prefix="/admin/events",
     dependencies=[Depends(require_admin)],
     include_in_schema=False,
 )
 
-_HELPERS: Final = {
+_HELPERS = {
     "percent_text": analytics_view.percent_text,
     "mean_text": analytics_view.mean_text,
     "option_label": analytics_view.option_label,
@@ -77,7 +78,7 @@ def submissions_page(
     request: Request,
     session: SessionDep,
     event_id: int,
-    page: int = Query(default=1, ge=1, le=1_000_000),
+    page: Annotated[int, Query(ge=1, le=1_000_000)] = 1,
 ) -> HTMLResponse:
     event, _snapshot = _feedback_event(session, event_id)
     return _page(

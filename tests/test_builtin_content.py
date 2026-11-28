@@ -20,7 +20,7 @@ from app.services.builtin_content import builtin_question_keys
 from app.services.builtin_content import ensure_builtin_content
 from tests.helpers import ManualClock
 
-_QUESTION_COUNT: Final = 18
+_QUESTION_COUNT = 18
 
 
 def _counts(session: Session) -> tuple[int, int]:

@@ -23,9 +23,9 @@ from tests.helpers import log_in
 from tests.helpers import make_settings
 from tests.helpers import new_admin
 
-_PATH: Final = "/admin/settings"
-_PASSWORD: Final = "smtp-secret-pw-4711"
-_USERNAME: Final = "smtp-user-4711"
+_PATH = "/admin/settings"
+_PASSWORD = "smtp-secret-pw-4711"
+_USERNAME = "smtp-user-4711"
 
 
 @final

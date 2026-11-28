@@ -56,7 +56,7 @@ MAX_CUSTOMER_LENGTH = 200
 MAX_DESCRIPTION_LENGTH = 5000
 MAX_NOTES_LENGTH = 10000
 MAX_EXPECTED_PARTICIPANTS = 100000
-_DATE_PATTERN: Final = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 @final

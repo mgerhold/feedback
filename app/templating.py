@@ -65,7 +65,7 @@ def render(
     return response
 
 
-_ERROR_TEMPLATES: Final = {
+_ERROR_TEMPLATES = {
     404: "errors/404.html",
     413: "errors/413.html",
     429: "errors/429.html",

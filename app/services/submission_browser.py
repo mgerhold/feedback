@@ -16,7 +16,7 @@ from app.models import FeedbackSubmission
 from app.schemas.answers import Answer
 from app.schemas.answers import load_answers
 
-PAGE_SIZE: Final = 50
+PAGE_SIZE = 50
 
 
 @final

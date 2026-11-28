@@ -8,13 +8,13 @@ from typing import final
 from app.config import LogLevel
 
 # `/e/{slug}/{token}` and anything after it, up to whitespace or a quote.
-_PUBLIC_PATH_PATTERN: Final = re.compile(r"/e/[^/\s\"'?#]+/[^\s\"']*")
+_PUBLIC_PATH_PATTERN = re.compile(r"/e/[^/\s\"'?#]+/[^\s\"']*")
 # IPv4 addresses, and IPv6 addresses in full or compressed (`::`) form.
-_HEX_GROUP: Final = r"[0-9a-fA-F]{1,4}"
-_IPV4: Final = r"\d{1,3}(?:\.\d{1,3}){3}"
-_IPV6_FULL: Final = rf"(?:{_HEX_GROUP}:){{7}}{_HEX_GROUP}"
-_IPV6_COMPRESSED: Final = rf"(?:{_HEX_GROUP}:){{0,6}}(?:{_HEX_GROUP})?::(?:{_HEX_GROUP}:){{0,6}}(?:{_HEX_GROUP})?"
-_CLIENT_ADDRESS_PATTERN: Final = re.compile(rf"(?<![\w.])(?:{_IPV4}|{_IPV6_FULL}|{_IPV6_COMPRESSED})(?![\w.])")
+_HEX_GROUP = r"[0-9a-fA-F]{1,4}"
+_IPV4 = r"\d{1,3}(?:\.\d{1,3}){3}"
+_IPV6_FULL = rf"(?:{_HEX_GROUP}:){{7}}{_HEX_GROUP}"
+_IPV6_COMPRESSED = rf"(?:{_HEX_GROUP}:){{0,6}}(?:{_HEX_GROUP})?::(?:{_HEX_GROUP}:){{0,6}}(?:{_HEX_GROUP})?"
+_CLIENT_ADDRESS_PATTERN = re.compile(rf"(?<![\w.])(?:{_IPV4}|{_IPV6_FULL}|{_IPV6_COMPRESSED})(?![\w.])")
 REDACTED_PUBLIC_PATH = "/e/[redacted]"
 REDACTED_CLIENT = "-"
 _UVICORN_ACCESS_LOGGER = "uvicorn.access"
@@ -62,8 +62,8 @@ class PrivacyLogFilter(logging.Filter):
         return True
 
 
-_PRIVACY_FILTER: Final = PrivacyLogFilter()
-_FILTERED_LOGGERS: Final = (_UVICORN_ACCESS_LOGGER, "uvicorn.error")
+_PRIVACY_FILTER = PrivacyLogFilter()
+_FILTERED_LOGGERS = (_UVICORN_ACCESS_LOGGER, "uvicorn.error")
 
 
 def configure_logging(level: LogLevel) -> None:

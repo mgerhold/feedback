@@ -17,8 +17,8 @@ from tests.helpers import csrf_token_in
 from tests.helpers import log_in
 from tests.helpers import new_admin
 
-CSRF_COOKIE: Final = "__Host-csrf"
-_LOGIN_CONTEXT: Final = {
+CSRF_COOKIE = "__Host-csrf"
+_LOGIN_CONTEXT = {
     "next_path": "/admin",
     "username": "",
     "error": None,

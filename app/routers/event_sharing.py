@@ -1,5 +1,6 @@
 """Sharing of an event’s public link: QR code images and the presentation view."""
 
+from typing import Annotated
 from typing import Final
 
 from fastapi import APIRouter
@@ -23,7 +24,7 @@ from app.services.tokens import format_public_token
 from app.services.tokens import public_event_url
 from app.templating import render
 
-ROUTER: Final = APIRouter(
+ROUTER = APIRouter(
     prefix="/admin/events",
     dependencies=[Depends(require_admin)],
     include_in_schema=False,
@@ -52,7 +53,7 @@ def qr_svg_image(
     session: SessionDep,
     settings: SettingsDep,
     event_id: int,
-    download: bool = Query(default=False),
+    download: Annotated[bool, Query()] = False,
 ) -> Response:
     event: Final = _shared_event(session, event_id)
     url: Final = public_event_url(settings.public_base_url, event.slug, event.public_token)
@@ -64,7 +65,7 @@ def qr_png_image(
     session: SessionDep,
     settings: SettingsDep,
     event_id: int,
-    download: bool = Query(default=False),
+    download: Annotated[bool, Query()] = False,
 ) -> Response:
     event: Final = _shared_event(session, event_id)
     url: Final = public_event_url(settings.public_base_url, event.slug, event.public_token)

@@ -39,14 +39,14 @@ from app.services.notifications import send_test_email
 from app.services.notifications import update_notification_settings
 from app.templating import render
 
-ROUTER: Final = APIRouter(
+ROUTER = APIRouter(
     prefix="/admin/settings",
     dependencies=[Depends(require_admin), Depends(verify_csrf)],
     include_in_schema=False,
 )
 
-SETTINGS_PATH: Final = "/admin/settings"
-_NOTIFICATION_FIELDS: Final = ("enabled", "interval_minutes", "recipients")
+SETTINGS_PATH = "/admin/settings"
+_NOTIFICATION_FIELDS = ("enabled", "interval_minutes", "recipients")
 
 
 async def _form_data(request: Request) -> FormData:

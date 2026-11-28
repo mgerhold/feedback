@@ -22,8 +22,8 @@ from app.templating import render
 from tests.helpers import ManualClock
 from tests.helpers import make_settings
 
-_TEMPLATES_DIR: Final = Path(__file__).resolve().parent.parent / "app" / "templates"
-_LIMIT: Final = 16 * 1024
+_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "app" / "templates"
+_LIMIT = 16 * 1024
 
 
 def _create_app(settings: Settings, clock: ManualClock) -> FastAPI:

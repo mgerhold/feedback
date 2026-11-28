@@ -73,8 +73,8 @@ from app.templating import render
 type ElementId = Annotated[str, Path(pattern=r"^[a-z0-9][a-z0-9_-]{0,31}$")]
 type BuilderForm = QuestionForm | SectionForm | InformationForm
 
-_SECTION: Final = "section"
-_INFORMATION: Final = "information"
+_SECTION = "section"
+_INFORMATION = "information"
 
 
 @dataclass(frozen=True)

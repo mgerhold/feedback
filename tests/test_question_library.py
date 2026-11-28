@@ -15,7 +15,7 @@ from tests.helpers import csrf_token_in
 from tests.helpers import log_in
 from tests.helpers import new_admin
 
-_BUILTIN_KEY: Final = "overall_satisfaction"
+_BUILTIN_KEY = "overall_satisfaction"
 
 
 @pytest.fixture

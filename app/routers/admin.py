@@ -18,7 +18,7 @@ from app.templating import render
 
 # The login check comes first, so that an expired session leads to the login
 # page instead of a CSRF error.
-ROUTER: Final = APIRouter(dependencies=[Depends(require_admin), Depends(verify_csrf)])
+ROUTER = APIRouter(dependencies=[Depends(require_admin), Depends(verify_csrf)])
 
 
 @ROUTER.get(ADMIN_HOME_PATH, response_class=HTMLResponse, include_in_schema=False)
