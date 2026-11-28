@@ -85,7 +85,7 @@
   {% elif q.type == "bipolar_scale" %}
     {{ counts(r.answered, r.not_applicable, r.missing) }}
     {% if r.answered %}
-    <p class="answer-summary">{{ _("Chose the desired answer (“%(label)s”): %(share)s", label=option_label(q.options, r.desired_option_id), share=percent_text(r.desired_percentage)) }}</p>
+    <p class="answer-summary">{{ _("Selected the desired answer (“%(label)s”): %(share)s", label=option_label(q.options, r.desired_option_id), share=percent_text(r.desired_percentage)) }}</p>
     {% endif %}
     {{ chart(options_chart(q.options, r.distribution, title, r.desired_option_id), interactive) }}
     {{ option_table(q.options, r.distribution, title, r.desired_option_id) }}

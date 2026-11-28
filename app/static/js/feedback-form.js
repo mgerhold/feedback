@@ -12,6 +12,11 @@
    - Without local storage or this script, the id that the server put into the rendered form is used; retries
      of that page are idempotent, too.
 
+   - "Submit another response" (shared devices): clears the stored state of this event, creates a new id, and
+     shows the empty form again.
+   - Validation errors that the server rendered are removed from a question as soon as it is answered; the
+     error summary follows. Without this script they stay until the form is sent again.
+
    This prevents accidental duplicates only. Another browser or device, or cleared storage, can submit again. */
 (function () {
   "use strict";
@@ -84,6 +89,7 @@
   var idInput = form.querySelector("input[data-submission-id]");
 
   var notice = document.querySelector("[data-already-submitted]");
+  var anotherButton = document.querySelector("[data-submit-another]");
 
   function showSubmittedNotice() {
     if (notice) {
@@ -105,10 +111,115 @@
     }
   }
 
+  if (anotherButton) {
+    anotherButton.addEventListener("click", function () {
+      var freshId = randomId() || (idInput ? idInput.value : "");
+      if (storage && key) {
+        try {
+          storage.removeItem(PREFIX + key);
+        } catch (error) {
+          // Ignored: the new entry below replaces it anyway.
+        }
+        if (freshId) {
+          writeEntry(storage, key, freshId, false);
+        }
+      }
+      form.reset();
+      if (idInput && freshId) {
+        idInput.value = freshId;
+      }
+      setButtonsDisabled(false);
+      if (notice) {
+        notice.hidden = true;
+      }
+      form.hidden = false;
+      var first = form.querySelector("input, textarea");
+      if (first) {
+        first.focus();
+      }
+    });
+  }
+
   var summary = document.querySelector("[data-error-summary]");
   if (summary && !form.hidden) {
     summary.focus();
   }
+
+  // Remove the error state of a question once it is answered.
+  function removeToken(element, token) {
+    var tokens = (element.getAttribute("aria-describedby") || "").split(/\s+/).filter(function (entry) {
+      return entry && entry !== token;
+    });
+    if (tokens.length) {
+      element.setAttribute("aria-describedby", tokens.join(" "));
+    } else {
+      element.removeAttribute("aria-describedby");
+    }
+  }
+
+  function clearInvalid(container, target) {
+    container.classList.remove("q-invalid", "field-invalid");
+    var messages = container.querySelectorAll(":scope > .q-error, :scope > .field-error");
+    for (var i = 0; i < messages.length; i += 1) {
+      var messageId = messages[i].id;
+      if (messageId) {
+        removeToken(container, messageId);
+        removeToken(target, messageId);
+      }
+      messages[i].parentNode.removeChild(messages[i]);
+    }
+    var flagged = container.querySelectorAll("[aria-invalid]");
+    for (var j = 0; j < flagged.length; j += 1) {
+      flagged[j].removeAttribute("aria-invalid");
+    }
+    container.removeAttribute("aria-invalid");
+  }
+
+  function isStillInvalid(anchor) {
+    var element = document.getElementById(anchor);
+    if (!element) {
+      return true;
+    }
+    if (anchor.indexOf("comment-") === 0) {
+      return element.hasAttribute("aria-invalid");
+    }
+    return element.classList.contains("q-invalid") || element.querySelector(".q-invalid") !== null;
+  }
+
+  function updateSummary() {
+    var list = document.querySelector(".feedback-error-summary ul");
+    if (!list) {
+      return;
+    }
+    var items = list.querySelectorAll("li");
+    for (var i = 0; i < items.length; i += 1) {
+      var link = items[i].querySelector("a[href^='#']");
+      if (link && !isStillInvalid((link.getAttribute("href") || "").slice(1))) {
+        list.removeChild(items[i]);
+      }
+    }
+    if (!list.querySelector("li")) {
+      var wrapper = list.closest(".feedback-error-summary");
+      if (wrapper) {
+        wrapper.hidden = true;
+      }
+    }
+  }
+
+  function onAnswer(event) {
+    var target = event.target;
+    if (!target || !target.closest) {
+      return;
+    }
+    var container = target.closest(".q-invalid, .field-invalid");
+    if (container && form.contains(container)) {
+      clearInvalid(container, target);
+      updateSummary();
+    }
+  }
+
+  form.addEventListener("change", onAnswer);
+  form.addEventListener("input", onAnswer);
 
   var buttons = form.querySelectorAll("[data-submit-button]");
   var submitting = false;

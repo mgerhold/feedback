@@ -441,7 +441,11 @@ go back, see “Rolling back” in
   accidental duplicates: reloads, double clicks, and network retries are
   handled idempotently. They cannot stop deliberate repeat submissions from
   other browsers or devices, private windows, or cleared browser storage.
-  There is no fingerprinting and no authentication of participants.
+  There is no fingerprinting and no authentication of participants. The
+  notice “You have already given feedback” has a “Submit another response”
+  button for shared devices (for example several people using one tablet): it
+  clears the stored state of that event in the browser and starts a new
+  submission, so the mechanism is deliberately easy to bypass.
 - No editing of submitted feedback.
 - Single instance: one Uvicorn worker and one SQLite file. Rate limits are in
   memory and reset on restart. The app is not designed for horizontal

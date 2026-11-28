@@ -43,16 +43,32 @@
 {%- else -%}{% for entry in scale.labels if entry.value == value %}{{ entry.label.text() }}{% endfor %}{%- endif -%}
 {%- endmacro %}
 
-{# A group of radio buttons for the numbers of a scale (and "Not applicable"). #}
+{# A group of radio buttons for the numbers of a scale (and "Not applicable"). The numbers sit in one row of equal
+   cells; the labels of the end points and of values in between are shown below the row and are also read as
+   hidden text inside the option ("1 – Poor"). #}
 {% macro _scale_choices(scale, name, selected, allow_not_applicable, id_prefix) %}
-<div class="q-scale">
-  {% for value in scale.values %}
-    {% set text = _scale_label(scale, value) | trim %}
-    <label class="q-choice q-choice-scale{% if text %} q-choice-labelled{% endif %}">
-      <input type="radio" name="{{ name }}" value="{{ value }}"{% if value | string in selected %} checked{% endif %}>
-      <span class="q-choice-number">{{ value }}</span>{% if text %}<span class="q-choice-text">{{ text }}</span>{% endif %}
-    </label>
-  {% endfor %}
+{% set count = scale.values | length %}
+<div class="q-scale-group">
+  <div class="q-scale q-scale-count-{{ count }}">
+    {% for value in scale.values %}
+      {% set text = _scale_label(scale, value) | trim %}
+      <label class="q-choice q-choice-scale">
+        <input type="radio" name="{{ name }}" value="{{ value }}"{% if value | string in selected %} checked{% endif %}>
+        <span class="q-choice-number">{{ value }}</span>{% if text %}<span class="visually-hidden"> – {{ text }}</span>{% endif %}
+      </label>
+    {% endfor %}
+  </div>
+  {% if scale.min_label or scale.max_label %}
+    <div class="q-scale-ends" aria-hidden="true">
+      <span class="q-scale-end-min">{% if scale.min_label %}{{ scale.min_label.text() }}{% endif %}</span>
+      <span class="q-scale-end-max">{% if scale.max_label %}{{ scale.max_label.text() }}{% endif %}</span>
+    </div>
+  {% endif %}
+  {% if scale.labels %}
+    <ul class="q-scale-legend" aria-hidden="true">
+      {% for entry in scale.labels %}<li><strong>{{ entry.value }}</strong> {{ entry.label.text() }}</li>{% endfor %}
+    </ul>
+  {% endif %}
   {% if allow_not_applicable %}
     <label class="q-choice q-choice-na">
       <input type="radio" name="{{ name }}" value="na"{% if "na" in selected %} checked{% endif %}>

@@ -434,3 +434,32 @@ def test_a_close_between_the_check_and_the_insert_is_rejected(
     assert response.status_code == 409
     assert "no longer accepted" in response.text
     assert _count(session) == 0
+
+
+# --- Markup of the scales and the browser helper -------------------------------------------------------------------
+
+
+def test_a_rating_scale_has_one_unchecked_radio_per_value_with_labels_in_the_option(
+    client: TestClient, event: TrainingEvent
+) -> None:
+    html: Final = client.get(_path(event)).text
+    scale: Final = re.search(r'<div class="q-scale q-scale-count-(\d+)">(.*?)</div>', html, re.DOTALL)
+    assert scale is not None
+    radios: Final = re.findall(r'<input type="radio" name="answer\.[^"]+" value="(\d+)"([^>]*)>', scale.group(2))
+    assert len(radios) == int(scale.group(1))
+    assert [value for value, _ in radios] == sorted({value for value, _ in radios}, key=int)
+    assert all("checked" not in attributes for _, attributes in radios)
+    assert scale.group(2).count("<label") == len(radios)
+    assert scale.group(2).count("</label>") == len(radios)
+
+
+def test_scale_end_labels_are_read_inside_the_options(client: TestClient, event: TrainingEvent) -> None:
+    html: Final = client.get(_path(event)).text
+    if "q-scale-ends" in html:
+        assert 'class="visually-hidden"> – ' in html
+
+
+def test_the_form_offers_submitting_another_response(client: TestClient, event: TrainingEvent) -> None:
+    html: Final = client.get(_path(event)).text
+    assert "data-submit-another" in html
+    assert "Submit another response" in html

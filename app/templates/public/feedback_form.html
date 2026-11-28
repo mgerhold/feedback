@@ -23,6 +23,7 @@
   <div class="feedback-notice" data-already-submitted hidden>
     {% call alert("success", _("You have already given feedback")) %}
       <p>{{ _("Your feedback for this training was received from this browser. Thank you!") }}</p>
+      <p>{{ button(_("Submit another response"), kind="secondary", type="button", attrs={"data-submit-another": ""}) }}</p>
     {% endcall %}
   </div>
 

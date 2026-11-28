@@ -49,18 +49,45 @@ legend.q-legend + * { clear: both; }
 .q-options { display: grid; gap: var(--space-2, 0.5rem); }
 .q-choice-na { color: var(--text-muted, #566070); }
 
-/* Scales: numbers in a row that wraps; the number sits next to the radio button. */
-.q-scale { display: flex; flex-wrap: wrap; gap: var(--space-2, 0.5rem); }
-.q-choice-scale { flex: 0 1 auto; flex-wrap: wrap; justify-content: center; min-width: 4.25rem; }
-.q-choice-number { font-weight: 600; }
-.q-choice-labelled .q-choice-text { flex-basis: 100%; text-align: center; font-size: 0.85rem; color: var(--text-muted, #566070); }
-.q-scale .q-choice-na { flex: 1 1 100%; justify-content: flex-start; }
+/* Scales: the numbers in one row of equal cells (two even rows of up to six on very narrow screens for long
+   scales); the labels of the ends and of values in between sit below the row. */
+.q-scale-group { display: grid; gap: var(--space-2, 0.5rem); }
+.q-scale { display: grid; grid-template-columns: repeat(var(--q-columns, 5), minmax(0, 1fr)); gap: var(--space-1, 0.25rem); }
+.q-scale-count-2 { --q-columns: 2; }
+.q-scale-count-3 { --q-columns: 3; }
+.q-scale-count-4 { --q-columns: 4; }
+.q-scale-count-5 { --q-columns: 5; }
+.q-scale-count-6 { --q-columns: 6; }
+.q-scale-count-7 { --q-columns: 7; }
+.q-scale-count-8 { --q-columns: 4; }
+.q-scale-count-9 { --q-columns: 5; }
+.q-scale-count-10 { --q-columns: 5; }
+.q-scale-count-11 { --q-columns: 6; }
+@media (min-width: 30em) {
+  .q-scale-count-8 { --q-columns: 8; }
+  .q-scale-count-9 { --q-columns: 9; }
+  .q-scale-count-10 { --q-columns: 10; }
+  .q-scale-count-11 { --q-columns: 11; }
+}
+.q-choice-scale {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1, 0.25rem);
+  min-height: var(--tap, 2.75rem);
+  padding: var(--space-2, 0.5rem) 0;
+  text-align: center;
+}
+.q-choice-number { font-weight: 600; line-height: 1; }
+.q-scale-ends { display: flex; justify-content: space-between; gap: var(--space-3, 0.75rem); font-size: 0.85rem; color: var(--text-muted, #566070); }
+.q-scale-ends > span { flex: 0 1 48%; overflow-wrap: anywhere; }
+.q-scale-end-max { text-align: right; margin-left: auto; }
+.q-scale-legend { display: flex; flex-wrap: wrap; gap: var(--space-1, 0.25rem) var(--space-3, 0.75rem); margin: 0; padding: 0; list-style: none; font-size: 0.85rem; color: var(--text-muted, #566070); }
 
 /* Rating matrix: one block per item (never a wide table); side by side on wide screens. */
-.q-matrix-items { display: grid; gap: var(--space-4, 1rem); }
+.q-matrix-items { display: grid; gap: var(--space-3, 0.75rem); }
 .q-matrix-item { margin: 0; padding: 0; min-width: 0; border: 0; }
-.q-item-legend { padding: 0; margin-bottom: var(--space-2, 0.5rem); font-weight: 500; overflow-wrap: anywhere; }
-.q-matrix-item + .q-matrix-item { padding-top: var(--space-4, 1rem); border-top: 1px solid var(--border, #ccc); }
+.q-item-legend { padding: 0; margin-bottom: var(--space-2, 0.5rem); line-height: 1.35; font-weight: 500; overflow-wrap: anywhere; }
+.q-matrix-item + .q-matrix-item { padding-top: var(--space-3, 0.75rem); border-top: 1px solid var(--border, #ccc); }
 
 .q-comment { margin-top: var(--space-3, 0.75rem); }
 .q-free-text .input { width: 100%; }
