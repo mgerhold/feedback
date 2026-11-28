@@ -16,12 +16,15 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.errors import EventNotFound
 from app.models import FeedbackSubmission
+from app.models import QuestionnaireTemplate
 from app.models import TrainingEvent
 from app.routers import public
 from app.schemas.answers import Answers
+from app.services.builtin_content import GENERAL_EVALUATION_KEY
 from app.services.events import EventDetails
 from app.services.events import close_event
 from app.services.events import create_event
+from app.services.events import publish_event
 from app.services.submissions import SubmissionResult
 from app.services.submissions import form_storage_key
 from app.services.submissions import submit_feedback
@@ -96,6 +99,33 @@ def test_each_rendering_gets_a_new_server_generated_submission_id(client: TestCl
     assert first is not None
     assert second is not None
     assert first.group(1) != second.group(1)
+
+
+def test_the_privacy_text_says_that_the_name_is_not_asked_for(client: TestClient, event: TrainingEvent) -> None:
+    html: Final = client.get(_path(event)).text
+    assert "The form does not ask for your name or email address." in html
+    assert "Giving your name is optional" not in html
+
+
+def test_the_default_questionnaire_offers_the_name_as_optional(
+    client: TestClient,
+    session: Session,
+    clock: ManualClock,
+) -> None:
+    template_id: Final = session.scalars(
+        select(QuestionnaireTemplate.id).where(QuestionnaireTemplate.builtin_key == GENERAL_EVALUATION_KEY),
+    ).one()
+    named: Final = publish_event(
+        session, clock, create_event(session, clock, EventDetails(title="Named"), template_id).id
+    )
+    html: Final = client.get(_path(named)).text
+    assert "Your name (optional)" in html
+    assert "Giving your name is optional; you can give feedback anonymously." in html
+    assert "The form does not ask for your name" not in html
+    assert (
+        _submit(client, named, [("answer.overall_satisfaction", "4"), ("answer.participant_name", "")]).status_code
+        == 303
+    )
 
 
 @pytest.mark.parametrize("variant", ["slug", "token-case", "token-without-hyphens"])

@@ -143,7 +143,7 @@ def test_duplicate_builtin_copies_elements(admin_client: TestClient, session: Se
     assert not copy.is_builtin
     assert copy.builtin_key is None
     assert copy.elements == builtin.elements
-    assert copy.title_en == "General training evaluation (copy)"
+    assert copy.title_en == "General training evaluation (with optional name) (copy)"
     assert copy.title_de is not None
     assert _post(admin_client, "/admin/templates/9999/duplicate").status_code == 404
 

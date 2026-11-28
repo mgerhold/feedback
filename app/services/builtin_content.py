@@ -10,9 +10,16 @@ administrator’s edit is a new version with `is_builtin` false, so it is never
 mistaken for shipped content. A questionnaire template is identified by
 `builtin_key`. Administrators cannot delete built-ins, so a missing one is
 one that an update added, and it is inserted on the next start.
+
+A shipped questionnaire is never changed afterwards, because an existing row
+may have been edited. An improved version therefore gets a new `builtin_key`
+(`general_training_evaluation_v2` follows `general_training_evaluation`):
+installs that already have the old row keep it untouched and get the new one
+next to it, and new installs only get the new one.
 """
 
 import logging
+from dataclasses import dataclass
 from typing import Final
 from typing import Optional
 
@@ -35,9 +42,9 @@ from app.schemas.questionnaire import validate_question_config
 
 _LOGGER = logging.getLogger(__name__)
 
-GENERAL_EVALUATION_KEY = "general_training_evaluation"
-GENERAL_EVALUATION_TITLE_EN = "General training evaluation"
-GENERAL_EVALUATION_TITLE_DE = "Allgemeine Schulungsbewertung"
+GENERAL_EVALUATION_KEY = "general_training_evaluation_v2"
+LEGACY_GENERAL_EVALUATION_KEY = "general_training_evaluation"
+PARTICIPANT_NAME_KEY = "participant_name"
 QUESTION_VERSION = 1
 
 type _Question = tuple[QuestionType, JsonObject]
@@ -81,6 +88,30 @@ def _free_text(text: JsonObject, description: Optional[JsonObject] = None) -> _Q
     if description:
         config["description"] = description
     return QuestionType.FREE_TEXT, config
+
+
+def _short_text(text: JsonObject, description: Optional[JsonObject] = None, *, max_length: int = 100) -> _Question:
+    config: JsonObject = {"text": text, "required": False, "multiline": False, "max_length": max_length}
+    if description:
+        config["description"] = description
+    return QuestionType.FREE_TEXT, config
+
+
+def _matrix(
+    text: JsonObject,
+    items: list[tuple[str, JsonObject]],
+    low: JsonObject,
+    high: JsonObject,
+) -> _Question:
+    config: JsonObject = {
+        "text": text,
+        "required": False,
+        "items": [{"id": item_id, "label": label} for item_id, label in items],
+        "scale": {"min": 1, "max": 5, "min_label": low, "max_label": high},
+        "allow_not_applicable": True,
+        "allow_comment": True,
+    }
+    return QuestionType.RATING_MATRIX, config
 
 
 _POOR = _t("Poor", "Schlecht")
@@ -222,42 +253,219 @@ _QUESTIONS: dict[str, _Question] = {
             "Welche Verbesserungsvorschläge haben Sie für die Schulung?",
         ),
     ),
+    "participant_name": _short_text(
+        _t("Your name (optional)", "Ihr Name (optional)"),
+        _t(
+            "Entirely voluntary. Leave this field empty to give your feedback anonymously.",
+            "Vollkommen freiwillig. Lassen Sie das Feld leer, um Ihr Feedback anonym zu geben.",
+        ),
+    ),
+    "daily_ratings": _matrix(
+        _t("How would you rate the individual days?", "Wie bewerten Sie die einzelnen Tage?"),
+        [(f"day_{n}", _t(f"Day {n}", f"Tag {n}")) for n in range(1, 6)],
+        _POOR,
+        _EXCELLENT,
+    ),
+    "exercise_time": _bipolar(
+        _t(
+            "How did you find the time available for the exercises?",
+            "Wie empfanden Sie die Zeit für die Übungen?",
+        ),
+        [
+            ("much_too_little", _t("Much too little", "Viel zu wenig")),
+            ("slightly_too_little", _t("Slightly too little", "Etwas zu wenig")),
+            ("just_right", _t("Just right", "Genau richtig")),
+            ("slightly_too_much", _t("Slightly too much", "Etwas zu viel")),
+            ("much_too_much", _t("Much too much", "Viel zu viel")),
+        ],
+    ),
+    "lab_environment": _rating(
+        _t(
+            "How well did the lab environment (systems, access, tools) work?",
+            "Wie gut hat die Laborumgebung (Systeme, Zugänge, Werkzeuge) funktioniert?",
+        ),
+        _POOR,
+        _EXCELLENT,
+    ),
+    "lab_support": _rating(
+        _t(
+            "How helpful was the support during the exercises?",
+            "Wie hilfreich war die Unterstützung bei den Übungen?",
+        ),
+        _t("Not helpful at all", "Überhaupt nicht hilfreich"),
+        _t("Very helpful", "Sehr hilfreich"),
+    ),
+    "exercise_instructions": _rating(
+        _t(
+            "How clear were the exercise instructions?",
+            "Wie verständlich waren die Anleitungen zu den Übungen?",
+        ),
+        _t("Very unclear", "Sehr unverständlich"),
+        _t("Very clear", "Sehr verständlich"),
+    ),
+    "online_audio_video": _rating(
+        _t(
+            "How would you rate the audio and video quality?",
+            "Wie bewerten Sie die Audio- und Videoqualität?",
+        ),
+        _POOR,
+        _EXCELLENT,
+    ),
+    "online_platform": _rating(
+        _t(
+            "How well did the online platform and tools work for you?",
+            "Wie gut haben die Online-Plattform und die Werkzeuge für Sie funktioniert?",
+        ),
+        _POOR,
+        _EXCELLENT,
+    ),
+    "online_interaction": _rating(
+        _t(
+            "How would you rate the opportunities to ask questions and interact?",
+            "Wie bewerten Sie die Möglichkeiten für Fragen und Interaktion?",
+        ),
+        _POOR,
+        _EXCELLENT,
+    ),
+    "technical_problems": _free_text(
+        _t(
+            "Did you run into technical problems? If so, which ones?",
+            "Sind technische Probleme aufgetreten? Wenn ja, welche?",
+        ),
+    ),
     "additional_comments": _free_text(
         _t("Do you have any additional comments?", "Haben Sie weitere Anmerkungen?"),
         _t("Anything else you would like to tell us.", "Alles, was Sie uns sonst noch mitteilen möchten."),
     ),
 }
 
-_STRUCTURE: list[tuple[JsonObject, list[str]]] = [
-    (_t("Overall impression", "Gesamteindruck"), ["overall_satisfaction", "recommendation"]),
-    (
-        _t("Trainer", "Trainerin bzw. Trainer"),
-        ["trainer_competence", "trainer_communication", "explanation_clarity"],
-    ),
-    (
-        _t("Content and format", "Inhalt und Ablauf"),
+type _Structure = list[tuple[JsonObject, list[str]]]
+
+
+@dataclass(frozen=True)
+class _QuestionnaireDefinition:
+    key: str
+    title_en: str
+    title_de: str
+    intro: JsonObject
+    structure: _Structure
+
+
+_INTRO = _t(
+    "Thank you for taking part. Your feedback helps us improve future trainings. You can give it anonymously.",
+    "Vielen Dank für Ihre Teilnahme. Ihr Feedback hilft uns, künftige Schulungen zu verbessern. Anonym ist möglich.",
+)
+_OVERALL = _t("Overall impression", "Gesamteindruck")
+_TRAINER = _t("Trainer", "Trainerin bzw. Trainer")
+_OWN_WORDS = _t("Your feedback in your own words", "Ihr Feedback in eigenen Worten")
+_NAME_SECTION: tuple[JsonObject, list[str]] = (
+    _t("About you (optional)", "Zu Ihrer Person (optional)"),
+    [PARTICIPANT_NAME_KEY],
+)
+
+_DEFINITIONS: Final[list[_QuestionnaireDefinition]] = [
+    _QuestionnaireDefinition(
+        GENERAL_EVALUATION_KEY,
+        "General training evaluation (with optional name)",
+        "Allgemeine Schulungsbewertung (mit optionalem Namen)",
+        _INTRO,
         [
-            "training_content",
-            "training_pace",
-            "difficulty_level",
-            "theory_practice_balance",
-            "materials_quality",
-            "exercises_quality",
+            (_OVERALL, ["overall_satisfaction", "recommendation"]),
+            (_TRAINER, ["trainer_competence", "trainer_communication", "explanation_clarity"]),
+            (
+                _t("Content and format", "Inhalt und Ablauf"),
+                [
+                    "training_content",
+                    "training_pace",
+                    "difficulty_level",
+                    "theory_practice_balance",
+                    "materials_quality",
+                    "exercises_quality",
+                ],
+            ),
+            (
+                _t("Learning outcome", "Lernerfolg"),
+                ["learning_objectives", "everyday_relevance", "application_confidence"],
+            ),
+            (
+                _OWN_WORDS,
+                ["useful_topics", "topics_needing_more", "improvement_suggestions", "additional_comments"],
+            ),
+            _NAME_SECTION,
         ],
     ),
-    (
-        _t("Learning outcome", "Lernerfolg"),
-        ["learning_objectives", "everyday_relevance", "application_confidence"],
+    _QuestionnaireDefinition(
+        "short_feedback",
+        "Short feedback",
+        "Kurzes Feedback",
+        _t(
+            "Thank you for taking part. This takes about two minutes. You can give your feedback anonymously.",
+            "Vielen Dank für Ihre Teilnahme. Das dauert etwa zwei Minuten. Sie können Ihr Feedback anonym abgeben.",
+        ),
+        [
+            (_t("Your impression", "Ihr Eindruck"), ["overall_satisfaction", "training_pace", "everyday_relevance"]),
+            (_t("In your own words", "In eigenen Worten"), ["improvement_suggestions"]),
+            _NAME_SECTION,
+        ],
     ),
-    (
-        _t("Your feedback in your own words", "Ihr Feedback in eigenen Worten"),
-        ["useful_topics", "topics_needing_more", "improvement_suggestions", "additional_comments"],
+    _QuestionnaireDefinition(
+        "multi_day_training",
+        "Multi-day training",
+        "Mehrtägige Schulung",
+        _INTRO,
+        [
+            (_OVERALL, ["overall_satisfaction", "recommendation"]),
+            (_t("The individual days", "Die einzelnen Tage"), ["daily_ratings"]),
+            (
+                _t("Content and format", "Inhalt und Ablauf"),
+                ["training_content", "training_pace", "difficulty_level", "materials_quality"],
+            ),
+            (_TRAINER, ["trainer_competence", "trainer_communication"]),
+            (_t("Learning outcome", "Lernerfolg"), ["learning_objectives", "application_confidence"]),
+            (_OWN_WORDS, ["useful_topics", "topics_needing_more", "improvement_suggestions"]),
+            _NAME_SECTION,
+        ],
+    ),
+    _QuestionnaireDefinition(
+        "hands_on_workshop",
+        "Workshop / hands-on lab",
+        "Workshop / praktisches Labor",
+        _INTRO,
+        [
+            (_OVERALL, ["overall_satisfaction"]),
+            (
+                _t("Exercises", "Übungen"),
+                [
+                    "exercises_quality",
+                    "exercise_instructions",
+                    "exercise_time",
+                    "difficulty_level",
+                    "theory_practice_balance",
+                ],
+            ),
+            (_t("Environment and support", "Umgebung und Unterstützung"), ["lab_environment", "lab_support"]),
+            (_t("Practical relevance", "Praxisbezug"), ["everyday_relevance", "application_confidence"]),
+            (_OWN_WORDS, ["useful_topics", "improvement_suggestions"]),
+            _NAME_SECTION,
+        ],
+    ),
+    _QuestionnaireDefinition(
+        "online_training",
+        "Online training",
+        "Online-Schulung",
+        _INTRO,
+        [
+            (_OVERALL, ["overall_satisfaction", "recommendation"]),
+            (_t("Technology", "Technik"), ["online_audio_video", "online_platform", "technical_problems"]),
+            (
+                _t("Content and interaction", "Inhalt und Interaktion"),
+                ["training_content", "online_interaction", "training_pace", "trainer_communication"],
+            ),
+            (_OWN_WORDS, ["useful_topics", "improvement_suggestions"]),
+            _NAME_SECTION,
+        ],
     ),
 ]
-
-
-_INTRO_EN = "Thank you for taking part. Your feedback is anonymous and helps us improve future trainings."
-_INTRO_DE = "Vielen Dank für Ihre Teilnahme. Ihr Feedback ist anonym und hilft uns, künftige Schulungen zu verbessern."
 
 
 def builtin_question_keys() -> list[str]:
@@ -275,18 +483,16 @@ def builtin_question_config(key: str) -> tuple[QuestionType, JsonObject]:
     return question_type, question_config_to_json(result)
 
 
-def builtin_questionnaire_elements() -> list[Element]:
-    """Build the elements of the general training evaluation with fixed ids (the question keys)."""
-    elements: Final[list[Element]] = [
-        InformationBlock.model_validate({
-            "id": "intro",
-            "text": _t(
-                _INTRO_EN,
-                _INTRO_DE,
-            ),
-        }),
-    ]
-    for index, (heading, keys) in enumerate(_STRUCTURE, start=1):
+def builtin_questionnaire_keys() -> list[str]:
+    """The `builtin_key` of every questionnaire template that is seeded."""
+    return [definition.key for definition in _DEFINITIONS]
+
+
+def builtin_questionnaire_elements(builtin_key: str = GENERAL_EVALUATION_KEY) -> list[Element]:
+    """Build the elements of a shipped questionnaire (default: the general evaluation) with fixed ids."""
+    definition: Final = next(d for d in _DEFINITIONS if d.key == builtin_key)
+    elements: Final[list[Element]] = [InformationBlock.model_validate({"id": "intro", "text": definition.intro})]
+    for index, (heading, keys) in enumerate(definition.structure, start=1):
         elements.append(Section.model_validate({"id": f"section_{index}", "heading": heading}))
         for key in keys:
             question_type, config = builtin_question_config(key)
@@ -335,17 +541,21 @@ def ensure_builtin_content(session: Session, clock: Clock) -> int:
                 ),
             )
             created += 1
-        questionnaire_exists: Final = session.scalar(
-            select(QuestionnaireTemplate.id).where(QuestionnaireTemplate.builtin_key == GENERAL_EVALUATION_KEY),
+        existing_keys: Final = set(
+            session.scalars(
+                select(QuestionnaireTemplate.builtin_key).where(QuestionnaireTemplate.builtin_key.is_not(None)),
+            ),
         )
-        if questionnaire_exists is None:
+        for definition in _DEFINITIONS:
+            if definition.key in existing_keys:
+                continue
             session.add(
                 QuestionnaireTemplate(
-                    title_en=GENERAL_EVALUATION_TITLE_EN,
-                    title_de=GENERAL_EVALUATION_TITLE_DE,
-                    elements=elements_to_json(builtin_questionnaire_elements()),
+                    title_en=definition.title_en,
+                    title_de=definition.title_de,
+                    elements=elements_to_json(builtin_questionnaire_elements(definition.key)),
                     is_builtin=True,
-                    builtin_key=GENERAL_EVALUATION_KEY,
+                    builtin_key=definition.key,
                     created_at=now,
                     updated_at=now,
                 ),

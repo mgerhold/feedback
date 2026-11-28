@@ -1,7 +1,7 @@
 {% extends "public/layout.html" %}
 {#
   The public feedback form of a published event.
-  Variables: `event`, `elements` (of the published snapshot), `has_required`, `action` (canonical form path),
+  Variables: `event`, `elements` (of the published snapshot), `has_required`, `asks_name` (the questionnaire has the optional name question), `action` (canonical form path),
   `client_submission_id` (+ `client_submission_id_field`), `storage_key` (for static/js/feedback-form.js),
   `values`, `errors`, `general_errors`, `error_summary` ((anchor id, question text, message) triples), `csrf_failed` (the CSRF check failed; the answers are refilled).
   Nothing is preselected.
@@ -56,10 +56,18 @@
     {% endif %}
     {{ questionnaire(elements, values, errors) }}
     <div class="feedback-handling">
-      <p>{{ _("The form does not ask for your name or email address. Only the organizers of this training can see the feedback. If you do not want to be recognized, do not write personal details into the text fields.") }}</p>
+      {% if asks_name %}
+        <p>{{ _("Giving your name is optional; you can give feedback anonymously. Only the organizers of this training can see the feedback, including a name you enter. If you do not want to be recognized, leave the name empty and do not write personal details into the text fields.") }}</p>
+      {% else %}
+        <p>{{ _("The form does not ask for your name or email address. Only the organizers of this training can see the feedback. If you do not want to be recognized, do not write personal details into the text fields.") }}</p>
+      {% endif %}
       <details class="feedback-privacy-summary">
         <summary>{{ _("How your feedback is handled") }}</summary>
-        <p>{{ _("You do not need an account, and the form does not ask who you are. Your IP address is not stored with your feedback.") }}</p>
+        {% if asks_name %}
+          <p>{{ _("You do not need an account. The form may ask for your name, but you do not have to give it. Your IP address is not stored with your feedback.") }}</p>
+        {% else %}
+          <p>{{ _("You do not need an account, and the form does not ask who you are. Your IP address is not stored with your feedback.") }}</p>
+        {% endif %}
         <p>{{ _("Your browser keeps only a random identifier in its local storage, to prevent accidental duplicate submissions. Your answers are not stored there.") }}</p>
         <p>{{ _("Free-text answers can identify you if you write personal details into them.") }}</p>
         <p><a href="/privacy" target="_blank" rel="noopener noreferrer">{{ _("Read the full privacy information") }}<span class="visually-hidden"> {{ _("(opens in a new tab)") }}</span></a></p>

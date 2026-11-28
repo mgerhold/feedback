@@ -411,7 +411,7 @@ go back, see “Rolling back” in
 
 ## Privacy considerations
 
-- No participant accounts, names, or email addresses are collected.
+- No participant accounts or email addresses are collected; the built-in questionnaires only ask for a name as an optional question that can stay empty.
 - Stored with a submission: the answers, the event, the submission time, and
   a random submission id from the browser. Not stored: IP address, user
   agent, or the public token.

@@ -37,6 +37,7 @@ from app.errors import FeedbackNotAccepted
 from app.models import EventStatus
 from app.models import TrainingEvent
 from app.schemas.questionnaire import Questionnaire
+from app.services.builtin_content import PARTICIPANT_NAME_KEY
 from app.services.csrf import verify_csrf
 from app.services.events import published_snapshot
 from app.services.submissions import CLIENT_SUBMISSION_ID_FIELD
@@ -122,6 +123,10 @@ def _form_page(
             "event": event,
             "elements": snapshot.elements,
             "has_required": any(question.required for question in snapshot.questions),
+            "asks_name": any(
+                question.template is not None and question.template.key == PARTICIPANT_NAME_KEY
+                for question in snapshot.questions
+            ),
             "action": _canonical_path(event),
             "client_submission_id": submission_id,
             "client_submission_id_field": CLIENT_SUBMISSION_ID_FIELD,
