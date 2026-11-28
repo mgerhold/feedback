@@ -1,0 +1,22 @@
+name: Set up the tools
+description: Nix dev shell and project dependencies
+
+runs:
+  using: composite
+  steps:
+    - name: Install Nix
+      uses: cachix/install-nix-action@v31
+      with:
+        github_access_token: ${{ github.token }}
+
+    # Later steps run the tools of the dev shell directly, without evaluating
+    # the shell again in every step.
+    - name: Load the Nix dev shell
+      shell: bash
+      run: |
+        env -0 > "$RUNNER_TEMP/outer-env"
+        nix develop --command python3 -I "$GITHUB_ACTION_PATH/export_env.py" "$RUNNER_TEMP/outer-env"
+
+    - name: Install dependencies
+      shell: bash
+      run: just init-ci

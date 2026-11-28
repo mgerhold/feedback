@@ -1,0 +1,25 @@
+name: Commit Policy
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  no-fixup-commits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Reject fixup/squash/amend commits
+        run: |
+          bad_commits=$(git log --format='%H %s' origin/${{ github.base_ref }}..${{ github.event.pull_request.head.sha }} \
+            | grep -E '^[0-9a-f]+ (fixup|squash|amend)!' || true)
+          if [ -n "$bad_commits" ]; then
+            echo "This PR contains fixup/squash/amend commits. Please rebase and autosquash before merging:"
+            echo "$bad_commits"
+            exit 1
+          fi
