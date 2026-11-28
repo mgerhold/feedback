@@ -30,6 +30,7 @@ from app.errors import CsrfTokenInvalid
 from app.logging_setup import configure_logging
 from app.routers import admin
 from app.routers import authentication
+from app.routers import event_sharing
 from app.routers import events
 from app.routers import health
 from app.routers import home
@@ -153,6 +154,7 @@ def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = Non
     app.include_router(privacy.ROUTER)
     app.include_router(robots.ROUTER)
     app.include_router(events.ROUTER)
+    app.include_router(event_sharing.ROUTER)
     app.include_router(question_library.ROUTER)
     app.include_router(questionnaire_templates.ROUTER)
     app.add_exception_handler(AuthenticationRequired, _login_required)

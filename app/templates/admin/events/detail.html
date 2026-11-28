@@ -59,7 +59,18 @@
   {% else %}
     <p class="text-muted">{{ _("The public link is shown once the event is published. It never changes afterwards.") }}</p>
   {% endif %}
-  {% block event_sharing %}{% endblock %}
+  {% block event_sharing %}
+    {% if public_url %}
+    <div class="qr-share">
+      <img class="qr-preview" src="{{ url_for('qr_svg_image', event_id=event.id).path }}" alt="{{ _('QR code for the public link') }}" width="200" height="200">
+      <div class="button-row">
+        <a class="button button-secondary" href="{{ url_for('qr_png_image', event_id=event.id).path }}?download=1">{{ _("Download PNG") }}</a>
+        <a class="button button-secondary" href="{{ url_for('qr_svg_image', event_id=event.id).path }}?download=1">{{ _("Download SVG") }}</a>
+        <a class="button button-primary" href="{{ url_for('present', event_id=event.id).path }}" target="_blank" rel="noopener">{{ _("Presentation view") }}</a>
+      </div>
+    </div>
+    {% endif %}
+  {% endblock %}
 {% endcall %}
 
 {% call card(_("Questionnaire")) %}

@@ -48,3 +48,6 @@
   .detail-list { grid-template-columns: 1fr; }
   .detail-list dd { margin-bottom: var(--space-2, 0.5rem); }
 }
+.qr-share { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.qr-preview { background: #fff; border-radius: 4px; }
+.qr-share .button-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }

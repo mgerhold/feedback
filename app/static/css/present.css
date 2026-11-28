@@ -1,0 +1,21 @@
+/* Presentation view: black QR code on white regardless of the theme, sized with vw/vh. */
+.layout-present { margin: 0; background: #fff; color: #000; min-height: 100vh; }
+.present {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 2vh 3vw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 1.5vh;
+  text-align: center;
+  background: #fff;
+  color: #000;
+}
+.present-title { margin: 0; font-size: clamp(1.5rem, 5vw, 4rem); line-height: 1.15; overflow-wrap: anywhere; }
+.present-instructions { margin: 0; max-width: 40ch; font-size: clamp(1rem, 2.5vw, 2rem); }
+.present-qr { width: min(60vh, 90vw); height: min(60vh, 90vw); background: #fff; image-rendering: pixelated; }
+.present-url { margin: 0; font-family: ui-monospace, monospace; font-size: clamp(0.9rem, 2.4vw, 2.2rem); overflow-wrap: anywhere; }
+.present-url-token { font-weight: 700; white-space: nowrap; }
+@media print { .present-qr { width: 12cm; height: 12cm; } }

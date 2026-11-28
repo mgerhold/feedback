@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{#
+  Presentation view for projection: minimal layout without the admin chrome.
+  Variables: `event`, `url_prefix` (base URL and slug), `formatted_token`.
+#}
+{% block title %}{{ event.title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', path='css/present.css').path }}">{% endblock %}
+{% block body_class %}layout-present{% endblock %}
+{% block body %}
+<main id="main" class="present">
+  <h1 class="present-title">{{ event.title }}</h1>
+  <p class="present-instructions">{{ _("Scan the code and tell us what you think. It takes only a few minutes and is anonymous.") }}</p>
+  <img class="present-qr" src="{{ url_for('qr_svg_image', event_id=event.id).path }}" alt="{{ _('QR code for the feedback form') }}">
+  <p class="present-url"><span class="present-url-prefix">{{ url_prefix }}</span><wbr><span class="present-url-token">{{ formatted_token }}</span></p>
+</main>
+{% endblock %}
