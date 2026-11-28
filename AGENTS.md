@@ -288,9 +288,9 @@ is generated and must not be edited or committed.
   makes the batch due again. A batch whose event became inactive is
   `skipped`. Shutdown waits 5 seconds for a running delivery, then cancels
   it. SMTP has no exactly-once guarantee: a crash after the server accepted
-  the message sends it again; all attempts share the `Message-ID`
-  `<notification-batch-{id}@host>`. Emails contain counts, the response rate,
-  and the event’s admin URL, never answers or comments. Tests pass a fake
+  the message sends it again; attempts share the `Message-ID`
+  `<notification-batch-{id}-{last_submission_id}@host>`. Emails contain counts, the response rate,
+  and the event’s analytics URL, never answers or comments. Tests pass a fake
   `email_sender` to `create_app()` and call `process_notifications()`
   directly with the `ManualClock`.
 - **Question forms.** `admin/question_fields.html` (macro `question_fields(form,

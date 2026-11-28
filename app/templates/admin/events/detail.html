@@ -132,7 +132,7 @@
   {% else %}
     <p>{{ _("No recipients are set up, so no notifications are sent.") }}</p>
   {% endif %}
-  {% if pending_notification %}
+  {% if pending_notification and (policy.email_configured or pending_notification.status.value != "open") %}
     {% if pending_notification.status.value == "open" %}
       <p>{{ ngettext("%(count)d new response will be reported at about %(time)s.", "%(count)d new responses will be reported at about %(time)s.", pending_notification.submission_count, count=pending_notification.submission_count, time=pending_notification.deadline | datetime("short")) }}</p>
     {% elif pending_notification.last_error %}

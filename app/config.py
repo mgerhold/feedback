@@ -29,8 +29,12 @@ type SmtpEncryption = Literal["none", "starttls", "tls"]
 
 SUPPORTED_LANGUAGES: tuple[Language, ...] = ("en", "de")
 
-# Deliberately loose: it only catches obvious typos such as a missing `@`.
-_EMAIL_ADDRESS_PATTERN = re.compile(r"^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$")
+# A plain ASCII address that can go into an email header unquoted: a dot-atom local part
+# (RFC 5322 atext) and a domain of at least two DNS labels.
+_ATEXT = r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+"
+_DOMAIN_LABEL = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+_EMAIL_ADDRESS_PATTERN = re.compile(rf"{_ATEXT}(?:\.{_ATEXT})*@{_DOMAIN_LABEL}(?:\.{_DOMAIN_LABEL})+")
+_MAX_EMAIL_ADDRESS_LENGTH = 254
 _MIN_SESSION_SECRET_LENGTH = 32
 _DEFAULT_SMTP_PORTS: dict[SmtpEncryption, int] = {"none": 25, "starttls": 587, "tls": 465}
 
@@ -43,8 +47,11 @@ def _blank_to_none(value: object) -> object:
 
 
 def is_valid_email_address(address: str) -> bool:
-    """Whether the text looks like a single email address. Only obvious typos are caught."""
-    return _EMAIL_ADDRESS_PATTERN.fullmatch(address) is not None
+    """Whether the text is a single plain ASCII address that is safe in the `To` and `Bcc` headers.
+
+    Quoted local parts, comments, IP literals, and international addresses are refused.
+    """
+    return len(address) <= _MAX_EMAIL_ADDRESS_LENGTH and _EMAIL_ADDRESS_PATTERN.fullmatch(address) is not None
 
 
 def _validate_email_address(value: str, variable: str) -> str:

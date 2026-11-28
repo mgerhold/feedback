@@ -15,10 +15,14 @@ from typing import final
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
+from app.clock import Clock
 from app.config import Settings
+from app.config import is_valid_email_address
 from app.context import AppContext
 from app.context import app_context
 from app.database import write_transaction
@@ -29,7 +33,9 @@ from app.errors import InvalidNotificationSettings
 from app.models import BatchStatus
 from app.models import NotificationBatch
 from app.models import TrainingEvent
+from app.services import notifications
 from app.services.authentication import create_admin
+from app.services.notifications import ClaimedBatch
 from app.services.notifications import NotificationOverrides
 from app.services.notifications import claim_next_batch
 from app.services.notifications import global_overrides
@@ -73,6 +79,7 @@ class FakeSender:
 
     def __init__(self) -> None:
         self.messages: list[EmailMessage] = []
+        self.attempted_ids: list[str] = []
         self.failures_left = 0
         self.block = False
         self.entered: Final = threading.Event()
@@ -81,6 +88,7 @@ class FakeSender:
 
     def send(self, message: EmailMessage) -> None:
         self.entered.set()
+        self.attempted_ids.append(str(message["Message-ID"]))
         if self.block:
             assert self.release.wait(10), "the test never released the sender"
         if self.failures_left:
@@ -196,7 +204,8 @@ def test_the_example_from_the_specification_sends_one_email_at_the_deadline(
     assert len(sender.messages) == 1
     message: Final = sender.messages[0]
     assert "There are 4 new responses" in _text_of(message)
-    assert message["To"] == _RECIPIENT
+    assert message["Bcc"] == _RECIPIENT
+    assert message["To"] == "feedback@example.com"
     assert message["From"] == "feedback@example.com"
     assert "Rust Embedded Linux" in message["Subject"]
     [batch] = _batches(session)
@@ -312,6 +321,9 @@ def test_a_window_closing_during_an_outage_is_merged_into_the_waiting_batch(
     assert len(sender.messages) == 1
     assert "There are 3 new responses" in _text_of(sender.messages[0])
     assert [batch.status for batch in _batches(session)] == [BatchStatus.DELIVERED]
+    # The merged content gets a new Message-ID, so that mail clients do not hide it as a duplicate.
+    assert len(set(sender.attempted_ids)) == 2
+    assert sender.attempted_ids[0] == sender.attempted_ids[3] != sender.attempted_ids[4] == sender.attempted_ids[5]
 
 
 def test_any_sender_error_leads_to_a_retry(
@@ -514,7 +526,7 @@ def test_event_overrides_for_interval_and_recipients(
     _ = _submit(session, clock, settings, event, _at(14))
     assert _batches(session)[0].deadline == _at(14, 30)
     assert _process(context, _at(14, 30)) == 1
-    assert sender.messages[0]["To"] == "a@example.com, b@example.com"
+    assert sender.messages[0]["Bcc"] == "a@example.com, b@example.com"
 
 
 def test_global_settings_override_the_environment(session: Session, clock: ManualClock, settings: Settings) -> None:
@@ -548,6 +560,34 @@ def test_the_notification_form_is_validated() -> None:
         _ = parse_recipients(" ".join(f"user{number}@example.com" for number in range(21)))
 
 
+@pytest.mark.parametrize(
+    "address",
+    [
+        "a(comment)@example.com",
+        '"quoted"@example.com',
+        "a:b@example.com",
+        "jürgen@example.com",
+        "a@exämple.com",
+        "a@localhost",
+        "a..b@example.com",
+        "a@-example.com",
+        "a@[127.0.0.1]",
+        f"{'a' * 250}@example.com",
+    ],
+)
+def test_addresses_that_would_break_the_header_are_refused(database_path: Path, address: str) -> None:
+    assert not is_valid_email_address(address)
+    with pytest.raises(InvalidNotificationSettings):
+        _ = parse_recipients(f"ok@example.com {address}")
+    with pytest.raises(ValidationError, match="NOTIFICATION_RECIPIENTS contains an invalid email address"):
+        _ = _email_settings(database_path, notification_recipients=f"ok@example.com,{address}")
+
+
+def test_plain_addresses_are_accepted() -> None:
+    addresses: Final = ("first.last+tag@mail.example.com", "o'neil@example.co.uk", "x_y-z@a-b.example")
+    assert parse_recipients(" ".join(addresses)) == addresses
+
+
 def test_the_overrides_round_trip_through_the_form_fields() -> None:
     overrides: Final = NotificationOverrides(enabled=True, interval_minutes=15, recipients=("a@example.com",))
     assert parse_notification_form(overrides.form_fields()) == overrides
@@ -577,11 +617,12 @@ def test_the_email_reports_counts_and_a_link_but_no_answers(
     html: Final = _html_of(message)
     for body in (text, html):
         assert "SECRET-COMMENT" not in body
-        assert f"{TEST_BASE_URL}/admin/events/{event.id}" in body
+        assert f"{TEST_BASE_URL}/admin/events/{event.id}/analytics" in body
         assert "Expected participants: 4" in body
         assert "Response rate: 50%" in body
     assert "SECRET-COMMENT" not in message.as_string()
-    assert message["Message-ID"] == f"<notification-batch-{_batches(session)[0].id}@feedback.example.com>"
+    [batch] = _batches(session)
+    assert message["Message-ID"] == f"<notification-batch-{batch.id}-{batch.last_submission_id}@feedback.example.com>"
     assert message["Auto-Submitted"] == "auto-generated"
 
 
@@ -651,7 +692,7 @@ def test_without_administrators_the_default_language_is_used(
 def test_send_test_email(context: AppContext, sender: FakeSender) -> None:
     asyncio.run(send_test_email(context, ["admin@example.com"]))
     [message] = sender.messages
-    assert message["To"] == "admin@example.com"
+    assert message["Bcc"] == "admin@example.com"
     assert "test email" in _text_of(message)
 
 
@@ -889,3 +930,113 @@ def test_processing_stops_when_asked(
     stopping.set()
     assert asyncio.run(process_notifications(context, stopping)) == 0
     assert sender.messages == []
+
+
+# --- Robustness ----------------------------------------------------------------------------------------------------
+
+
+def test_only_the_first_unexpected_failure_is_logged_with_a_traceback(
+    session: Session,
+    clock: ManualClock,
+    settings: Settings,
+    context: AppContext,
+    sender: FakeSender,
+    event: TrainingEvent,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def broken(message: EmailMessage) -> None:
+        del message
+        raise RuntimeError
+
+    monkeypatch.setattr(sender, "send", broken)
+    _ = _submit(session, clock, settings, event, _at(14))
+    assert _process(context, _at(16)) == 0
+    assert [record.exc_info is not None for record in caplog.records] == [True]
+    caplog.clear()
+    assert _process(context, _at(16, 1)) == 0
+    assert [(record.exc_info, record.levelname) for record in caplog.records] == [(None, "WARNING")]
+    assert "failed again: RuntimeError" in caplog.text
+
+
+def test_marking_a_batch_delivered_is_retried(
+    session: Session,
+    clock: ManualClock,
+    settings: Settings,
+    context: AppContext,
+    sender: FakeSender,
+    event: TrainingEvent,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: Final[list[int]] = []
+
+    def busy_once(session: Session, clock: Clock, claimed: ClaimedBatch) -> None:
+        calls.append(claimed.batch_id)
+        if len(calls) == 1:
+            raise OperationalError("UPDATE", {}, Exception("database is locked"))
+        record_delivery(session, clock, claimed)
+
+    monkeypatch.setattr(notifications, "record_delivery", busy_once)
+    monkeypatch.setattr(notifications, "_RECORD_DELIVERY_PAUSE_SECONDS", 0.0)
+    _ = _submit(session, clock, settings, event, _at(14))
+    assert _process(context, _at(16)) == 1
+    assert len(calls) == 2
+    assert [batch.status for batch in _batches(session)] == [BatchStatus.DELIVERED]
+
+
+def test_a_batch_that_cannot_be_marked_delivered_is_logged_once(
+    session: Session,
+    clock: ManualClock,
+    settings: Settings,
+    context: AppContext,
+    sender: FakeSender,
+    event: TrainingEvent,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def always_busy(session: Session, clock: Clock, claimed: ClaimedBatch) -> None:
+        del session, clock, claimed
+        raise OperationalError("UPDATE", {}, Exception("database is locked"))
+
+    monkeypatch.setattr(notifications, "record_delivery", always_busy)
+    monkeypatch.setattr(notifications, "_RECORD_DELIVERY_PAUSE_SECONDS", 0.0)
+    _ = _submit(session, clock, settings, event, _at(14))
+    _ = _process(context, _at(16))
+    assert len(sender.messages) == 1
+    [record] = [record for record in caplog.records if "marking" in record.getMessage()]
+    assert record.exc_info is None
+    assert [batch.status for batch in _batches(session)] == [BatchStatus.SENDING]
+
+
+def test_without_email_the_event_page_does_not_promise_a_report(
+    session: Session,
+    clock: ManualClock,
+    database_path: Path,
+    sender: FakeSender,
+    event: TrainingEvent,
+) -> None:
+    from app.main import create_app  # noqa: PLC0415
+
+    with write_transaction(session):
+        session.add(
+            NotificationBatch(
+                event_id=event.id,
+                status=BatchStatus.OPEN,
+                window_start=_at(14),
+                deadline=_at(16),
+                first_submission_id=1,
+                last_submission_id=1,
+                submission_count=1,
+                created_at=_at(14),
+            ),
+        )
+    plain_app: Final = create_app(make_settings(database_path), clock, sender)
+    try:
+        with TestClient(plain_app, base_url=TEST_BASE_URL) as client:
+            _ = new_admin(session, clock)
+            assert log_in(client).status_code == 303
+            page: Final = client.get(f"/admin/events/{event.id}")
+            assert "Email is not configured" in page.text
+            assert "will be reported" not in page.text
+    finally:
+        app_context(plain_app).engine.dispose()

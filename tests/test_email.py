@@ -4,10 +4,8 @@ import smtplib
 import ssl
 from email.message import EmailMessage
 from pathlib import Path
-from types import TracebackType
 from typing import Final
 from typing import Optional
-from typing import Self
 from typing import final
 
 import pytest
@@ -28,6 +26,7 @@ class FakeSmtp:
 
     instances: list["FakeSmtp"] = []
     fail_with: Optional[BaseException] = None
+    quit_fails_with: Optional[BaseException] = None
     refused: dict[str, tuple[int, bytes]] = {}
 
     def __init__(
@@ -44,16 +43,14 @@ class FakeSmtp:
         self.calls: list[str] = []
         FakeSmtp.instances.append(self)
 
-    def __enter__(self) -> Self:
-        return self
-
-    def __exit__(
-        self,
-        exc_type: Optional[type[BaseException]],
-        exc: Optional[BaseException],
-        traceback: Optional[TracebackType],
-    ) -> None:
+    def quit(self) -> tuple[int, bytes]:
         self.calls.append("quit")
+        if FakeSmtp.quit_fails_with is not None:
+            raise FakeSmtp.quit_fails_with
+        return (221, b"bye")
+
+    def close(self) -> None:
+        self.calls.append("close")
 
     def starttls(self, context: ssl.SSLContext) -> tuple[int, bytes]:
         del context
@@ -64,8 +61,9 @@ class FakeSmtp:
         self.calls.append(f"login:{user}:{password}")
         return (235, b"ok")
 
-    def send_message(self, message: EmailMessage) -> dict[str, tuple[int, bytes]]:
-        self.calls.append(f"send:{message['To']}")
+    def send_message(self, message: EmailMessage, to_addrs: list[str]) -> dict[str, tuple[int, bytes]]:
+        del message
+        self.calls.append(f"send:{','.join(to_addrs)}")
         if FakeSmtp.fail_with is not None:
             raise FakeSmtp.fail_with
         return FakeSmtp.refused
@@ -75,6 +73,7 @@ class FakeSmtp:
 def fake_smtp(monkeypatch: pytest.MonkeyPatch) -> None:
     FakeSmtp.instances = []
     FakeSmtp.fail_with = None
+    FakeSmtp.quit_fails_with = None
     FakeSmtp.refused = {}
     monkeypatch.setattr(smtplib, "SMTP", FakeSmtp)
     monkeypatch.setattr(smtplib, "SMTP_SSL", FakeSmtp)
@@ -175,8 +174,62 @@ def test_the_message_has_one_line_headers_and_an_html_alternative(tmp_path: Path
         message_id="<id@example.com>",
     )
     assert message["Subject"] == "New Bcc: evil@example.com"
-    assert message["Bcc"] is None
-    assert message["To"] == "a@example.com, b@example.com"
+    assert message.get_all("Bcc") == ["a@example.com, b@example.com"]
+    assert message["To"] == "feedback@example.com"
     assert message["Message-ID"] == "<id@example.com>"
     assert message["Date"] == "Mon, 02 Mar 2026 09:00:00 +0000"
     assert message.get_content_type() == "multipart/alternative"
+
+
+@pytest.mark.parametrize("separator", ["\u2028", "\u2029", "\x85", "\x0b", "\x1c", "\r\n\t"])
+def test_unicode_line_separators_are_removed_from_the_subject(tmp_path: Path, separator: str) -> None:
+    settings: Final = _settings(tmp_path)
+    message: Final = build_message(settings, ["a@example.com"], f"New{separator}  title ", "Text", TEST_START_TIME)
+    assert message["Subject"] == "New title"
+    assert "Subject: New title\n" in message.as_string()
+
+
+def test_the_recipients_are_passed_explicitly(tmp_path: Path) -> None:
+    settings: Final = _settings(tmp_path)
+    message: Final = build_message(settings, ["a@example.com", "b@example.com"], "Subject", "Text", TEST_START_TIME)
+    SmtpSender(settings).send(message)
+    [connection] = FakeSmtp.instances
+    assert connection.calls == ["starttls", "send:a@example.com,b@example.com", "quit"]
+
+
+def test_a_message_without_recipients_is_not_sent(tmp_path: Path) -> None:
+    settings: Final = _settings(tmp_path)
+    message: Final = _message(settings)
+    del message["Bcc"]
+    with pytest.raises(EmailNotConfigured):
+        SmtpSender(settings).send(message)
+    assert FakeSmtp.instances == []
+
+
+def test_a_failing_quit_after_an_accepted_message_counts_as_delivered(tmp_path: Path) -> None:
+    FakeSmtp.quit_fails_with = smtplib.SMTPServerDisconnected("gone")
+    settings: Final = _settings(tmp_path)
+    SmtpSender(settings).send(_message(settings))
+    [connection] = FakeSmtp.instances
+    assert connection.calls == ["starttls", "send:a@example.com", "quit", "close"]
+
+
+def test_a_failed_send_closes_the_connection(tmp_path: Path) -> None:
+    FakeSmtp.fail_with = smtplib.SMTPDataError(554, b"rejected")
+    FakeSmtp.quit_fails_with = smtplib.SMTPServerDisconnected("gone")
+    settings: Final = _settings(tmp_path)
+    with pytest.raises(EmailDeliveryFailed):
+        SmtpSender(settings).send(_message(settings))
+    [connection] = FakeSmtp.instances
+    assert connection.calls == ["starttls", "send:a@example.com", "quit", "close"]
+
+
+def test_a_failed_connection_is_reported(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(*args: object, **kwargs: object) -> smtplib.SMTP:
+        del args, kwargs
+        raise ConnectionRefusedError(111, "Connection refused")
+
+    monkeypatch.setattr(smtplib, "SMTP", refuse)
+    settings: Final = _settings(tmp_path)
+    with pytest.raises(EmailDeliveryFailed, match="ConnectionRefusedError"):
+        SmtpSender(settings).send(_message(settings))

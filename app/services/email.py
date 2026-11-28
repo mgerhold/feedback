@@ -5,6 +5,7 @@ worker thread (`asyncio.to_thread()`), and never inside a database
 transaction.
 """
 
+import contextlib
 import logging
 import re
 import smtplib
@@ -24,8 +25,9 @@ from app.errors import EmailNotConfigured
 
 _LOGGER = logging.getLogger(__name__)
 
-# Header values must be a single line.
-_LINE_BREAKS_AND_CONTROLS = re.compile(r"[\x00-\x1f\x7f]+")
+# Header values must be a single line: control characters (C0, DEL, C1) become spaces, and
+# `str.split()` then also removes Unicode line and paragraph separators.
+_CONTROLS = re.compile(r"[\x00-\x1f\x7f-\x9f]+")
 _MAX_SUBJECT_LENGTH = 200
 
 
@@ -36,7 +38,7 @@ class EmailSender(Protocol):
 
 
 def _header_text(value: str) -> str:
-    return _LINE_BREAKS_AND_CONTROLS.sub(" ", value).strip()
+    return " ".join(_CONTROLS.sub(" ", value).split())
 
 
 def build_message(
@@ -50,6 +52,8 @@ def build_message(
 ) -> EmailMessage:
     """Return a message from `SMTP_FROM` to the recipients, as plain text with an optional HTML alternative.
 
+    The recipients are in `Bcc`, so that they do not see each other’s addresses; `To` is the sender.
+
     Raises `EmailNotConfigured` without a sender address or recipients.
     """
     if settings.smtp_from is None or not recipients:
@@ -57,7 +61,8 @@ def build_message(
     message: Final = EmailMessage()
     message["Subject"] = _header_text(subject)[:_MAX_SUBJECT_LENGTH]
     message["From"] = settings.smtp_from
-    message["To"] = ", ".join(recipients)
+    message["To"] = settings.smtp_from
+    message["Bcc"] = ", ".join(recipients)
     message["Date"] = format_datetime(sent_at)
     # Marks the message as sent by a program, so that mail servers do not answer it automatically.
     message["Auto-Submitted"] = "auto-generated"
@@ -76,6 +81,16 @@ def describe_smtp_error(error: BaseException) -> str:
     if isinstance(error, OSError) and error.errno is not None:
         return f"{type(error).__name__} (errno {error.errno})"
     return type(error).__name__
+
+
+def _close_quietly(connection: Optional[smtplib.SMTP]) -> None:
+    if connection is None:
+        return
+    try:
+        _ = connection.quit()
+    except (smtplib.SMTPException, OSError):
+        with contextlib.suppress(OSError):
+            connection.close()
 
 
 @final
@@ -99,15 +114,23 @@ class SmtpSender:
         host: Final = self.settings.smtp_host
         if host is None:
             raise EmailNotConfigured("SMTP_HOST is empty")
+        recipients: Final = [address.addr_spec for address in message["Bcc"].addresses] if "Bcc" in message else []
+        if not recipients:
+            raise EmailNotConfigured("the message has no recipients in Bcc")
+        connection: Optional[smtplib.SMTP] = None
         try:
-            with self._connect(host) as connection:
-                if self.settings.smtp_encryption == "starttls":
-                    _ = connection.starttls(context=ssl.create_default_context())
-                if self.settings.smtp_username is not None and self.settings.smtp_password is not None:
-                    _ = connection.login(self.settings.smtp_username, self.settings.smtp_password.get_secret_value())
-                refused: Final = connection.send_message(message)
+            connection = self._connect(host)
+            if self.settings.smtp_encryption == "starttls":
+                _ = connection.starttls(context=ssl.create_default_context())
+            if self.settings.smtp_username is not None and self.settings.smtp_password is not None:
+                _ = connection.login(self.settings.smtp_username, self.settings.smtp_password.get_secret_value())
+            # `send_message()` removes the `Bcc` header before it transmits the message.
+            refused: Final = connection.send_message(message, to_addrs=recipients)
         except (smtplib.SMTPException, OSError) as error:
+            _close_quietly(connection)
             raise EmailDeliveryFailed(describe_smtp_error(error)) from error
+        # The server accepted the message; a failing QUIT must not make it count as failed.
+        _close_quietly(connection)
         if refused:
             # Some recipients were refused, the others accepted the message.
             _LOGGER.warning("the SMTP server refused %d of the recipients", len(refused))

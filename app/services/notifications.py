@@ -19,13 +19,17 @@ Submissions that arrive meanwhile open a new batch.
 
 SMTP gives no exactly-once guarantee: when the application stops after the
 server accepted a message but before the batch was marked delivered, the
-message is sent again. Every attempt for a batch uses the same `Message-ID`,
-so mail clients can recognise the duplicate.
+message is sent again. Every attempt for a batch with the same content uses
+the same `Message-ID`, so mail clients can recognise the duplicate; when
+later windows were merged into a batch, its `Message-ID` changes with its
+last submission. A failure to mark a batch delivered is retried a few times
+for the same reason.
 """
 
 import asyncio
 import logging
 import re
+import time
 from collections.abc import Mapping
 from collections.abc import Sequence
 from contextlib import suppress
@@ -42,6 +46,7 @@ from urllib.parse import urlsplit
 from sqlalchemy import and_
 from sqlalchemy import or_
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.clock import Clock
@@ -88,6 +93,8 @@ _MAX_BATCHES_PER_RUN = 20
 _STOP_TIMEOUT_SECONDS = 5.0
 _MAX_ERROR_LENGTH = 300
 _RECIPIENT_SEPARATORS = re.compile(r"[\s,;]+")
+_RECORD_DELIVERY_ATTEMPTS = 3
+_RECORD_DELIVERY_PAUSE_SECONDS = 1.0
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -411,6 +418,7 @@ class ClaimedBatch:
     expected_participants: Optional[int]
     window_start: datetime
     deadline: datetime
+    last_submission_id: int
     recipients: tuple[str, ...]
     language: Language
 
@@ -492,6 +500,7 @@ def claim_next_batch(session: Session, settings: Settings, clock: Clock) -> Opti
                 expected_participants=event.expected_participants,
                 window_start=batch.window_start,
                 deadline=batch.deadline,
+                last_submission_id=batch.last_submission_id,
                 recipients=policy.recipients,
                 language=notification_language(session, settings),
             )
@@ -534,14 +543,15 @@ def record_failure(session: Session, clock: Clock, claimed: ClaimedBatch, error:
         batch.last_error = error[:_MAX_ERROR_LENGTH]
 
 
-def event_admin_url(settings: Settings, event_id: int) -> str:
-    """The administration page of the event; signing in is required to see it."""
-    return f"{settings.public_base_url}/admin/events/{event_id}"
+def event_analytics_url(settings: Settings, event_id: int) -> str:
+    """The analytics page of the event; signing in is required to see it."""
+    return f"{settings.public_base_url}/admin/events/{event_id}/analytics"
 
 
-def _message_id(settings: Settings, batch_id: int) -> str:
+def _message_id(settings: Settings, claimed: ClaimedBatch) -> str:
+    """The same for every attempt of a batch, until later windows are merged into it."""
     host: Final = urlsplit(settings.public_base_url).hostname or "localhost"
-    return f"<notification-batch-{batch_id}@{host}>"
+    return f"<notification-batch-{claimed.batch_id}-{claimed.last_submission_id}@{host}>"
 
 
 def render_notification(context: AppContext, claimed: ClaimedBatch) -> EmailMessage:
@@ -552,7 +562,7 @@ def render_notification(context: AppContext, claimed: ClaimedBatch) -> EmailMess
         values: Final[dict[str, object]] = {
             "app_name": settings.app_name,
             "batch": claimed,
-            "event_url": event_admin_url(settings, claimed.event_id),
+            "event_url": event_analytics_url(settings, claimed.event_id),
         }
         subject: Final = _("New feedback for “%(title)s”") % {"title": claimed.event_title}
         text: Final = environment.get_template("emails/notification.txt").render(values)
@@ -564,7 +574,7 @@ def render_notification(context: AppContext, claimed: ClaimedBatch) -> EmailMess
         text,
         context.clock.now(),
         html=html,
-        message_id=_message_id(settings, claimed.batch_id),
+        message_id=_message_id(settings, claimed),
     )
 
 
@@ -574,8 +584,25 @@ def _claim(context: AppContext) -> Optional[ClaimedBatch]:
 
 
 def _deliver(context: AppContext, claimed: ClaimedBatch) -> None:
-    with context.session_factory() as session:
-        record_delivery(session, context.clock, claimed)
+    """Mark the batch delivered, trying again a few times, for example when the database is busy.
+
+    If it still fails, the batch is sent again once its lease has run out.
+    """
+    for attempt in range(1, _RECORD_DELIVERY_ATTEMPTS + 1):
+        try:
+            with context.session_factory() as session:
+                record_delivery(session, context.clock, claimed)
+        except SQLAlchemyError as error:
+            if attempt == _RECORD_DELIVERY_ATTEMPTS:
+                _LOGGER.warning(
+                    "marking notification batch %d as delivered failed: %s",
+                    claimed.batch_id,
+                    type(error).__name__,
+                )
+                return
+            time.sleep(_RECORD_DELIVERY_PAUSE_SECONDS)
+        else:
+            return
 
 
 def _fail(context: AppContext, claimed: ClaimedBatch, error: str) -> None:
@@ -605,7 +632,11 @@ async def process_notifications(context: AppContext, stopping: Optional[asyncio.
             _LOGGER.warning("sending notification batch %d failed: %s", claimed.batch_id, error)
         except Exception as failure:  # noqa: BLE001 (any failure must lead to a retry, not a stuck batch)
             error = describe_smtp_error(failure)
-            _LOGGER.exception("sending notification batch %d failed", claimed.batch_id)
+            if claimed.attempt == 1:
+                _LOGGER.exception("sending notification batch %d failed", claimed.batch_id)
+            else:
+                # The traceback was logged with the first attempt; retries run every hour.
+                _LOGGER.warning("sending notification batch %d failed again: %s", claimed.batch_id, error)
         if error is None:
             await asyncio.to_thread(_deliver, context, claimed)
             delivered += 1
