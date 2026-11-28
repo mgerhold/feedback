@@ -204,9 +204,74 @@ def test_reset_password_of_an_unknown_admin(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setattr(sys, "stdin", io.StringIO("a long enough password\n"))
-    assert main(["reset-password", "nobody", "--password-stdin"]) == 1
+    prompts: Final = _answer_prompts(monkeypatch, "a long enough password", "a long enough password")
+    assert main(["reset-password", "Nobody"]) == 1
     assert "no administrator named 'nobody'" in capsys.readouterr().err
+    assert prompts == []
+
+
+def test_reset_password_finds_the_admin_in_any_case(
+    configured_database: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(sys, "stdin", io.StringIO("a long enough password\n"))
+    assert main(["create-admin", "Anna", "--password-stdin"]) == 0
+    assert "Created the administrator 'anna'" in capsys.readouterr().out
+    monkeypatch.setattr(sys, "stdin", io.StringIO("the new password!\n"))
+    assert main(["reset-password", "ANNA", "--password-stdin"]) == 0
+    assert "Changed the password of 'anna'" in capsys.readouterr().out
+    user: Final = _admin(configured_database, "anna")
+    assert user is not None
+    assert verify_password(user.password_hash, "the new password!")
+
+
+def test_create_admin_checks_the_username_before_asking_for_the_password(
+    configured_database: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(sys, "stdin", io.StringIO("a long enough password\n"))
+    assert main(["create-admin", "anna", "--password-stdin"]) == 0
+    prompts: Final = _answer_prompts(monkeypatch, "another long password", "another long password")
+    assert main(["create-admin", "ANNA"]) == 1
+    assert main(["create-admin", "two words"]) == 1
+    assert "exists already" in capsys.readouterr().err
+    assert prompts == []
+
+
+@pytest.mark.parametrize("interruption", [EOFError, KeyboardInterrupt])
+def test_an_interrupted_password_prompt_fails_cleanly(
+    configured_database: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    interruption: type[BaseException],
+) -> None:
+    def interrupted_getpass(prompt: str = "Password: ") -> str:
+        del prompt
+        raise interruption
+
+    monkeypatch.setattr(getpass, "getpass", interrupted_getpass)
+    assert main(["create-admin", "anna"]) == 1
+    assert "error: no password was entered" in capsys.readouterr().err
+    assert _admin(configured_database, "anna") is None
+
+
+def test_admin_commands_check_the_database_before_asking_for_the_password(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "missing.db"))
+    prompts: Final = _answer_prompts(monkeypatch, "a long enough password", "a long enough password")
+    get_settings.cache_clear()
+    try:
+        assert main(["create-admin", "anna"]) == 1
+        assert main(["reset-password", "anna"]) == 1
+    finally:
+        get_settings.cache_clear()
+    assert "database file not found" in capsys.readouterr().err
+    assert prompts == []
 
 
 def test_password_is_not_accepted_as_an_argument(capsys: pytest.CaptureFixture[str]) -> None:

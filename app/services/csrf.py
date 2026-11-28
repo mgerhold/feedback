@@ -99,7 +99,7 @@ async def verify_csrf(request: Request, settings: SettingsDep) -> None:
     cookie: Final = _cookie_from_request(request, settings)
     if cookie is None:
         raise CsrfTokenInvalid("the CSRF cookie is missing")
-    submitted: Optional[object] = request.headers.get(CSRF_HEADER)
+    submitted: object = request.headers.get(CSRF_HEADER)
     if submitted is None and request.headers.get("content-type", "").startswith((
         "application/x-www-form-urlencoded",
         "multipart/form-data",

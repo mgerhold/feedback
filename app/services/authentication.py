@@ -1,10 +1,13 @@
 """Administrator accounts, Argon2id password hashes, login sessions, and the guard of the admin pages."""
 
 import hashlib
+import hmac
+import re
 import secrets
 import unicodedata
+from datetime import UTC
+from datetime import datetime
 from datetime import timedelta
-from functools import cache
 from typing import Annotated
 from typing import Final
 from typing import Optional
@@ -17,6 +20,7 @@ from argon2.exceptions import VerificationError
 from fastapi import Depends
 from sqlalchemy import delete
 from sqlalchemy import select
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 from starlette.requests import HTTPConnection
 from starlette.responses import Response
@@ -40,12 +44,17 @@ MIN_PASSWORD_LENGTH: Final = 12
 # Longer input is rejected before hashing, so it cannot be used to tie up the server.
 MAX_PASSWORD_LENGTH: Final = 1024
 MAX_USERNAME_LENGTH: Final = 64
+# Normalization can shorten a username, so a login may type a few more characters than are stored.
+_MAX_TYPED_USERNAME_LENGTH = 4 * MAX_USERNAME_LENGTH
 
 ADMIN_HOME_PATH: Final = "/admin"
 LOGIN_PATH: Final = "/admin/login"
 
 # argon2-cffi uses Argon2id with the parameters recommended by RFC 9106.
 _HASHER: Final = PasswordHasher()
+
+_DEVICE_COOKIE_LIFETIME = timedelta(days=180)
+_DEVICE_COOKIE_PATTERN = re.compile(r"^([A-Za-z0-9_-]{22})\.([0-9]{1,10})\.([0-9a-f]{64})$")
 
 
 def hash_password(password: str) -> str:
@@ -59,14 +68,30 @@ def verify_password(password_hash: str, password: str) -> bool:
         return False
 
 
-@cache
-def _dummy_hash() -> str:
-    return hash_password("password of no account, used to take as long as a real check")
+# Computed once at import, so that the first login for an unknown username takes no longer than later ones.
+_DUMMY_HASH = hash_password("password of no account, used to take as long as a real check")
+
+
+def normalize_username(username: str) -> str:
+    """Return the username without surrounding whitespace, NFKC-normalized and case-folded.
+
+    Usernames are stored and looked up in this form, so `Anna` and `anna`
+    name the same account.
+    """
+    return unicodedata.normalize("NFKC", unicodedata.normalize("NFKC", username.strip()).casefold())
+
+
+def login_username(username: str) -> Optional[str]:
+    """Return the normalized username typed at a login, or `None` if no account can have it."""
+    if len(username) > _MAX_TYPED_USERNAME_LENGTH:
+        return None
+    name: Final = normalize_username(username)
+    return name if 0 < len(name) <= MAX_USERNAME_LENGTH else None
 
 
 def validate_username(username: str) -> str:
-    """Return the username without surrounding whitespace, or raise `InvalidUsername`."""
-    name: Final = username.strip()
+    """Return the normalized username (see `normalize_username()`), or raise `InvalidUsername`."""
+    name: Final = normalize_username(username)
     if not name or len(name) > MAX_USERNAME_LENGTH:
         message: Final = f"the username must have 1 to {MAX_USERNAME_LENGTH} characters"
         raise InvalidUsername(message)
@@ -84,8 +109,13 @@ def validate_new_password(password: str) -> str:
     return password
 
 
-def _find_user(session: Session, username: str) -> Optional[AdminUser]:
-    return session.scalars(select(AdminUser).where(AdminUser.username == username)).one_or_none()
+def _find_user(session: Session, name: str) -> Optional[AdminUser]:
+    return session.scalars(select(AdminUser).where(AdminUser.username == name)).one_or_none()
+
+
+def find_admin(session: Session, username: str) -> Optional[AdminUser]:
+    """Return the administrator with the username, compared in normalized form."""
+    return _find_user(session, normalize_username(username))
 
 
 def create_admin(session: Session, clock: Clock, username: str, password: str, language: Language) -> AdminUser:
@@ -110,7 +140,7 @@ def create_admin(session: Session, clock: Clock, username: str, password: str, l
 
 def reset_password(session: Session, clock: Clock, username: str, password: str) -> None:
     """Set a new password and end all sessions of the administrator, or raise `AdminUserNotFound`."""
-    name: Final = username.strip()
+    name: Final = normalize_username(username)
     password_hash: Final = hash_password(validate_new_password(password))
     with write_transaction(session):
         user: Final = _find_user(session, name)
@@ -140,29 +170,35 @@ def log_in(
     is deleted, so a session id planted before the login is worthless.
     Unknown usernames take as long as wrong passwords.
     """
-    name: Final = username.strip()
-    if len(password) > MAX_PASSWORD_LENGTH or len(name) > MAX_USERNAME_LENGTH:
+    name: Final = login_username(username)
+    if name is None or len(password) > MAX_PASSWORD_LENGTH:
         return None
-    user: Final = _find_user(session, name) if name else None
+    user: Final = _find_user(session, name)
     if user is None:
-        _ = verify_password(_dummy_hash(), password)
+        _ = verify_password(_DUMMY_HASH, password)
         return None
+    user_id: Final = user.id
+    verified_hash: Final = user.password_hash
     # Hashing is slow on purpose, so it happens before the write lock is taken.
-    if not verify_password(user.password_hash, password):
+    if not verify_password(verified_hash, password):
         return None
-    new_hash: Final = hash_password(password) if _HASHER.check_needs_rehash(user.password_hash) else None
+    new_hash: Final = hash_password(password) if _HASHER.check_needs_rehash(verified_hash) else None
     token: Final = secrets.token_urlsafe(32)
     with write_transaction(session):
+        # The password may have been reset (or the account deleted) since the hash was checked.
+        current_hash: Final = session.scalar(select(AdminUser.password_hash).where(AdminUser.id == user_id))
+        if current_hash != verified_hash:
+            return None
         now: Final = clock.now()
         if previous_token is not None:
             _ = session.execute(delete(AdminSession).where(AdminSession.token_hash == _hash_token(previous_token)))
         _ = session.execute(delete(AdminSession).where(AdminSession.expires_at <= now))
         if new_hash is not None:
-            user.password_hash = new_hash
+            _ = session.execute(update(AdminUser).where(AdminUser.id == user_id).values(password_hash=new_hash))
         session.add(
             AdminSession(
                 token_hash=_hash_token(token),
-                admin_user_id=user.id,
+                admin_user_id=user_id,
                 created_at=now,
                 expires_at=now + timedelta(hours=settings.session_lifetime_hours),
             ),
@@ -217,6 +253,47 @@ def delete_session_cookie(response: Response, settings: Settings) -> None:
         httponly=True,
         samesite="lax",
     )
+
+
+def device_cookie_name(settings: Settings) -> str:
+    return "__Host-login_device" if settings.secure_cookies else "login_device"
+
+
+def _device_signature(settings: Settings, device_id: str, issued: str, name: str) -> str:
+    key: Final = hashlib.sha256(b"login-device\x00" + settings.session_secret.get_secret_value().encode()).digest()
+    return hmac.new(key, f"{device_id}\x00{issued}\x00{name}".encode(), hashlib.sha256).hexdigest()
+
+
+def set_device_cookie(response: Response, settings: Settings, clock: Clock, name: str) -> None:
+    """Mark the browser as a known device of the administrator with the normalized username `name`.
+
+    The cookie holds a random device id, its issue time, and an HMAC that
+    binds both to the username. The login rate limit counts failures of a
+    known device by its id alone, so attackers cannot lock it out.
+    """
+    device_id: Final = secrets.token_urlsafe(16)
+    issued: Final = str(int(clock.now().timestamp()))
+    response.set_cookie(
+        device_cookie_name(settings),
+        f"{device_id}.{issued}.{_device_signature(settings, device_id, issued, name)}",
+        max_age=int(_DEVICE_COOKIE_LIFETIME.total_seconds()),
+        path="/",
+        secure=settings.secure_cookies,
+        httponly=True,
+        samesite="strict",
+    )
+
+
+def known_device(connection: HTTPConnection, settings: Settings, clock: Clock, name: str) -> Optional[str]:
+    """Return the device id of a valid, unexpired known-device cookie for the normalized username, or `None`."""
+    match: Final = _DEVICE_COOKIE_PATTERN.fullmatch(connection.cookies.get(device_cookie_name(settings), ""))
+    if match is None:
+        return None
+    device_id, issued, signature = match.groups()
+    if not hmac.compare_digest(signature, _device_signature(settings, device_id, issued, name)):
+        return None
+    age: Final = clock.now() - datetime.fromtimestamp(int(issued), UTC)
+    return device_id if timedelta(0) <= age < _DEVICE_COOKIE_LIFETIME else None
 
 
 def safe_next_path(value: Optional[str]) -> str:

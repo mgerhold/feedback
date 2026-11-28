@@ -24,10 +24,13 @@ from app.services.authentication import MAX_PASSWORD_LENGTH
 from app.services.authentication import MAX_USERNAME_LENGTH
 from app.services.authentication import OptionalAdminDep
 from app.services.authentication import delete_session_cookie
+from app.services.authentication import known_device
 from app.services.authentication import log_in
 from app.services.authentication import log_out
+from app.services.authentication import login_username
 from app.services.authentication import safe_next_path
 from app.services.authentication import session_token
+from app.services.authentication import set_device_cookie
 from app.services.authentication import set_session_cookie
 from app.services.client_ip import client_address
 from app.services.csrf import verify_csrf
@@ -63,6 +66,16 @@ def _login_page(
     return response
 
 
+def _failed_login_page(request: Request, next_path: str, shown_username: str) -> HTMLResponse:
+    return _login_page(
+        request,
+        next_path,
+        shown_username,
+        _("The username or the password is wrong."),
+        status.HTTP_400_BAD_REQUEST,
+    )
+
+
 @ROUTER.get(LOGIN_PATH, response_class=HTMLResponse, include_in_schema=False)
 def login_form(request: Request, admin: OptionalAdminDep, next: Optional[str] = None) -> Response:
     next_path: Final = safe_next_path(next)
@@ -83,10 +96,14 @@ def login(
     next: Annotated[str, Form()] = "",
 ) -> Response:
     next_path: Final = safe_next_path(next)
-    address: Final = client_address(request, settings.trusted_proxy_count)
     shown_username: Final = username.strip()[:MAX_USERNAME_LENGTH]
+    name: Final = login_username(username)
+    if name is None or len(password) > MAX_PASSWORD_LENGTH:
+        # No account can match, so this needs neither a password check nor a place in the rate limit.
+        return _failed_login_page(request, next_path, shown_username)
+    address: Final = client_address(request, settings.trusted_proxy_count)
     try:
-        limiter.check(address, username)
+        attempt: Final = limiter.start_attempt(address, name, known_device(request, settings, clock, name))
     except LoginRateLimited as error:
         _LOGGER.warning("refused a login attempt after too many failed attempts")
         minutes: Final = -(-error.retry_after_seconds // 60)
@@ -98,20 +115,15 @@ def login(
         response: Final = _login_page(request, next_path, shown_username, message, status.HTTP_429_TOO_MANY_REQUESTS)
         response.headers["Retry-After"] = str(error.retry_after_seconds)
         return response
-    token: Final = log_in(session, clock, settings, username, password, session_token(request, settings))
+    token: Final = log_in(session, clock, settings, name, password, session_token(request, settings))
     if token is None:
-        limiter.record_failure(address, username)
-        return _login_page(
-            request,
-            next_path,
-            shown_username,
-            _("The username or the password is wrong."),
-            status.HTTP_400_BAD_REQUEST,
-        )
-    limiter.record_success(address, username)
+        # The limiter counted the attempt as failed already.
+        return _failed_login_page(request, next_path, shown_username)
+    limiter.record_success(attempt)
     _LOGGER.info("an administrator signed in")
     redirect: Final = RedirectResponse(next_path, status_code=status.HTTP_303_SEE_OTHER)
     set_session_cookie(redirect, settings, token)
+    set_device_cookie(redirect, settings, clock, name)
     return redirect
 
 

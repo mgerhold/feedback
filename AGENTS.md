@@ -28,7 +28,8 @@ Run inside the Nix dev shell (`nix develop`, or direnv auto-activates it).
 - `uv run training-feedback create-admin <username> [--language de]` and
   `uv run training-feedback reset-password <username>` — ask for the password
   twice on the terminal; with `--password-stdin` they read it from the first
-  line of standard input instead (for scripts). A password is never a
+  line of standard input instead (for scripts). They check the database and
+  the username before asking for the password. A password is never a
   command-line argument, and there are no default credentials. Resetting a
   password ends all sessions of that administrator.
 
@@ -149,10 +150,28 @@ is generated and must not be edited or committed.
   must be rendered with `render()`. A rejected request gets the 403 page
   `errors/csrf.html`. GET routes must never change state.
 - **Login rate limiting** is in memory (`LoginRateLimiter` in `AppContext`,
-  using the app clock): at most 5 failures per username and 20 per client
-  address within 15 minutes, then 429 with `Retry-After`. The client address
-  comes from `client_address()`, which honours `TRUSTED_PROXY_COUNT`; use it
+  using the app clock), with a sliding window of 15 minutes and then 429 with
+  `Retry-After`. Limits: 5 failures per (username, client address), 20 per
+  client address, and 100 per username from all addresses. An IPv6 address
+  counts as its /64 network. The limit per username alone would let anyone
+  lock the administrator out for good, so a successful login sets a signed
+  known-device cookie (`login_device` / `__Host-login_device`, HttpOnly,
+  SameSite=Strict, 180 days; random id plus issue time, HMAC-bound to the
+  username with `SESSION_SECRET`). A browser with a valid cookie for the
+  username it signs in as is counted only per cookie (5 failures), and the
+  other three limits do not apply to it. `start_attempt()` counts the attempt
+  as failed under the lock *before* the password is checked, so concurrent
+  attempts cannot overshoot a limit; `record_success()` takes it back. Keys
+  are hashed and capped at 10,000 (least recently failed dropped first).
+  Usernames that no account can have (empty or too long) are refused before
+  the limiter. The client address comes from `client_address()`
+  (`app/services/client_ip.py`), which honours `TRUSTED_PROXY_COUNT`; use it
   for other rate limits too, and never log or store the address.
+- **Usernames** are stored and looked up in normalized form
+  (`normalize_username()`: stripped, NFKC, case-folded), so `Admin` and
+  `admin` are the same account. `log_in()` checks the password outside the
+  write transaction and, inside it, aborts if the stored hash changed in
+  between (a concurrent password reset).
 - **Security headers and CSP.** The CSP allows only same-origin scripts and
   styles: templates must not contain inline `<script>`, `<style>`, `style=`
   attributes, or `on…=` handlers (`test_templates_have_no_inline_scripts_or_styles`

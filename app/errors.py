@@ -119,6 +119,11 @@ class PasswordMismatch(AuthenticationError):
 
 
 @final
+class PasswordEntryAborted(AuthenticationError):
+    """The terminal input ended or was interrupted while a password was asked for."""
+
+
+@final
 class CsrfTokenInvalid(DomainError):
     """A state-changing request has no valid CSRF token."""
 

@@ -22,14 +22,20 @@ from app.config import get_settings
 from app.database import create_database_engine
 from app.database import create_session_factory
 from app.database import ensure_database_is_migrated
+from app.errors import AdminUserExists
+from app.errors import AdminUserNotFound
 from app.errors import BackupSourceMissing
 from app.errors import BackupTargetExists
 from app.errors import DatabaseNotMigrated
 from app.errors import DomainError
+from app.errors import PasswordEntryAborted
 from app.errors import PasswordMismatch
 from app.services.authentication import create_admin
+from app.services.authentication import find_admin
+from app.services.authentication import normalize_username
 from app.services.authentication import reset_password
 from app.services.authentication import validate_new_password
+from app.services.authentication import validate_username
 from app.services.builtin_content import ensure_builtin_content
 
 type Command = Callable[[argparse.Namespace], int]
@@ -93,32 +99,51 @@ def _database_session() -> Generator[Session]:
         engine.dispose()
 
 
+def _ask_for_password(prompt: str) -> str:
+    try:
+        return getpass.getpass(prompt)
+    except (EOFError, KeyboardInterrupt):
+        # Leave the line of the prompt before the error message.
+        print(file=sys.stderr)
+        raise PasswordEntryAborted("no password was entered") from None
+
+
 def _read_new_password(from_stdin: bool) -> str:
     """Read the password from the first line of standard input, or ask for it twice on the terminal."""
     if from_stdin:
         return validate_new_password(sys.stdin.readline().removesuffix("\n").removesuffix("\r"))
-    password: Final = validate_new_password(getpass.getpass("New password: "))
-    if getpass.getpass("Repeat the new password: ") != password:
+    password: Final = validate_new_password(_ask_for_password("New password: "))
+    if _ask_for_password("Repeat the new password: ") != password:
         raise PasswordMismatch("the passwords do not match")
     return password
 
 
 def _run_create_admin(arguments: argparse.Namespace) -> int:
-    username: Final[str] = arguments.username
+    username: Final = validate_username(arguments.username)
     language: Final[Language] = arguments.language or get_settings().default_language
-    password: Final = _read_new_password(arguments.password_stdin)
     with _database_session() as session:
+        # Checked before asking for the password; `create_admin()` checks again in its transaction.
+        if find_admin(session, username) is not None:
+            message: Final = f"an administrator named {username!r} exists already"
+            raise AdminUserExists(message)
+        # No read transaction stays open while the user types.
+        session.rollback()
+        password: Final = _read_new_password(arguments.password_stdin)
         user: Final = create_admin(session, SystemClock(), username, password, language)
     print(f"Created the administrator {user.username!r}")
     return 0
 
 
 def _run_reset_password(arguments: argparse.Namespace) -> int:
-    username: Final[str] = arguments.username
-    password: Final = _read_new_password(arguments.password_stdin)
+    username: Final = normalize_username(arguments.username)
     with _database_session() as session:
+        if find_admin(session, username) is None:
+            message: Final = f"there is no administrator named {username!r}"
+            raise AdminUserNotFound(message)
+        session.rollback()
+        password: Final = _read_new_password(arguments.password_stdin)
         reset_password(session, SystemClock(), username, password)
-    print(f"Changed the password of {username.strip()!r} and ended all of its sessions")
+    print(f"Changed the password of {username!r} and ended all of its sessions")
     return 0
 
 

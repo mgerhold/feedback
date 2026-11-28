@@ -1,14 +1,20 @@
 from datetime import timedelta
+from http.cookies import SimpleCookie
 from typing import Final
 from typing import Optional
 
 import pytest
 from argon2 import PasswordHasher
+from fastapi import FastAPI
 from sqlalchemy import func
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from sqlalchemy.orm import sessionmaker
+from starlette.requests import HTTPConnection
+from starlette.responses import Response
 
 from app.config import Settings
+from app.context import app_context
 from app.database import write_transaction
 from app.errors import AdminUserExists
 from app.errors import AdminUserNotFound
@@ -16,14 +22,21 @@ from app.errors import InvalidPassword
 from app.errors import InvalidUsername
 from app.models import AdminSession
 from app.models import AdminUser
+from app.services import authentication
 from app.services.authentication import MAX_PASSWORD_LENGTH
+from app.services.authentication import device_cookie_name
+from app.services.authentication import find_admin
 from app.services.authentication import find_session_user
 from app.services.authentication import hash_password
+from app.services.authentication import known_device
 from app.services.authentication import log_in
 from app.services.authentication import log_out
 from app.services.authentication import login_url
+from app.services.authentication import login_username
+from app.services.authentication import normalize_username
 from app.services.authentication import reset_password
 from app.services.authentication import safe_next_path
+from app.services.authentication import set_device_cookie
 from app.services.authentication import validate_username
 from app.services.authentication import verify_password
 from tests.helpers import TEST_ADMIN_PASSWORD
@@ -220,3 +233,118 @@ def test_login_url() -> None:
     assert login_url("/admin") == "/admin/login"
     assert login_url("/admin/events?a=1&b=2") == "/admin/login?next=%2Fadmin%2Fevents%3Fa%3D1%26b%3D2"
     assert login_url("https://evil.example/") == "/admin/login"
+
+
+@pytest.mark.parametrize(
+    ("typed", "normalized"),
+    [("  Anna ", "anna"), ("ADMIN", "admin"), ("Straße", "strasse"), ("ａｄｍｉｎ", "admin")],
+)
+def test_usernames_are_normalized(typed: str, normalized: str) -> None:
+    assert normalize_username(typed) == normalized
+    assert validate_username(typed) == normalized
+
+
+@pytest.mark.parametrize("typed", ["", "   ", "x" * 65, "x" * 1000])
+def test_login_username_of_no_possible_account(typed: str) -> None:
+    assert login_username(typed) is None
+
+
+def test_usernames_are_not_case_sensitive(session: Session, clock: ManualClock, settings: Settings) -> None:
+    user: Final = new_admin(session, clock, username="Anna")
+    assert user.username == "anna"
+    with pytest.raises(AdminUserExists):
+        _ = new_admin(session, clock, username="ANNA")
+    assert log_in(session, clock, settings, "aNnA", TEST_ADMIN_PASSWORD, None) is not None
+    found: Final = find_admin(session, " ANNA ")
+    assert found is not None
+    assert found.id == user.id
+    reset_password(session, clock, "ANNA", "a completely new password")
+    assert log_in(session, clock, settings, "anna", "a completely new password", None) is not None
+
+
+def test_the_dummy_hash_is_computed_at_import() -> None:
+    assert authentication._DUMMY_HASH.startswith("$argon2id$")  # noqa: SLF001  # pyright: ignore[reportPrivateUsage]
+
+
+def _reset_during_verification(
+    monkeypatch: pytest.MonkeyPatch,
+    session_factory: sessionmaker[Session],
+    clock: ManualClock,
+) -> None:
+    """Let a password reset in another session happen right after `log_in()` checked the password."""
+    original: Final = authentication.verify_password
+
+    def verify_then_reset(password_hash: str, password: str) -> bool:
+        result: Final = original(password_hash, password)
+        with session_factory() as other:
+            reset_password(other, clock, TEST_ADMIN_USERNAME, "a completely new password")
+        return result
+
+    monkeypatch.setattr(authentication, "verify_password", verify_then_reset)
+
+
+def test_log_in_fails_if_the_password_is_reset_meanwhile(
+    app: FastAPI,
+    session: Session,
+    clock: ManualClock,
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _ = new_admin(session, clock)
+    _reset_during_verification(monkeypatch, app_context(app).session_factory, clock)
+    assert log_in(session, clock, settings, TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD, None) is None
+    assert _session_count(session) == 0
+
+
+def test_log_in_does_not_overwrite_a_reset_with_a_rehash(
+    app: FastAPI,
+    session: Session,
+    clock: ManualClock,
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    user: Final = new_admin(session, clock)
+    weak_hash: Final = PasswordHasher(time_cost=1, memory_cost=8 * 1024).hash(TEST_ADMIN_PASSWORD)
+    with write_transaction(session):
+        session.get_one(AdminUser, user.id).password_hash = weak_hash
+    _reset_during_verification(monkeypatch, app_context(app).session_factory, clock)
+    assert log_in(session, clock, settings, TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD, None) is None
+    session.expire_all()
+    assert verify_password(session.get_one(AdminUser, user.id).password_hash, "a completely new password")
+
+
+def _device_cookie(settings: Settings, clock: ManualClock, name: str) -> str:
+    response: Final = Response()
+    set_device_cookie(response, settings, clock, name)
+    cookie: Final = SimpleCookie()
+    cookie.load(response.headers["set-cookie"])
+    return cookie[device_cookie_name(settings)].value
+
+
+def _connection_with_device_cookie(settings: Settings, value: str) -> HTTPConnection:
+    header: Final = f"{device_cookie_name(settings)}={value}".encode()
+    return HTTPConnection({"type": "http", "headers": [(b"cookie", header)]})
+
+
+def test_known_device(settings: Settings, clock: ManualClock) -> None:
+    value: Final = _device_cookie(settings, clock, "admin")
+    device: Final = known_device(_connection_with_device_cookie(settings, value), settings, clock, "admin")
+    assert device is not None
+    assert value.startswith(f"{device}.")
+    assert known_device(_connection_with_device_cookie(settings, value), settings, clock, "other") is None
+
+
+def test_known_device_rejects_a_tampered_cookie(settings: Settings, clock: ManualClock) -> None:
+    device_id, issued, signature = _device_cookie(settings, clock, "admin").split(".")
+    forged: Final = f"{device_id}.{int(issued) - 1}.{signature}"
+    assert known_device(_connection_with_device_cookie(settings, forged), settings, clock, "admin") is None
+    assert known_device(_connection_with_device_cookie(settings, "garbage"), settings, clock, "admin") is None
+    assert known_device(HTTPConnection({"type": "http", "headers": []}), settings, clock, "admin") is None
+
+
+def test_known_device_cookie_expires(settings: Settings, clock: ManualClock) -> None:
+    connection: Final = _connection_with_device_cookie(settings, _device_cookie(settings, clock, "admin"))
+    _ = clock.advance(timedelta(days=180) - timedelta(seconds=1))
+    assert known_device(connection, settings, clock, "admin") is not None
+    _ = clock.advance(timedelta(seconds=1))
+    assert known_device(connection, settings, clock, "admin") is None

@@ -28,9 +28,13 @@ from tests.helpers import new_admin
 SESSION_COOKIE: Final = "__Host-admin_session"
 
 
+def _set_cookie_header(response: Response, name: str) -> str:
+    return next(header for header in response.headers.get_list("set-cookie") if header.startswith(f"{name}="))
+
+
 def _session_cookie_value(response: Response) -> str:
     cookie: Final = SimpleCookie()
-    cookie.load(response.headers["set-cookie"])
+    cookie.load(_set_cookie_header(response, SESSION_COOKIE))
     return cookie[SESSION_COOKIE].value
 
 
@@ -78,8 +82,7 @@ def test_successful_login_sets_a_secure_session_cookie(client: TestClient, setti
     response: Final = log_in(client)
     assert response.status_code == 303
     assert response.headers["location"] == "/admin"
-    cookie: Final = response.headers["set-cookie"]
-    assert cookie.startswith(f"{SESSION_COOKIE}=")
+    cookie: Final = _set_cookie_header(response, SESSION_COOKIE)
     assert "HttpOnly" in cookie
     assert "Secure" in cookie
     assert "SameSite=lax" in cookie
@@ -91,6 +94,25 @@ def test_successful_login_sets_a_secure_session_cookie(client: TestClient, setti
     assert page.headers["cache-control"] == "no-store"
 
 
+def test_successful_login_marks_the_browser_as_a_known_device(client: TestClient) -> None:
+    cookie: Final = _set_cookie_header(log_in(client), "__Host-login_device")
+    assert "HttpOnly" in cookie
+    assert "Secure" in cookie
+    assert "SameSite=strict" in cookie
+    assert "Path=/" in cookie
+    assert f"Max-Age={180 * 24 * 3600}" in cookie
+
+
+def test_failed_login_sets_no_device_cookie(client: TestClient) -> None:
+    response: Final = log_in(client, password="wrong password")
+    assert "login_device" not in response.headers.get("set-cookie", "")
+
+
+def test_username_is_not_case_sensitive(client: TestClient) -> None:
+    assert log_in(client, username=f" {TEST_ADMIN_USERNAME.upper()} ").status_code == 303
+    assert f"Signed in as {TEST_ADMIN_USERNAME}." in client.get("/admin").text
+
+
 def test_cookies_are_not_secure_over_http(database_path: Path, clock: ManualClock) -> None:
     settings: Final = make_settings(database_path, public_base_url="http://localhost:8080")
     application: Final = create_app(settings, clock)
@@ -98,9 +120,9 @@ def test_cookies_are_not_secure_over_http(database_path: Path, clock: ManualCloc
         with TestClient(application, base_url="http://testserver") as client:
             response: Final = log_in(client)
             assert response.status_code == 303
-            cookie: Final = response.headers["set-cookie"]
-            assert cookie.startswith("admin_session=")
+            cookie: Final = _set_cookie_header(response, "admin_session")
             assert "Secure" not in cookie
+            assert "Secure" not in _set_cookie_header(response, "login_device")
             assert client.get("/admin").status_code == 200
     finally:
         app_context(application).engine.dispose()
