@@ -1,0 +1,14 @@
+{
+  "typeCheckingMode": "strict",
+  "reportUnusedCallResult": true,
+  "reportUnusedVariable": true,
+  "reportUnusedImport": true,
+  "reportUnusedFunction": true,
+  "reportUnusedClass": true,
+  "exclude": [
+    "**/__pycache__/**",
+    "**/.venv/**",
+    "migrations/versions/**"
+  ],
+  "ignore": ["migrations/versions/**"]
+}

@@ -1,0 +1,33 @@
+# Environment
+.env
+.direnv/
+
+# Local tooling
+.claude/
+.pre-commit-config.yaml
+
+# Editors / IDEs
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Test & coverage artifacts
+coverage_html/
+.coverage
+
+# Local SQLite databases
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
