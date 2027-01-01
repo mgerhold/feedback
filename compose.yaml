@@ -46,7 +46,7 @@ services:
       retries: 3
 
   nginx:
-    image: nginx:1.29-alpine
+    image: nginx:1.31-alpine
     restart: unless-stopped
     logging: *logging
     # Only the reverse proxy of the host talks to this port, so it is bound
